@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escrever artigo — Guia de Swing</title>
+<style>
+:root{--v:#DD0210;--ve:#B50009;--p:#0E0E10;--bg:#E6E1E0;--b:#D9D2D1;--s:#5E5B5C}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:16px/1.5 system-ui,Segoe UI,Roboto,sans-serif;color:var(--p)}
+header{background:var(--p);color:#fff;padding:14px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header h1{font-size:20px;margin:0;flex:1}
+main{max-width:1060px;margin:18px auto;padding:0 14px 90px;display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+section{background:#fff;border:1px solid var(--b);border-radius:14px;padding:20px;margin-bottom:16px}
+h2{margin:0 0 4px;font-size:20px}.dica{color:var(--s);font-size:14px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}.ob{color:var(--v)}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--b);border-radius:8px;font:inherit;background:#fff}
+input:focus,select:focus,textarea:focus,#ed:focus{outline:2px solid var(--v)}
+textarea{min-height:80px;resize:vertical}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--b);background:#fff;padding:8px 12px}
+button.pri{background:var(--v);border-color:var(--v);color:#fff;font-weight:700}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.tools button{padding:6px 10px;font-size:14px}
+#ed{min-height:420px;border:1px solid var(--b);border-radius:8px;padding:14px;line-height:1.7;overflow:auto}
+#ed h2{font-size:24px;margin:18px 0 8px}#ed h3{font-size:19px;margin:14px 0 6px}#ed p{margin:0 0 12px}
+.tabs{display:flex;gap:6px;margin-bottom:8px}.tabs button.on{background:var(--p);color:#fff;border-color:var(--p)}
+.cnt{font-size:13px;color:var(--s);margin-top:4px}
+.faq-l{display:grid;gap:8px;grid-template-columns:1fr 1fr auto;align-items:start;margin-bottom:8px}
+@media(max-width:700px){.faq-l{grid-template-columns:1fr}}
+.tag{display:inline-flex;gap:8px;background:var(--p);color:#fff;border-radius:20px;padding:3px 12px;margin:0 6px 6px 0;font-size:14px}.tag b{cursor:pointer}
+aside{position:sticky;top:12px}
+.score{font-size:40px;font-weight:800;line-height:1}
+.chk{display:grid;gap:6px;margin-top:12px;font-size:14px}
+.chk div{padding:6px 10px;border-radius:8px;background:#F3F0F0}
+.chk .ok{background:#E3F4E6}.chk .ruim{background:#FDECEE}.chk .meh{background:#FFF4D6}
+.barra{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--b);padding:10px 14px;display:flex;gap:10px;justify-content:center;z-index:5}
+.erro{background:#FDECEE;border:1px solid var(--v);color:var(--ve);padding:10px 14px;border-radius:10px;margin-bottom:16px;display:none;grid-column:1/-1}
+#capa-pv img{max-width:100%;border-radius:8px;margin-top:8px;display:block}
+</style>
+</head>
+<body>
+<header><h1>Escrever artigo — Guia de Swing</h1><button id="abrir">Abrir artigo existente (.json)</button><input type="file" id="arq" accept=".json" hidden></header>
+<main>
+<div class="erro" id="erro"></div>
+<div>
+<section>
+ <h2>1. Título e resumo</h2>
+ <div class="grid" style="grid-template-columns:1fr">
+  <div><label>Título do artigo <span class="ob">*</span> <small style="font-weight:400">(até 60 letras; coloque a palavra-chave no começo)</small></label><input id="titulo"><div class="cnt" id="c-titulo"></div></div>
+  <div><label>Palavra-chave principal <span class="ob">*</span> <small style="font-weight:400">(o que a pessoa digita no Google)</small></label><input id="palavra_chave" placeholder="primeira vez em casa de swing"></div>
+  <div><label>Descrição para o Google <span class="ob">*</span> <small style="font-weight:400">(120 a 155 letras; inclua a palavra-chave)</small></label><textarea id="descricao_seo" style="min-height:64px"></textarea><div class="cnt" id="c-desc"></div></div>
+  <div><label>Resumo do cartão <small style="font-weight:400">(1 a 2 frases que aparecem na lista do blog)</small></label><textarea id="resumo" style="min-height:64px"></textarea></div>
+ </div>
+</section>
+<section>
+ <h2>2. Texto do artigo</h2>
+ <p class="dica">Use <b>H2</b> para as seções e <b>H3</b> para subtítulos; o título principal (H1) é o título acima. Escreva aqui ou cole o HTML pronto na aba "Código HTML". Meta: 1.000 a 1.800 palavras.</p>
+ <div class="tabs"><button type="button" class="on" id="tv">Editor visual</button><button type="button" id="tc">Código HTML</button></div>
+ <div id="pv"><div class="tools">
+  <button type="button" data-c="h2"><b>H2</b></button><button type="button" data-c="h3"><b>H3</b></button><button type="button" data-c="p">Parágrafo</button>
+  <button type="button" data-c="bold"><b>N</b></button><button type="button" data-c="italic"><i>I</i></button>
+  <button type="button" data-c="ul">• Lista</button><button type="button" data-c="ol">1. Lista</button><button type="button" data-c="quote">Citação</button><button type="button" data-c="link">Link</button><button type="button" data-c="limpar">Limpar formatação</button>
+ </div><div id="ed" contenteditable="true"></div></div>
+ <div id="pc" hidden><textarea id="html" style="min-height:420px;font-family:ui-monospace,Menlo,monospace;font-size:13px"></textarea></div>
+ <div class="cnt" id="c-palavras"></div>
+</section>
+<section>
+ <h2>3. Perguntas frequentes (FAQ)</h2>
+ <p class="dica">3 a 5 perguntas reais que as pessoas fazem. Elas viram uma seção no artigo e ajudam o Google a mostrar respostas.</p>
+ <div id="faq"></div><button type="button" id="addfaq">+ Adicionar pergunta</button>
+</section>
+<section>
+ <h2>4. Publicação</h2>
+ <div class="grid">
+  <div><label>Categoria <span class="ob">*</span></label><input id="categoria" list="cats" placeholder="Primeira vez"><datalist id="cats"><option>Primeira vez</option><option>Etiqueta e segurança</option><option>Relacionamento</option><option>Meio liberal</option><option>Casas e eventos</option><option>Dúvidas</option></datalist></div>
+  <div><label>Endereço do artigo (slug)</label><input id="slug"><small style="color:var(--s)">Automático a partir do título. Não mude depois de publicado.</small></div>
+  <div><label>Autor</label><input id="autor" value="Equipe Guia de Swing"></div>
+  <div><label>Data de publicação <span class="ob">*</span></label><input type="date" id="data"><small style="color:var(--s)">Data futura = agendado: entra no site sozinho no dia.</small></div>
+  <div><label>Atualizado em</label><input type="date" id="atualizado_em"></div>
+  <div><label>Etiquetas <small style="font-weight:400">(Enter para adicionar)</small></label><input id="tag-in"><div id="tags" style="margin-top:6px"></div></div>
+ </div>
+ <p style="margin:12px 0 0"><label style="display:inline-flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="publicar" checked style="width:auto"> Publicar</label></p>
+</section>
+<section>
+ <h2>5. Imagem de capa</h2>
+ <p class="dica">Sem pessoas e sem imagem explícita. O formulário ajusta para 1200 × 630 px (corta as bordas se precisar) e reduz o peso.</p>
+ <input type="file" id="capa-arq" accept="image/*"><div id="capa-pv"></div>
+ <div style="margin-top:10px"><label>Descrição da imagem (texto alternativo) <span class="ob">*</span></label><input id="capa_alt" placeholder="Fachada iluminada de uma casa noturna"></div>
+</section>
+<section>
+ <h2>6. Casas citadas (opcional)</h2>
+ <p class="dica">Os cartões dessas casas aparecem no fim do artigo e criam links internos.</p>
+ <input id="casa-in" list="lista-casas" placeholder="digite para buscar"><datalist id="lista-casas"></datalist><div id="casas" style="margin-top:8px"></div><small style="color:var(--s)" id="casas-st"></small>
+</section>
+</div>
+<aside><section>
+ <h2>Nota de SEO</h2><div class="score" id="score">0</div><small style="color:var(--s)">de 100 pontos. Mire acima de 80.</small>
+ <div class="chk" id="chk"></div>
+</section></aside>
+</main>
+<div class="barra"><button class="pri" id="gerar">Gerar arquivo do artigo</button><button id="limpa">Limpar tudo</button></div>
+<script>
+const SITE = "https://fabiosilgra.github.io/guiadeswing";
+const $ = (i)=>document.getElementById(i);
+const esc = (t)=>String(t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const slug = (t)=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80);
+const err = (m)=>{ const e=$('erro'); e.innerHTML=m; e.style.display=m?'block':'none'; if(m) scrollTo({top:0,behavior:'smooth'}); };
+const hoje = ()=>new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
+$('data').value = hoje();
+
+/* editor */
+const ed=$('ed'), ht=$('html'); let modo='v';
+const pareceCodigo=(t)=>/<\/?(h[1-6]|p|div|ul|ol|li|strong|em|a|br|span|blockquote)\b[^>]*>/i.test(t);
+function limpaHtml(h){ const t=document.createElement('div'); t.innerHTML=h;
+  t.querySelectorAll('div').forEach(d=>{ const p=document.createElement('p'); p.innerHTML=d.innerHTML; d.replaceWith(p); });
+  t.querySelectorAll('*').forEach(n=>{ [...n.attributes].forEach(a=>{ if(!(n.tagName==='A'&&a.name==='href')) n.removeAttribute(a.name); }); if(n.tagName==='SPAN'||n.tagName==='FONT') n.replaceWith(...n.childNodes); });
+  return t.innerHTML.replace(/<p>(<br>|\s)*<\/p>/g,'').trim(); }
+function recupera(h){ const t=document.createElement('div'); t.innerHTML=h; if(!/&lt;\/?(h[1-6]|p|div|ul|ol|li|strong|a)\b/i.test(h)&&!pareceCodigo(t.textContent)) return h;
+  t.querySelectorAll('p,div,h1,h2,h3,li,br').forEach(n=>n.after('\n')); return limpaHtml(t.textContent); }
+const htmlAtual=()=>modo==='v'?recupera(limpaHtml(ed.innerHTML)):ht.value.trim();
+document.querySelector('.tools').onclick=(e)=>{ const c=e.target.closest('button')?.dataset.c; if(!c) return; ed.focus();
+  if(['h2','h3','p'].includes(c)) document.execCommand('formatBlock',false,c); else if(c==='quote') document.execCommand('formatBlock',false,'blockquote');
+  else if(c==='bold') document.execCommand('bold'); else if(c==='italic') document.execCommand('italic');
+  else if(c==='ul') document.execCommand('insertUnorderedList'); else if(c==='ol') document.execCommand('insertOrderedList');
+  else if(c==='link'){ const u=prompt('Endereço do link (https://... ou /sp/ para uma página do site)'); if(u) document.execCommand('createLink',false,u); }
+  else if(c==='limpar'){ document.execCommand('removeFormat'); document.execCommand('formatBlock',false,'p'); } seo(); };
+ed.addEventListener('paste',(e)=>{ e.preventDefault(); const h=e.clipboardData.getData('text/html'), t=e.clipboardData.getData('text/plain');
+  if(pareceCodigo(t)) document.execCommand('insertHTML',false,limpaHtml(t)); else if(h) document.execCommand('insertHTML',false,limpaHtml(h)); else document.execCommand('insertText',false,t); });
+function troca(m){ if(m===modo) return; if(m==='c') ht.value=recupera(limpaHtml(ed.innerHTML)); else ed.innerHTML=limpaHtml(ht.value);
+  modo=m; $('pv').hidden=m==='c'; $('pc').hidden=m==='v'; $('tv').classList.toggle('on',m==='v'); $('tc').classList.toggle('on',m==='c'); seo(); }
+$('tv').onclick=()=>troca('v'); $('tc').onclick=()=>troca('c');
+
+/* FAQ, tags, casas */
+function addFaq(q={}){ const d=document.createElement('div'); d.className='faq-l';
+  d.innerHTML=`<input class="fq" placeholder="Pergunta" value="${esc(q.p||'')}"><textarea class="fr" style="min-height:44px" placeholder="Resposta curta e direta">${esc(q.r||'')}</textarea><button type="button" title="Remover">✕</button>`;
+  d.querySelector('button').onclick=()=>{ d.remove(); seo(); }; d.addEventListener('input',seo); $('faq').appendChild(d); }
+$('addfaq').onclick=()=>addFaq();
+let tags=[], casas=[];
+const pinta=(id,arr)=>{ $(id).innerHTML=arr.map((a,i)=>`<span class="tag">${esc(a)} <b data-i="${i}">✕</b></span>`).join(''); };
+$('tags').onclick=(e)=>{ if(e.target.dataset.i){ tags.splice(+e.target.dataset.i,1); pinta('tags',tags); } };
+$('casas').onclick=(e)=>{ if(e.target.dataset.i){ casas.splice(+e.target.dataset.i,1); pinta('casas',casas); seo(); } };
+$('tag-in').onkeydown=(e)=>{ if(e.key==='Enter'){ e.preventDefault(); const t=e.target.value.trim(); if(t){ tags.push(t); e.target.value=''; pinta('tags',tags); } } };
+$('casa-in').addEventListener('change',()=>{ const v=$('casa-in').value.split(' — ')[0].trim(); if(v&&!casas.includes(v)){ casas.push(v); pinta('casas',casas); seo(); } $('casa-in').value=''; });
+fetch(SITE+'/data/locais.js').then(r=>r.text()).then(t=>{ const j=JSON.parse(t.slice(t.indexOf('=')+1).replace(/;\s*$/,'')); $('lista-casas').innerHTML=j.map(c=>`<option value="${esc(c.id)} — ${esc(c.nome)}">`).join(''); $('casas-st').textContent=`${j.length} casas carregadas para busca.`; })
+  .catch(()=>{ $('casas-st').textContent='Sem lista de casas (sem internet?). Digite o código e pressione Tab.'; });
+
+/* capa */
+let capa='';
+const carrega=(f)=>new Promise((ok,no)=>{ const u=URL.createObjectURL(f),i=new Image(); i.onload=()=>{URL.revokeObjectURL(u);ok(i)}; i.onerror=no; i.src=u; });
+$('capa-arq').onchange=async(e)=>{ const f=e.target.files[0]; if(!f) return; try{ const img=await carrega(f), W=1200,H=630, k=Math.max(W/img.width,H/img.height), sw=W/k, sh=H/k;
+  const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,W,H); x.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,0,0,W,H);
+  let q=.86,d=c.toDataURL('image/jpeg',q); while(d.length*.75>240*1024&&q>.4){ q-=.06; d=c.toDataURL('image/jpeg',q); } capa=d; pintaCapa(); }catch(x){ err('Não consegui ler essa imagem.'); } };
+function pintaCapa(){ $('capa-pv').innerHTML=capa?`<img src="${capa}"><small style="color:var(--s)">${Math.round(capa.length*.75/1024)} KB</small> <button type="button" id="capa-x">Remover</button>`:''; const b=$('capa-x'); if(b) b.onclick=()=>{ capa=''; $('capa-arq').value=''; pintaCapa(); seo(); }; seo(); }
+
+/* título/slug automáticos */
+let slugManual=false; $('slug').addEventListener('input',()=>{ slugManual=$('slug').value!==''&&$('slug').value!==slug($('titulo').value); });
+$('titulo').addEventListener('input',()=>{ if(!slugManual) $('slug').value=slug($('titulo').value); seo(); });
+['palavra_chave','descricao_seo','capa_alt','resumo'].forEach(i=>$(i).addEventListener('input',seo)); ed.addEventListener('input',seo); ht.addEventListener('input',seo);
+
+/* nota de SEO */
+function seo(){
+  const h=htmlAtual(), t=document.createElement('div'); t.innerHTML=h;
+  const txt=t.textContent.replace(/\s+/g,' ').trim(), pal=txt?txt.split(/\s+/).length:0;
+  const kw=$('palavra_chave').value.trim().toLowerCase(), tit=$('titulo').value.trim(), desc=$('descricao_seo').value.trim();
+  const h2s=[...t.querySelectorAll('h2')].map(x=>x.textContent.toLowerCase()), h3=t.querySelectorAll('h3').length;
+  const p1=(t.querySelector('p')?.textContent||'').toLowerCase().slice(0,400);
+  const links=[...t.querySelectorAll('a')].map(a=>a.getAttribute('href')||''), internos=links.filter(l=>l.startsWith('/')||l.includes('guiadeswing')).length+casas.length;
+  const faqs=[...document.querySelectorAll('.faq-l')].filter(d=>d.querySelector('.fq').value.trim()&&d.querySelector('.fr').value.trim()).length;
+  const dens=kw&&pal? (txt.toLowerCase().split(kw).length-1)*kw.split(' ').length/pal*100 : 0;
+  $('c-titulo').textContent=`${tit.length} letras`+(tit.length>60?' (passou de 60)':''); $('c-desc').textContent=`${desc.length} letras`+(desc.length>155?' (passou de 155)':desc&&desc.length<120?' (curta)':'');
+  $('c-palavras').textContent=`${pal} palavras · ${Math.max(1,Math.round(pal/200))} min de leitura`;
+  const itens=[
+   [10,tit.length>=30&&tit.length<=60,`Título com 30 a 60 letras (${tit.length})`],
+   [10,kw&&tit.toLowerCase().includes(kw),'Palavra-chave no título'],
+   [10,desc.length>=120&&desc.length<=155,`Descrição com 120 a 155 letras (${desc.length})`],
+   [5,kw&&desc.toLowerCase().includes(kw),'Palavra-chave na descrição'],
+   [10,kw&&p1.includes(kw),'Palavra-chave no 1º parágrafo'],
+   [10,kw&&h2s.some(x=>x.includes(kw.split(' ').slice(0,2).join(' '))),'Palavra-chave em algum H2'],
+   [15,pal>=1000,`1.000+ palavras (${pal})`],
+   [10,h2s.length>=4,`4+ seções H2 (${h2s.length})`],
+   [5,h3>=1,'Usa subtítulos H3'],
+   [5,internos>=2,`2+ links internos ou casas citadas (${internos})`],
+   [5,faqs>=3,`3+ perguntas no FAQ (${faqs})`],
+   [5,!!capa&&$('capa_alt').value.trim().length>5,'Capa com texto alternativo'],
+   [5,!kw||(dens>0.3&&dens<3),`Densidade da palavra-chave 0,3% a 3% (${dens.toFixed(1)}%)`] ];
+  const pts=itens.reduce((a,[p,ok])=>a+(ok?p:0),0); $('score').textContent=pts; $('score').style.color=pts>=80?'#1b7a2f':pts>=55?'#8a5a00':'#B50009';
+  $('chk').innerHTML=itens.map(([p,ok,m])=>`<div class="${ok?'ok':'meh'}">${ok?'✔':'○'} ${m}</div>`).join('');
+}
+
+/* gerar / abrir */
+function dados(){ const j={titulo:$('titulo').value.trim(),slug:slug($('slug').value||$('titulo').value),categoria:$('categoria').value.trim(),resumo:$('resumo').value.trim(),descricao_seo:$('descricao_seo').value.trim(),
+  palavra_chave:$('palavra_chave').value.trim(),autor:$('autor').value.trim(),data:$('data').value,atualizado_em:$('atualizado_em').value,publicar:$('publicar').checked,capa_alt:$('capa_alt').value.trim(),
+  conteudo:htmlAtual(),tags:tags.slice(),casas:casas.slice()};
+  j.faq=[...document.querySelectorAll('.faq-l')].map(d=>({p:d.querySelector('.fq').value.trim(),r:d.querySelector('.fr').value.trim()})).filter(q=>q.p&&q.r);
+  if(capa) j.capa_dados=capa; else if(window._capa) j.capa=window._capa; return j; }
+$('gerar').onclick=()=>{ const j=dados(), falta=[];
+  if(!j.titulo) falta.push('Título'); if(!j.categoria) falta.push('Categoria'); if(!j.data) falta.push('Data'); if(!j.conteudo) falta.push('Texto do artigo'); if(!j.descricao_seo) falta.push('Descrição para o Google');
+  if(falta.length) return err('Falta preencher: <b>'+falta.join(', ')+'</b>.'); err('');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(j,null,2)],{type:'application/json'})); a.download=j.slug+'.json'; a.click();
+  setTimeout(()=>alert('Arquivo '+j.slug+'.json baixado.\n\nEnvie-o para a pasta dados/blog do GitHub (Add file → Upload files).'),200); };
+$('abrir').onclick=()=>$('arq').click();
+$('arq').onchange=async(e)=>{ const f=e.target.files[0]; if(!f) return; try{ const j=JSON.parse(await f.text()); limpar(true);
+  ['titulo','categoria','resumo','descricao_seo','palavra_chave','autor','data','atualizado_em','capa_alt'].forEach(c=>$(c).value=j[c]||''); $('slug').value=j.slug||''; slugManual=true; $('publicar').checked=j.publicar!==false;
+  ed.innerHTML=limpaHtml(j.conteudo||''); ht.value=j.conteudo||''; tags=(j.tags||[]).slice(); pinta('tags',tags); casas=(j.casas||[]).slice(); pinta('casas',casas); (j.faq||[]).forEach(addFaq);
+  capa=j.capa_dados||''; window._capa=j.capa||''; pintaCapa(); err(''); seo(); }catch(x){ err('Não consegui ler esse arquivo.'); } e.target.value=''; };
+function limpar(q){ if(!q&&!confirm('Apagar tudo?')) return; document.querySelectorAll('input:not([type=checkbox]):not([type=file]),textarea').forEach(i=>i.value=''); $('autor').value='Equipe Guia de Swing'; $('data').value=hoje();
+  ed.innerHTML=''; ht.value=''; $('faq').innerHTML=''; tags=[]; casas=[]; pinta('tags',tags); pinta('casas',casas); capa=''; window._capa=''; $('capa-arq').value=''; pintaCapa(); slugManual=false; $('publicar').checked=true; seo(); }
+$('limpa').onclick=()=>limpar();
+addFaq(); seo();
+</script>
+</body>
+</html>

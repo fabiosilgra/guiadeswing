@@ -95,6 +95,15 @@ Tamanhos: **topo 1375 × 280**, **laterais (2, um abaixo do outro) 420 × 551**,
 
 **Topo fixo ou carrossel:** em `topo`, a lista `itens` aceita quantas imagens você quiser. Com **uma**, o banner é fixo. Com **duas ou mais**, vira carrossel com troca suave (fade); `intervalo` é o tempo em segundos entre as trocas. O carrossel pausa quando o mouse está em cima e não troca sozinho para quem usa "reduzir movimento".
 
+## Blog (artigos para atrair visitas do Google)
+
+1. Abra `ferramentas/post.html` no navegador. Preencha título (até 60 letras, com a palavra-chave no começo), palavra-chave principal, descrição para o Google (120 a 155 letras), texto (editor visual ou HTML colado; H2 nas seções, H3 nos subtítulos), FAQ (3 a 5 perguntas), categoria, data, capa e, se quiser, as casas citadas. O painel **Nota de SEO** pontua o artigo e mostra o que falta (meta: 80+).
+2. Clique em **Gerar arquivo do artigo** e envie o `.json` para `dados/blog/` no GitHub (pode usar subpastas por ano). Para editar, use "Abrir artigo existente" e envie de novo com o mesmo nome.
+3. **Agendamento:** data futura = o artigo entra sozinho no dia (o site é refeito todo dia). `publicar` desmarcado ou nome começando com `_` = fora do site.
+4. O site gera: `/blog/` (lista, 9 por página), `/blog/categoria/<categoria>/`, `/blog/<artigo>/`, `/blog/feed.xml`, sitemap com data de atualização, dados estruturados (BlogPosting, FAQPage, BreadcrumbList), índice "Neste artigo", artigos relacionados, casas citadas e bloco "Do blog" na página inicial. O link "Blog" aparece no menu quando houver artigos.
+5. Regras de conteúdo: nada explícito, sem fotos de pessoas, texto original (não copie de outros sites) e foco em respeito e consentimento.
+6. Depois do lançamento, envie o `https://SEU-DOMINIO/sitemap.xml` ao Google Search Console.
+
 ## Anúncios por página (um arquivo por anunciante)
 
 Cada anunciante tem um arquivo em `dados/anuncios/<codigo>.json`, gerado por `ferramentas/anuncio.html`:

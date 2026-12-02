@@ -14,7 +14,8 @@ import {
 } from './build/lib.mjs';
 import { lerXlsx, horaExcel, dataExcel } from './build/xlsx.mjs';
 import { lerCasas, sanitizarHtml, ehHtml, textoPuro } from './build/casas.mjs';
-import { lerAnuncios, escolher, TAM_ESPACO } from './build/anuncios.mjs';
+import { lerAnuncios, escolher, TAM_ESPACO, hojeSP } from './build/anuncios.mjs';
+import { lerPosts, dataBR } from './build/blog.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -305,6 +306,7 @@ function bannerItem(pos, b, nome = pos) {
 /* Página que está sendo gerada (para escolher os anúncios dela) */
 let PAG = { kind: 'site' };
 const ANUNCIOS = lerAnuncios(path.join(ROOT, 'dados/anuncios'), warn);
+const BLOG = lerPosts(path.join(ROOT, 'dados/blog'), warn, hojeSP());
 function anuncioPara(pos) {
   const r = escolher(ANUNCIOS.ads, PAG, pos, warn);
   if (!r) return null;
@@ -373,7 +375,7 @@ function header(ufAtual, opts = {}) {
 <a class="logo" href="${CTX.u('')}" aria-label="${esc(cfg.nome)}, página inicial"><img src="${CTX.a('assets/logo.png')}" alt="${esc(cfg.nome)}" width="118" height="50"></a>
 <button type="button" class="mm-btn" id="mm-btn" aria-expanded="false" aria-controls="mm">${esc(label)}${ICON.chevron}</button>
 ${opts.semBusca ? '' : buscaHtml('q-topo', 'Digite o nome da casa, bairro ou cidade')}
-<nav aria-label="Principal"><a class="lista-link" href="${CTX.u('minha-lista/')}">${ICON.heartSm}<span>Minha lista (<span class="js-lista-count">0</span>)</span></a><a class="btn-cta" href="${CTX.u('cadastre-sua-casa/')}">Cadastre sua casa</a></nav>
+<nav aria-label="Principal">${BLOG.posts.length ? `<a class="blog-link" href="${CTX.u('blog/')}">Blog</a>` : ''}<a class="lista-link" href="${CTX.u('minha-lista/')}">${ICON.heartSm}<span>Minha lista (<span class="js-lista-count">0</span>)</span></a><a class="btn-cta" href="${CTX.u('cadastre-sua-casa/')}">Cadastre sua casa</a></nav>
 </div>${menuHtml(ufAtual)}</header>`;
 }
 
@@ -384,16 +386,17 @@ function footer() {
 <div class="ftr-cols">
 <div><b>Para casas</b><a href="${CTX.u('cadastre-sua-casa/')}">Cadastre sua casa</a><a href="${CTX.u('cadastre-sua-casa/')}">Atualizar informações</a></div>
 <div><b>Anuncie</b><a href="${CTX.u('anuncie/')}">Espaços e preços</a><a href="${esc(wa('Olá! Quero falar sobre o Guia de Swing.'))}">Fale conosco</a></div>
-<div><b>Site</b><a href="${CTX.u('sobre/')}">Sobre o projeto</a><a href="${CTX.u('privacidade/')}">Privacidade</a>${insta}</div>
+<div><b>Site</b>${BLOG.posts.length ? `<a href="${CTX.u('blog/')}">Blog</a>` : ''}<a href="${CTX.u('sobre/')}">Sobre o projeto</a><a href="${CTX.u('privacidade/')}">Privacidade</a>${insta}</div>
 </div></div>
 <div class="ftr-fim"><strong>Conteúdo exclusivo para maiores de 18 anos.</strong> Projeto independente. Horários, valores e regras são informados pelas próprias casas e podem mudar: confirme antes de ir. Respeite sempre as regras de cada casa e o consentimento de todas as pessoas. © ${new Date().getFullYear()} ${esc(cfg.nome)}.</div>
 </div></footer>`;
 }
 
-function layout({ title, desc, canonical, noindex, body, jsonld, uf, semBusca, keywords }) {
+function layout({ title, desc, canonical, noindex, body, jsonld, uf, semBusca, keywords, ogType = 'website', ogImage, headExtra = '' }) {
   const full = title ? `${title} | ${cfg.nome}` : `${cfg.nome} — ${cfg.slogan}`;
   const bloquear = noindex || !cfg.lancado;
-  const og = fs.existsSync(path.join(ROOT, 'assets/og.png')) ? `<meta property="og:image" content="${esc(cfg.siteUrl + '/assets/og.png')}">` : '';
+  const imgOg = ogImage ? cfg.siteUrl + '/' + ogImage : (fs.existsSync(path.join(ROOT, 'assets/og.png')) ? cfg.siteUrl + '/assets/og.png' : '');
+  const og = imgOg ? `<meta property="og:image" content="${esc(imgOg)}">\n<meta name="twitter:card" content="summary_large_image">` : '<meta name="twitter:card" content="summary">';
   return `<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -407,7 +410,7 @@ ${keywords ? `<meta name="keywords" content="${esc(keywords)}">` : ''}
 <meta name="RATING" content="RTA-5042-1996-1400-1577-RTA">
 ${bloquear ? '<meta name="robots" content="noindex, nofollow">' : ''}
 ${canonical != null ? `<link rel="canonical" href="${esc(cfg.siteUrl + canonical)}">` : ''}
-<meta property="og:type" content="website">
+<meta property="og:type" content="${ogType}">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="${esc(cfg.nome)}">
 <meta property="og:title" content="${esc(full)}">
@@ -421,6 +424,7 @@ ${og}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;family=Figtree:wght@400;500;600;700&amp;display=swap">
 <link rel="stylesheet" href="${CTX.a('assets/style.css')}">
 <noscript><style>.gate{display:none!important}html:not(.maior) body{overflow:auto!important}</style></noscript>
+${headExtra}
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body data-root="${esc(CTX.root)}" data-preview="${PREVIEW ? 1 : 0}">
@@ -477,8 +481,13 @@ function carrosselDestaques(lista) {
    ===================================================================== */
 const paginas = []; // { rel, html, url?, indexar }
 
-function emitir(rel, html, url, indexar = false) {
-  paginas.push({ rel, html, url, indexar });
+function emitir(rel, html, url, indexar = false, lastmod = '') {
+  paginas.push({ rel, html, url, indexar, lastmod });
+}
+
+function blogHome() {
+  if (!BLOG.posts.length) return '';
+  return `<section class="bloco"><h2>Do blog</h2><p>Guias e dicas para quem está começando e para quem já frequenta o meio liberal.</p><div class="post-grid">${BLOG.posts.slice(0, 3).map(cardPost).join('')}</div><p style="margin-top:14px"><a class="btn" href="${CTX.u('blog/')}">Ver todos os artigos</a></p></section>`;
 }
 
 function paginaEntrada() {
@@ -510,6 +519,7 @@ ${buscaHtml('q-hero', 'Digite o nome da casa, bairro ou cidade')}
 <div class="wrap">
 <section class="card-regiao"><h2>Escolha uma região</h2><div class="estados">${estadosHtml}</div></section>
 <section class="bloco"><h2>Ou escolha pelo tipo de lugar</h2><p>Casas de swing, baladas liberais, clubes e outros ambientes para adultos.</p>${tiposHtml || '<span class="chip soon">Em breve</span>'}</section>
+${blogHome()}
 <section class="bloco"><h2>A sua casa ainda não está aqui?</h2><p>O cadastro é gratuito. Envie horários, valores e regras de entrada e a sua casa passa a aparecer para quem procura na região.</p><a class="btn-cta" style="display:inline-block" href="${CTX.u('cadastre-sua-casa/')}">Cadastre sua casa</a></section>
 <div style="margin-top:22px">${bannersRodape()}</div>
 </div>`;
@@ -757,6 +767,99 @@ function paginaTexto(rel, titulo, desc, conteudo, canonical) {
   emitir(rel, layout({ title: titulo, desc, canonical, body }), canonical, true);
 }
 
+/* ---------- Blog ---------- */
+const BLOG_POR_PAGINA = 9;
+function cardPost(p) {
+  const url = CTX.u(`blog/${p.slug}/`);
+  const img = p.capa ? `<img src="${esc(CTX.a(p.capa))}" alt="" width="1200" height="630" loading="lazy">` : `<span class="post-sem" aria-hidden="true">${svgPin(46)}</span>`;
+  return `<article class="post-card"><a class="post-img" href="${url}" tabindex="-1" aria-hidden="true">${img}</a><div class="post-info"><a class="post-cat" href="${CTX.u(`blog/categoria/${p.catSlug}/`)}">${esc(p.categoria)}</a><h3><a href="${url}">${esc(p.titulo)}</a></h3><p>${esc(p.resumo)}</p><small>${dataBR(p.data)} · ${p.minutos} min de leitura</small></div></article>`;
+}
+const catsBarra = (atual = '') => `<nav class="post-cats" aria-label="Categorias do blog"><a class="chip${atual ? '' : ' on'}" href="${CTX.u('blog/')}">Todos</a>${BLOG.categorias.map((c) => `<a class="chip${c.slug === atual ? ' on' : ''}" href="${CTX.u(`blog/categoria/${c.slug}/`)}">${esc(c.nome)} <small>${c.n}</small></a>`).join('')}</nav>`;
+const blogMigalha = (...extra) => `<nav class="migalha" aria-label="Você está em">${migalhaBase()}${extra.join('<span aria-hidden="true">›</span>')}</nav>`;
+const listaJsonld = (itens, nome, url) => ({ '@context': 'https://schema.org', '@type': 'CollectionPage', name: nome, url: cfg.siteUrl + url, isPartOf: { '@type': 'WebSite', name: cfg.nome, url: cfg.siteUrl + '/' } });
+
+function paginasBlog() {
+  const posts = BLOG.posts;
+  if (!posts.length) return;
+  const total = Math.ceil(posts.length / BLOG_POR_PAGINA);
+  for (let n = 1; n <= total; n++) {
+    CTX = mkctx(n === 1 ? 1 : 3); PAG = { kind: 'site' };
+    const rel = n === 1 ? 'blog/' : `blog/pagina/${n}/`;
+    const url = '/' + rel;
+    const pag = total > 1 ? `<nav class="paginacao" aria-label="Páginas do blog">${n > 1 ? `<a class="btn" rel="prev" href="${CTX.u(n === 2 ? 'blog/' : `blog/pagina/${n - 1}/`)}">← Mais recentes</a>` : ''}<span>Página ${n} de ${total}</span>${n < total ? `<a class="btn" rel="next" href="${CTX.u(`blog/pagina/${n + 1}/`)}">Mais antigos →</a>` : ''}</nav>` : '';
+    const body = `<div class="conteudo">${blogMigalha(n === 1 ? 'Blog' : `<a href="${CTX.u('blog/')}">Blog</a><span aria-hidden="true">›</span>Página ${n}`)}
+<header class="blog-topo"><h1 class="titulo">Blog do ${esc(cfg.nome)}: guias e dicas sobre swing e meio liberal</h1><p>Etiqueta, segurança, primeira vez, relacionamento e novidades das casas. Conteúdo para adultos, escrito com respeito e consentimento no centro.</p></header>
+${catsBarra()}<div class="post-grid${n === 1 ? ' com-destaque' : ''}">${posts.slice((n - 1) * BLOG_POR_PAGINA, n * BLOG_POR_PAGINA).map(cardPost).join('')}</div>${pag}${bannersRodape()}</div>`;
+    emitir(`${rel}index.html`, layout({
+      title: n === 1 ? 'Blog: guias e dicas sobre swing e meio liberal' : `Blog — página ${n}`,
+      desc: 'Guias, dicas de etiqueta e segurança e respostas para quem está começando no meio liberal. Leia o blog do Guia de Swing.',
+      canonical: url, body, headExtra: `<link rel="alternate" type="application/rss+xml" title="${esc(cfg.nome)}" href="${esc(cfg.siteUrl)}/blog/feed.xml">`,
+      jsonld: listaJsonld(posts, `Blog do ${cfg.nome}`, url)
+    }), url, true);
+  }
+  for (const c of BLOG.categorias) {
+    CTX = mkctx(3); PAG = { kind: 'site' };
+    const url = `/blog/categoria/${c.slug}/`;
+    const lista = posts.filter((p) => p.catSlug === c.slug);
+    const body = `<div class="conteudo">${blogMigalha(`<a href="${CTX.u('blog/')}">Blog</a>`, esc(c.nome))}
+<header class="blog-topo"><h1 class="titulo">${esc(c.nome)}: artigos do blog</h1><p>${plural(lista.length, 'artigo', 'artigos')} sobre ${esc(c.nome.toLowerCase())} no ${esc(cfg.nome)}.</p></header>
+${catsBarra(c.slug)}<div class="post-grid">${lista.map(cardPost).join('')}</div>${bannersRodape()}</div>`;
+    emitir(`blog/categoria/${c.slug}/index.html`, layout({
+      title: `${c.nome}: artigos do blog`, desc: `Leia os artigos sobre ${c.nome.toLowerCase()} no blog do ${cfg.nome}: guias práticos para o meio liberal.`,
+      canonical: url, body, jsonld: listaJsonld(lista, c.nome, url)
+    }), url, true);
+  }
+  for (const p of posts) paginaPost(p);
+}
+
+function paginaPost(p) {
+  CTX = mkctx(2); PAG = { kind: 'site' };
+  const url = `/blog/${p.slug}/`;
+  const capaAbs = p.capa ? p.capa : '';
+  const relacionados = [...posts_outros(p)].slice(0, 3);
+  const casas = p.casas.map((id) => locais.find((c) => c.id === id)).filter(Boolean);
+  p.casas.filter((id) => !locais.some((c) => c.id === id)).forEach((id) => warn(`Blog "${p.titulo}": a casa "${id}" não existe.`));
+  const toc = p.toc.length >= 3 ? `<nav class="toc" aria-label="Neste artigo"><b>Neste artigo</b><ol>${p.toc.map((t) => `<li><a href="#${t.id}">${esc(t.txt)}</a></li>`).join('')}</ol></nav>` : '';
+  const faq = p.faq.length ? `<section class="faq"><h2>Perguntas frequentes</h2>${p.faq.map((q) => `<details><summary>${esc(q.p)}</summary><p>${esc(q.r)}</p></details>`).join('')}</section>` : '';
+  const regioesAtivas = [...ativosUF].map((uf) => `<a class="chip" href="${CTX.u(uf.toLowerCase() + '/')}">${esc(estados[uf].nome)}</a>`).join(' ');
+  const body = `<div class="conteudo">${blogMigalha(`<a href="${CTX.u('blog/')}">Blog</a>`, `<a href="${CTX.u(`blog/categoria/${p.catSlug}/`)}">${esc(p.categoria)}</a>`, esc(p.titulo))}
+<article class="post">
+<header><a class="post-cat" href="${CTX.u(`blog/categoria/${p.catSlug}/`)}">${esc(p.categoria)}</a><h1 class="titulo">${esc(p.titulo)}</h1>
+<p class="post-meta">Por ${esc(p.autor)} · <time datetime="${p.data}">${dataBR(p.data)}</time>${p.atualizado !== p.data ? ` · atualizado em <time datetime="${p.atualizado}">${dataBR(p.atualizado)}</time>` : ''} · ${p.minutos} min de leitura</p></header>
+${capaAbs ? `<img class="post-capa" src="${esc(CTX.a(capaAbs))}" alt="${esc(p.capaAlt)}" width="1200" height="630" fetchpriority="high">` : ''}
+${toc}
+<div class="sobre-html post-corpo">${p.html.replace(/href="\/(?!\/)/g, `href="${cfg.basePath || ''}/`)}</div>
+${faq}
+</article>
+${casas.length ? `<section class="bloco"><h2>Casas citadas neste artigo</h2><div class="cards">${casas.map(cardHtml).join('')}</div></section>` : ''}
+<section class="bloco"><h2>Encontre casas e baladas perto de você</h2><p>Veja horários, valores e regras de entrada das casas do meio liberal por região.</p><p>${regioesAtivas}</p></section>
+${relacionados.length ? `<section class="bloco"><h2>Continue lendo</h2><div class="post-grid">${relacionados.map(cardPost).join('')}</div></section>` : ''}
+${bannersRodape()}</div>`;
+  const autor = { '@type': 'Organization', name: p.autor };
+  const jsonld = [{
+    '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.titulo, description: p.desc, inLanguage: 'pt-BR',
+    ...(p.capa ? { image: [cfg.siteUrl + '/' + p.capa] } : {}), datePublished: p.data, dateModified: p.atualizado, wordCount: p.palavras,
+    articleSection: p.categoria, ...(p.tags.length ? { keywords: p.tags.join(', ') } : {}), author: autor,
+    publisher: { '@type': 'Organization', name: cfg.nome, logo: { '@type': 'ImageObject', url: cfg.siteUrl + '/assets/logo.png' } },
+    mainEntityOfPage: { '@type': 'WebPage', '@id': cfg.siteUrl + url }
+  }, {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: cfg.siteUrl + '/' },
+      { '@type': 'ListItem', position: 2, name: 'Blog', item: cfg.siteUrl + '/blog/' },
+      { '@type': 'ListItem', position: 3, name: p.categoria, item: cfg.siteUrl + `/blog/categoria/${p.catSlug}/` },
+      { '@type': 'ListItem', position: 4, name: p.titulo }]
+  }, ...(p.faq.length ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: p.faq.map((q) => ({ '@type': 'Question', name: q.p, acceptedAnswer: { '@type': 'Answer', text: q.r } })) }] : [])];
+  emitir(`blog/${p.slug}/index.html`, layout({
+    title: p.titulo, desc: p.desc, canonical: url, body, jsonld, ogType: 'article', ogImage: p.capa || '', keywords: [p.palavraChave, ...p.tags].filter(Boolean).join(', '),
+    headExtra: `<meta property="article:published_time" content="${p.data}">\n<meta property="article:modified_time" content="${p.atualizado}">\n<meta property="article:section" content="${esc(p.categoria)}">`
+  }), url, true, p.atualizado);
+}
+function* posts_outros(p) {
+  const outros = BLOG.posts.filter((x) => x.slug !== p.slug);
+  yield* outros.filter((x) => x.catSlug === p.catSlug);
+  yield* outros.filter((x) => x.catSlug !== p.catSlug);
+}
+
 function paginasTexto() {
   paginaTexto('anuncie/index.html', `Anuncie no ${cfg.nome}`, 'Espaços de publicidade para quem quer falar com o público adulto que procura casas e baladas liberais.', () => `
 <p>O ${esc(cfg.nome)} reúne pessoas que procuram casas de swing, baladas liberais e clubes na sua região. Anunciar aqui é falar com um público adulto, local e com intenção de sair.</p>
@@ -833,6 +936,7 @@ paginaEntrada();
 paginasListagem();
 for (const c of locais) paginaLocal(c);
 paginasTexto();
+paginasBlog();
 pagina404();
 
 fs.rmSync(OUT, { recursive: true, force: true });
@@ -845,6 +949,7 @@ for (const p of paginas) gravar(p.rel, p.html);
 fs.cpSync(path.join(ROOT, 'assets'), path.join(OUT, 'assets'), { recursive: true });
 for (const im of casasJson.imagens) gravar(im.rel, im.buf); // logos e fotos enviados pelo formulário
 for (const im of ANUNCIOS.imagens) gravar(im.rel, im.buf); // imagens dos anúncios
+for (const im of BLOG.imagens) gravar(im.rel, im.buf); // capas dos artigos
 
 // Dados para busca e "Minha lista" (carregados só quando necessário)
 const dadosJs = locais.map((c) => ({
@@ -859,14 +964,21 @@ gravar('robots.txt', cfg.lancado
   ? `User-agent: *\nAllow: /\nSitemap: ${cfg.siteUrl}/sitemap.xml\n`
   : 'User-agent: *\nDisallow: /\n');
 gravar('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${
-  (cfg.lancado ? indexaveis : []).map((p) => `  <url><loc>${esc(cfg.siteUrl + p.url)}</loc></url>`).join('\n')
+  (cfg.lancado ? indexaveis : []).map((p) => `  <url><loc>${esc(cfg.siteUrl + p.url)}</loc>${p.lastmod ? `<lastmod>${p.lastmod}</lastmod>` : ''}</url>`).join('\n')
 }\n</urlset>\n`);
+if (BLOG.posts.length) {
+  const rfc = (iso) => new Date(iso + 'T12:00:00-03:00').toUTCString();
+  gravar('blog/feed.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>${esc(cfg.nome)} — Blog</title><link>${esc(cfg.siteUrl)}/blog/</link><description>${esc('Guias e dicas sobre swing e meio liberal.')}</description><language>pt-BR</language>\n${
+    BLOG.posts.slice(0, 20).map((p) => `<item><title>${esc(p.titulo)}</title><link>${esc(cfg.siteUrl)}/blog/${p.slug}/</link><guid>${esc(cfg.siteUrl)}/blog/${p.slug}/</guid><pubDate>${rfc(p.data)}</pubDate><category>${esc(p.categoria)}</category><description>${esc(p.resumo)}</description></item>`).join('\n')
+  }\n</channel></rss>\n`);
+}
 if (!PREVIEW && cfg.usarDominioProprio) gravar('CNAME', cfg.dominio + '\n');
 gravar('.nojekyll', '');
 
 /* Resumo */
 console.log(`\n${cfg.nome} — site gerado em ${path.relative(process.cwd(), OUT) || '.'}/`);
 console.log(`  ${plural(locais.length, 'lugar', 'lugares')} · ${paginas.length} páginas${PREVIEW ? ' · modo preview (abre direto no computador)' : ''}`);
+console.log(`  Blog: ${plural(BLOG.posts.length, 'artigo publicado', 'artigos publicados')}${BLOG.agendados ? ` · ${BLOG.agendados} agendado(s) para o futuro` : ''}.`);
 console.log(`  Fonte: ${arqPlanilha} · ${despublicados} linhas sem "publicar = SIM" ficaram de fora.`);
 if (!cfg.lancado) console.log('  Aviso: "lancado" está false em dados/config.json — o Google NÃO vai indexar o site (bom para testes).');
 if (avisos.length) {
