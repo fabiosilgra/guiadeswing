@@ -1,14 +1,14 @@
 {
   "nome": "Guia de Swing",
   "slogan": "Encontre casas de swing e baladas liberais perto de você",
-  "siteUrl": "https://fabiosilgra.github.io/guiadeswing",
+  "siteUrl": "https://guiadeswing.com.br",
   "dominio": "www.guiadeswing.com.br",
   "usarDominioProprio": false,
   "basePath": "/guiadeswing",
-  "lancado": false,
-  "whatsapp": "5511999999999",
+  "lancado": true,
+  "whatsapp": "5511947485529",
   "email": "contato@guiadeswing.com.br",
-  "instagram": "",
+  "instagram": "https://www.instagram.com/guiadeswing_/",
   "formularioCadastro": "",
   "fontes": {
     "planilha": "dados/guia-de-swing.xlsx"
