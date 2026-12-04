@@ -156,15 +156,24 @@ Cada anunciante tem um arquivo em `dados/anuncios/<codigo>.json`, gerado por `fe
 
 ## Classificados liberais (Supabase)
 
-Aba gratuita de anúncios (sem foto), guardada no Supabase. Fica **desligada** até você pôr o bloco abaixo em `dados/config.json`:
+Aba gratuita de anúncios, com **foto opcional**, **email obrigatório confirmado** e moderação. Fica **desligada** até você pôr o bloco abaixo em `dados/config.json`:
 
 ```json
 "classificados": { "supabaseUrl": "https://SEU-PROJETO.supabase.co", "supabaseAnonKey": "SUA-CHAVE-ANON-PUBLIC" }
 ```
 
-1. Crie um projeto grátis em supabase.com. Em **Authentication → Users → Add user**, crie o seu usuário moderador (e-mail + senha).
-2. Abra `ferramentas/supabase/01-criar-tabelas.sql`, troque `SEU_EMAIL_AQUI` pelo e-mail do passo 1 e rode no **SQL Editor**. (Opcional: rode `02-dados-de-teste.sql` para 6 anúncios de exemplo; para apagá-los: `delete from public.classificados where codigo_hash = 'seed';`)
-3. Em **Project Settings → API**, copie a *Project URL* e a chave *anon public* para o `config.json`.
-4. Moderação: abra `ferramentas/moderar.html` no computador, informe URL, chave e seu login. Aprove, rejeite ou apague. Anúncios novos entram como *pendente*; ao aprovar, contam 30 dias. Com 3 denúncias o anúncio volta para *pendente*.
+Opcionais dentro de `"classificados"`:
+- `"porPagina": 12` — anúncios por página na lista (de 4 a 60).
+- `"anuncioNaLista": { ... }` — card de publicidade que aparece no meio de cada página da lista. Sem esse bloco, aparece o da Swingr. Campos: `titulo`, `texto`, `botao`, `link`, `campanha`, `img` (ex.: `assets/banners/swingr-rodape1-436x326.png`). Para desligar: `"anuncioNaLista": { "ativo": false }`.
 
-A chave *anon public* pode ficar no site (é pública por desenho). **Nunca** use a chave `service_role`. O site não acessa a tabela direto: só a visão `classificados_publicos` (sem contato) e funções com validação, bloqueio de termos e limite por IP.
+**Fluxo:** a pessoa preenche (com email) → recebe um link e confirma o email → o anúncio aparece para você em `ferramentas/moderar.html` → aprovado (email com link para remover) ou recusado (email com o motivo e um link para editar e reenviar, válido por 7 dias). Confirmar o email não garante a publicação. Anúncios não confirmados em 48 h são apagados.
+
+Instalação:
+1. Crie um projeto grátis em supabase.com. Em **Authentication → Users → Add user**, crie o seu usuário moderador (e-mail + senha).
+2. No **SQL Editor**, rode `ferramentas/supabase/01-criar-tabelas.sql` (troque o e-mail na função `eh_moderador`) e depois `03-classificados-email-foto.sql`. (Opcional: `02-dados-de-teste.sql`; para apagá-los: `delete from public.classificados where codigo_hash = 'seed';`)
+3. Em **Project Settings → API**, copie a *Project URL* e a chave *anon public* para o `config.json`.
+4. Emails: crie conta grátis no **Resend** (resend.com), verifique o domínio `guiadeswing.com.br` (registros DNS que ele mostra) e crie uma *API key*.
+5. Em **Edge Functions → Deploy a new function → Via Editor**, crie a função com o nome `classificados`, cole `ferramentas/supabase/functions/classificados/index.ts` e publique. Nos detalhes da função, **desligue "Verify JWT"**. Em **Edge Functions → Secrets**, cadastre `RESEND_API_KEY`, `EMAIL_REMETENTE` (ex.: `Guia de Swing <nao-responda@guiadeswing.com.br>`) e `SITE_URL` (`https://guiadeswing.com.br`).
+6. Moderação: abra `ferramentas/moderar.html`, informe URL, chave e seu login. Você vê a foto, aprova, recusa com motivo (pronto ou escrito), tira do ar ou apaga. Com 3 denúncias o anúncio volta para moderação.
+
+A chave *anon public* pode ficar no site (é pública por desenho). **Nunca** coloque a chave `service_role` no site: ela só existe dentro da Edge Function. O site não acessa a tabela direto: só a visão `classificados_publicos` (sem contato e sem email), a função `classificados` e funções do banco com validação, bloqueio de termos e limite por IP. Fotos ficam numa pasta privada até você aprovar; só então vão para a pasta pública.

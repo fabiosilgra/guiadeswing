@@ -3,44 +3,78 @@
 <title>Moderar classificados · Guia de Swing</title>
 <style>
 body{font:15px/1.45 system-ui,sans-serif;margin:0;background:#f6f4f3;color:#1c1c20}
-main{max-width:820px;margin:0 auto;padding:16px}
-h1{font-size:22px}input,button,select{font:inherit;padding:9px 12px;border-radius:8px;border:1px solid #ccc}
-button{cursor:pointer;background:#fff}.ok{background:#1f6b47;color:#fff;border-color:#1f6b47}.no{background:#dd0210;color:#fff;border-color:#dd0210}
-.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.card{background:#fff;border:1px solid #e4dedd;border-radius:12px;padding:14px;margin:10px 0}
+main{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:22px}input,button,select,textarea{font:inherit;padding:9px 12px;border-radius:8px;border:1px solid #ccc}
+button{cursor:pointer;background:#fff}button:disabled{opacity:.5;cursor:wait}
+.ok{background:#1f6b47;color:#fff;border-color:#1f6b47}.no{background:#dd0210;color:#fff;border-color:#dd0210}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}
+.card{background:#fff;border:1px solid #e4dedd;border-radius:12px;padding:14px;margin:10px 0;display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px}
+.card.sem{grid-template-columns:minmax(0,1fr)}
+.th{width:150px;height:150px;border-radius:10px;overflow:hidden;background:#eee;display:block}.th img{width:100%;height:100%;object-fit:cover;display:block}
 .card h3{margin:0 0 4px}.meta{color:#5e5b5c;font-size:13px}.den{color:#dd0210;font-weight:700}p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:#eee}.st.ativo{background:#e3f2ea;color:#1f6b47}.st.pendente{background:#fff5db;color:#7a5600}.st.rejeitado{background:#fdecee;color:#b50009}
+.recusa{background:#fdecee;border-radius:10px;padding:10px;display:grid;gap:8px;margin-top:6px}.recusa textarea{min-height:70px}
+.aviso{font-size:13px;color:#5e5b5c}.motivo{background:#fdecee;border-radius:8px;padding:6px 10px;font-size:13px}
+@media(max-width:560px){.card{grid-template-columns:minmax(0,1fr)}.th{width:100%;height:220px}}
 </style></head><body><main>
 <h1>Moderar classificados</h1>
-<div id="cfg" class="card"><p>Preencha uma vez (fica salvo só neste navegador). Use o endereço do projeto e a chave <b>anon public</b> do Supabase (Project Settings → API).</p>
+<div id="cfg" class="card sem"><div><p>Preencha uma vez (fica salvo só neste navegador). Use o endereço do projeto e a chave <b>anon public</b> do Supabase (Project Settings → API).</p>
 <div class="row"><input id="url" placeholder="https://xxxx.supabase.co" size="34"><input id="key" placeholder="chave anon public" size="34"></div>
-<div class="row"><input id="email" type="email" placeholder="seu e-mail de moderador"><input id="senha" type="password" placeholder="senha"><button id="entrar" class="ok">Entrar</button></div><p id="msg"></p></div>
+<div class="row"><input id="email" type="email" placeholder="seu e-mail de moderador"><input id="senha" type="password" placeholder="senha"><button id="entrar" class="ok">Entrar</button></div><p id="msg"></p></div></div>
 <div id="painel" hidden>
-<div class="row"><select id="filtro"><option value="pendente">Pendentes</option><option value="denunciados">Denunciados</option><option value="ativo">Ativos</option><option value="rejeitado">Rejeitados</option></select><button id="recarregar">Atualizar</button><button id="sair">Sair</button></div>
+<div class="row"><select id="filtro"><option value="pendente">Para moderar (email confirmado)</option><option value="denunciados">Denunciados</option><option value="ativo">No ar</option><option value="rejeitado">Recusados</option><option value="aguardando">Aguardando o anunciante confirmar o email</option></select><button id="recarregar">Atualizar</button><button id="sair">Sair</button><span id="total" class="aviso"></span></div>
 <div id="lista"></div></div>
 <script>
 var $=function(i){return document.getElementById(i)},tok=null,U,K;
+var MOTIVOS=['A descrição traz telefone, email, @ ou link. Use o campo “Seu contato”, que só aparece para quem clicar em “Ver contato”.',
+ 'A foto não é permitida (conteúdo explícito, pessoa que aparenta ser menor, terceiros ou dados de contato). Envie outra foto ou publique sem foto.',
+ 'O anúncio oferece ou sugere serviço sexual pago (acompanhante ou programa), o que não é permitido.',
+ 'O anúncio expõe dados ou fotos de outra pessoa.',
+ 'O texto está incompleto ou difícil de entender. Conte melhor quem vocês são e o que procuram.',
+ 'A categoria ou o perfil escolhido não combina com o anúncio.'];
 function sv(k,v){try{localStorage.setItem(k,v)}catch(e){}}function ld(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
 $('url').value=ld('mod.url');$('key').value=ld('mod.key');$('email').value=ld('mod.email');
 function api(p,o){o=o||{};var A={};if(tok)A.Authorization='Bearer '+tok;else if(/^eyJ/.test(K))A.Authorization='Bearer '+K;
  o.headers=Object.assign(A,{apikey:K,'Content-Type':'application/json',Prefer:'return=minimal'},o.headers||{});
- return fetch(U+p,o).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((j&&(j.message||j.error_description||j.msg))||'Erro '+r.status);return j})})}
+ return fetch(U+p,o).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((j&&(j.message||j.erro||j.error_description||j.msg))||'Erro '+r.status);return j})})}
+function fn(corpo){return api('/functions/v1/classificados',{method:'POST',body:JSON.stringify(Object.assign({acao:'moderar'},corpo))})}
 $('entrar').onclick=function(){U=$('url').value.trim().replace(/^(https?:\/\/[^\/]+).*$/,'$1');K=$('key').value.trim();$('msg').textContent='Entrando…';
  api('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:$('email').value.trim(),password:$('senha').value})}).then(function(j){
   tok=j.access_token;sv('mod.url',U);sv('mod.key',K);sv('mod.email',$('email').value.trim());$('senha').value='';$('cfg').hidden=true;$('painel').hidden=false;listar()}).catch(function(e){$('msg').textContent=e.message})};
 $('sair').onclick=function(){location.reload()};$('recarregar').onclick=listar;$('filtro').onchange=listar;
 function listar(){var f=$('filtro').value,q='/rest/v1/classificados?select=*&order=created_at.desc&limit=100';
  q+=f==='denunciados'?'&denuncias=gt.0':'&status=eq.'+f;
- api(q).then(function(l){var b=$('lista');b.textContent='';if(!l.length){b.textContent='Nada por aqui.';return}l.forEach(function(a){b.appendChild(card(a))})}).catch(function(e){$('lista').textContent=e.message})}
-function t(tag,txt,cls){var e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e}
-function card(a){var c=document.createElement('div');c.className='card';c.appendChild(t('h3',a.titulo));
- c.appendChild(t('div',a.categoria+' · '+a.perfil+' · '+a.cidade+(a.bairro?' / '+a.bairro:'')+' · '+a.estado+' · '+new Date(a.created_at).toLocaleString('pt-BR'),'meta'));
- c.appendChild(t('p',a.descricao));c.appendChild(t('p','Contato: '+a.contato_tipo+' · '+a.contato_valor+'   [status: '+a.status+', vence '+new Date(a.expires_at).toLocaleDateString('pt-BR')+']'));
- if(a.denuncias)c.appendChild(t('p',a.denuncias+' denúncia(s)','den'));
- var r=document.createElement('div');r.className='row';
- function btn(txt,cls,fn){var b=t('button',txt,cls);b.onclick=function(){b.disabled=true;fn().then(listar).catch(function(e){alert(e.message);b.disabled=false})};r.appendChild(b)}
- var up=function(s,x){return function(){return api('/rest/v1/classificados?id=eq.'+a.id,{method:'PATCH',body:JSON.stringify(Object.assign({status:s},x||{}))})}};
- if(a.status!=='ativo')btn('Aprovar','ok',up('ativo',{denuncias:0}));
- if(a.status==='ativo')btn('Tirar do ar','',up('pendente'));
- if(a.status!=='rejeitado')btn('Rejeitar','',up('rejeitado'));
- btn('Apagar','no',function(){return confirm('Apagar de vez?')?api('/rest/v1/classificados?id=eq.'+a.id,{method:'DELETE'}):Promise.reject(new Error('Cancelado'))});
- c.appendChild(r);return c}
+ api(q).then(function(l){var b=$('lista');b.textContent='';$('total').textContent=l.length+' anúncio(s)';if(!l.length){b.textContent='Nada por aqui.';return}l.forEach(function(a){b.appendChild(card(a))})}).catch(function(e){$('lista').textContent=e.message})}
+function t(tag,txt,cls){var e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
+function foto(a,box){
+ if(a.foto_pendente){api('/storage/v1/object/sign/classificados-pendentes/'+encodeURIComponent(a.foto_pendente),{method:'POST',body:JSON.stringify({expiresIn:3600})}).then(function(j){
+   var u=U+'/storage/v1'+j.signedURL,l=t('a',null,'th'),i=t('img');l.href=u;l.target='_blank';i.src=u;i.alt='Foto enviada';l.appendChild(i);box.appendChild(l)}).catch(function(e){box.appendChild(t('div','Foto: '+e.message,'aviso'))});return true}
+ if(a.foto_publica){var u=U+'/storage/v1/object/public/classificados-fotos/'+encodeURIComponent(a.foto_publica),l=t('a',null,'th'),i=t('img');l.href=u;l.target='_blank';i.src=u;i.alt='Foto publicada';l.appendChild(i);box.appendChild(l);return true}
+ return false}
+function card(a){var c=t('div',null,'card'),fb=t('div'),d=t('div');
+ if(!foto(a,fb))c.classList.add('sem');else c.appendChild(fb);c.appendChild(d);
+ var h=t('h3',a.titulo);d.appendChild(h);
+ var m=t('div',null,'meta');m.appendChild(t('span',a.status,'st '+a.status));m.appendChild(document.createTextNode(' '+a.categoria+' · '+a.perfil+' · '+a.cidade+(a.bairro?' / '+a.bairro:'')+' · '+a.estado+' · '+new Date(a.created_at).toLocaleString('pt-BR')));d.appendChild(m);
+ d.appendChild(t('p',a.descricao));
+ d.appendChild(t('p','Contato: '+a.contato_tipo+' · '+a.contato_valor+'\nEmail: '+(a.email?a.email+(a.email_confirmado_em?' (confirmado)':' (não confirmado)'):'— (anúncio antigo, sem email)')+'\nVence: '+new Date(a.expires_at).toLocaleDateString('pt-BR'),'meta'));
+ if(a.foto_pendente)d.appendChild(t('p','Foto nova esperando aprovação. Ela só aparece no site se você aprovar.','aviso'));
+ if(a.motivo_recusa)d.appendChild(t('p','Recusado antes: '+a.motivo_recusa,'motivo'));
+ if(a.denuncias)d.appendChild(t('p',a.denuncias+' denúncia(s)','den'));
+ var r=t('div',null,'row'),saida=t('p',null,'aviso');d.appendChild(r);d.appendChild(saida);
+ function btn(txt,cls,fn2){var b=t('button',txt,cls);b.type='button';b.onclick=function(){b.disabled=true;saida.textContent='Salvando…';fn2().then(function(x){if(x&&x.email===false){alert('Feito, mas o email não foi enviado (confira o Resend).')}listar()}).catch(function(e){saida.textContent=e.message;b.disabled=false})};r.appendChild(b);return b}
+ if(a.status!=='ativo'&&a.status!=='aguardando')btn('Aprovar','ok',function(){return fn({id:a.id,decisao:'aprovar'})});
+ if(a.status==='ativo')btn('Tirar do ar','',function(){return fn({id:a.id,decisao:'tirar'})});
+ if(a.status!=='rejeitado'&&a.status!=='aguardando'){var rb=t('button','Recusar com motivo','');rb.type='button';r.appendChild(rb);rb.onclick=function(){rb.hidden=true;d.insertBefore(recusa(a,saida),saida)}}
+ btn('Apagar','no',function(){return confirm('Apagar de vez? Isso também apaga a foto.')?fn({id:a.id,decisao:'apagar'}):Promise.reject(new Error('Cancelado'))});
+ return c}
+function recusa(a,saida){var box=t('div',null,'recusa'),sel=t('select'),ta=t('textarea'),rm=t('label'),cb=t('input');
+ sel.appendChild(t('option','Escolha um motivo pronto…'));MOTIVOS.forEach(function(x){sel.appendChild(t('option',x))});sel.appendChild(t('option','Outro (escreva abaixo)'));
+ sel.onchange=function(){if(sel.selectedIndex>0&&sel.selectedIndex<=MOTIVOS.length)ta.value=MOTIVOS[sel.selectedIndex-1];ta.focus()};
+ ta.placeholder='Motivo que vai no email para o anunciante';ta.maxLength=500;
+ cb.type='checkbox';rm.appendChild(cb);rm.appendChild(document.createTextNode(' Apagar a foto (use quando a foto for o problema)'));
+ var ir=t('button','Recusar e enviar email','no');ir.type='button';
+ ir.onclick=function(){if(ta.value.trim().length<5){saida.textContent='Escreva o motivo.';return}ir.disabled=true;saida.textContent='Enviando…';
+  fn({id:a.id,decisao:'recusar',motivo:ta.value.trim(),remover_foto:cb.checked}).then(function(x){if(x&&x.email===false)alert('Recusado, mas o email não foi enviado (confira o Resend).');listar()}).catch(function(e){saida.textContent=e.message;ir.disabled=false})};
+ box.appendChild(sel);box.appendChild(ta);if(a.foto_pendente||a.foto_publica)box.appendChild(rm);box.appendChild(ir);
+ if(!a.email)box.appendChild(t('div','Este anúncio é antigo e não tem email: a pessoa não será avisada.','aviso'));return box}
 </script></main></body></html>
