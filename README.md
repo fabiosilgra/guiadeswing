@@ -153,3 +153,18 @@ Cada anunciante tem um arquivo em `dados/anuncios/<codigo>.json`, gerado por `fe
 ## Conferir no computador
 
 `node build.mjs --preview` gera `dist-preview/`; abra `dist-preview/index.html` no navegador. `node tests/horarios.test.mjs` roda os testes.
+
+## Classificados liberais (Supabase)
+
+Aba gratuita de anúncios (sem foto), guardada no Supabase. Fica **desligada** até você pôr o bloco abaixo em `dados/config.json`:
+
+```json
+"classificados": { "supabaseUrl": "https://SEU-PROJETO.supabase.co", "supabaseAnonKey": "SUA-CHAVE-ANON-PUBLIC" }
+```
+
+1. Crie um projeto grátis em supabase.com. Em **Authentication → Users → Add user**, crie o seu usuário moderador (e-mail + senha).
+2. Abra `ferramentas/supabase/01-criar-tabelas.sql`, troque `SEU_EMAIL_AQUI` pelo e-mail do passo 1 e rode no **SQL Editor**. (Opcional: rode `02-dados-de-teste.sql` para 6 anúncios de exemplo; para apagá-los: `delete from public.classificados where codigo_hash = 'seed';`)
+3. Em **Project Settings → API**, copie a *Project URL* e a chave *anon public* para o `config.json`.
+4. Moderação: abra `ferramentas/moderar.html` no computador, informe URL, chave e seu login. Aprove, rejeite ou apague. Anúncios novos entram como *pendente*; ao aprovar, contam 30 dias. Com 3 denúncias o anúncio volta para *pendente*.
+
+A chave *anon public* pode ficar no site (é pública por desenho). **Nunca** use a chave `service_role`. O site não acessa a tabela direto: só a visão `classificados_publicos` (sem contato) e funções com validação, bloqueio de termos e limite por IP.

@@ -375,7 +375,7 @@ function header(ufAtual, opts = {}) {
 <a class="logo" href="${CTX.u('')}" aria-label="${esc(cfg.nome)}, página inicial"><img src="${CTX.a('assets/logo.png')}" alt="${esc(cfg.nome)}" width="118" height="50"></a>
 <button type="button" class="mm-btn" id="mm-btn" aria-expanded="false" aria-controls="mm">${esc(label)}${ICON.chevron}</button>
 ${opts.semBusca ? '' : buscaHtml('q-topo', 'Digite o nome da casa, bairro ou cidade')}
-<nav aria-label="Principal">${BLOG.posts.length ? `<a class="blog-link" href="${CTX.u('blog/')}">Blog</a>` : ''}<a class="lista-link" href="${CTX.u('minha-lista/')}">${ICON.heartSm}<span>Minha lista (<span class="js-lista-count">0</span>)</span></a><a class="btn-cta" href="${CTX.u('cadastre-sua-casa/')}">Cadastre sua casa</a></nav>
+<nav aria-label="Principal">${CLS.on ? `<a class="cls-link" href="${CTX.u('classificados/')}">Classificados</a>` : ''}${BLOG.posts.length ? `<a class="blog-link" href="${CTX.u('blog/')}">Blog</a>` : ''}<a class="lista-link" href="${CTX.u('minha-lista/')}">${ICON.heartSm}<span>Minha lista (<span class="js-lista-count">0</span>)</span></a><a class="btn-cta" href="${CTX.u('cadastre-sua-casa/')}">Cadastre sua casa</a></nav>
 </div>${menuHtml(ufAtual)}</header>`;
 }
 
@@ -386,13 +386,13 @@ function footer() {
 <div class="ftr-cols">
 <div><b>Para casas</b><a href="${CTX.u('cadastre-sua-casa/')}">Cadastre sua casa</a><a href="${CTX.u('cadastre-sua-casa/')}">Atualizar informações</a></div>
 <div><b>Anuncie</b><a href="${CTX.u('anuncie/')}">Espaços e preços</a><a href="${esc(wa('Olá! Quero falar sobre o Guia de Swing.'))}">Fale conosco</a></div>
-<div><b>Site</b>${BLOG.posts.length ? `<a href="${CTX.u('blog/')}">Blog</a>` : ''}<a href="${CTX.u('sobre/')}">Sobre o projeto</a><a href="${CTX.u('privacidade/')}">Privacidade</a>${insta}</div>
+<div><b>Site</b>${CLS.on ? `<a href="${CTX.u('classificados/')}">Classificados</a>` : ''}${BLOG.posts.length ? `<a href="${CTX.u('blog/')}">Blog</a>` : ''}<a href="${CTX.u('sobre/')}">Sobre o projeto</a><a href="${CTX.u('privacidade/')}">Privacidade</a>${insta}</div>
 </div></div>
 <div class="ftr-fim"><strong>Conteúdo exclusivo para maiores de 18 anos.</strong> Projeto independente. Horários, valores e regras são informados pelas próprias casas e podem mudar: confirme antes de ir. Respeite sempre as regras de cada casa e o consentimento de todas as pessoas. © ${new Date().getFullYear()} ${esc(cfg.nome)}.</div>
 </div></footer>`;
 }
 
-function layout({ title, desc, canonical, noindex, body, jsonld, uf, semBusca, keywords, ogType = 'website', ogImage, headExtra = '' }) {
+function layout({ title, desc, canonical, noindex, body, jsonld, uf, semBusca, keywords, ogType = 'website', ogImage, headExtra = '', cls = false }) {
   const full = title ? `${title} | ${cfg.nome}` : `${cfg.nome} — ${cfg.slogan}`;
   const bloquear = noindex || !cfg.lancado;
   const imgOg = ogImage ? cfg.siteUrl + '/' + ogImage : (fs.existsSync(path.join(ROOT, 'assets/og.png')) ? cfg.siteUrl + '/assets/og.png' : '');
@@ -435,6 +435,7 @@ ${body}
 ${footer()}
 ${gateHtml()}
 <script src="${CTX.a('assets/app.js')}" defer></script>
+${cls && CLS.on ? `<script>window.GDS_CLS=${JSON.stringify({ url: CLS.url, key: CLS.key })};</script>\n<script src="${CTX.a('assets/classificados.js')}" defer></script>` : ''}
 ${estatisticasHtml()}
 </body>
 </html>
@@ -490,6 +491,90 @@ function blogHome() {
   return `<section class="bloco"><h2>Do blog</h2><p>Guias e dicas para quem está começando e para quem já frequenta o meio liberal.</p><div class="post-grid">${BLOG.posts.slice(0, 3).map(cardPost).join('')}</div><p style="margin-top:14px"><a class="btn" href="${CTX.u('blog/')}">Ver todos os artigos</a></p></section>`;
 }
 
+
+/* =====================================================================
+   Classificados liberais (Supabase) — só aparece se config.json tiver
+   "classificados": { "supabaseUrl": "...", "supabaseAnonKey": "..." }
+   ===================================================================== */
+const CLS = (() => {
+  const c = cfg.classificados || {};
+  const url = String(c.supabaseUrl || '').trim(), key = String(c.supabaseAnonKey || '').trim();
+  const on = /^https:\/\/[a-z0-9-]+\.supabase\.(co|in)\/?$/i.test(url) && key.length > 20 && c.ativo !== false;
+  if ((url || key) && !on) warn('Classificados: confira "supabaseUrl" (https://xxxx.supabase.co) e "supabaseAnonKey" em dados/config.json. A aba ficou desligada.');
+  return { on, url, key };
+})();
+const CLS_UFS = { AC: 'Acre', AL: 'Alagoas', AP: 'Amapá', AM: 'Amazonas', BA: 'Bahia', CE: 'Ceará', DF: 'Distrito Federal', ES: 'Espírito Santo', GO: 'Goiás', MA: 'Maranhão', MT: 'Mato Grosso', MS: 'Mato Grosso do Sul', MG: 'Minas Gerais', PA: 'Pará', PB: 'Paraíba', PR: 'Paraná', PE: 'Pernambuco', PI: 'Piauí', RJ: 'Rio de Janeiro', RN: 'Rio Grande do Norte', RS: 'Rio Grande do Sul', RO: 'Rondônia', RR: 'Roraima', SC: 'Santa Catarina', SP: 'São Paulo', SE: 'Sergipe', TO: 'Tocantins' };
+const CLS_CATS = ['Casais Procuram', 'Singles Procuram', 'Festas & Eventos', 'Serviços & Produtos'];
+const CLS_PERFIS = ['Casal Ele/Ela', 'Casal Ela/Ela', 'Casal Ele/Ele', 'Single Feminina', 'Single Masculino', 'Organizador / Empresa'];
+const clsOpts = (arr, ph) => `<option value="">${ph}</option>` + arr.map((x) => `<option>${esc(x)}</option>`).join('');
+const clsUfOpts = (ph) => `<option value="">${ph}</option>` + Object.entries(CLS_UFS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+const clsAviso = `<p class="cls-aviso"><strong>Conteúdo para maiores de 18 anos.</strong> Os classificados são gratuitos e escritos pelos próprios anunciantes. Não verificamos as pessoas: tenha cuidado, não envie dinheiro e combine o primeiro encontro em local público. Anúncios de acompanhantes, programas pagos ou que envolvam menores são proibidos e removidos.</p>`;
+
+function clsHome() {
+  if (!CLS.on) return '';
+  return `<section class="bloco" data-cls="home"><h2>Últimos Classificados</h2><p>Casais e solteiros procurando conhecer pessoas, festas e serviços do meio liberal. Grátis e sem foto.</p><div class="cls-grid" aria-live="polite"></div><p style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="${CTX.u('classificados/')}">Ver todos os classificados</a><a class="btn-cta" style="display:inline-block" href="${CTX.u('classificados/anunciar/')}">Anunciar grátis</a></p></section>`;
+}
+
+function paginasClassificados() {
+  if (!CLS.on) return;
+  const crumb = (...x) => `<nav class="migalha" aria-label="Você está em">${migalhaBase()}${x.join('<span aria-hidden="true">›</span>')}</nav>`;
+  const filtros = (uf) => `<div class="cls-filtros">${uf ? '' : `<select name="uf" aria-label="Estado">${clsUfOpts('Todos os estados')}</select>`}<select name="cat" aria-label="Categoria">${clsOpts(CLS_CATS, 'Todas as categorias')}</select><input type="search" name="cidade" placeholder="Cidade" aria-label="Cidade" maxlength="60"></div>`;
+  const ufLinks = () => `<nav class="cls-ufs" aria-label="Classificados por estado">${Object.entries(CLS_UFS).map(([k, v]) => `<a class="chip" href="${CTX.u(`classificados/${k.toLowerCase()}/`)}">${esc(v)}</a>`).join(' ')}</nav>`;
+  const jsonld = (nome, url) => ({ '@context': 'https://schema.org', '@type': 'CollectionPage', name: nome, url: cfg.siteUrl + url, isPartOf: { '@type': 'WebSite', name: cfg.nome, url: cfg.siteUrl + '/' } });
+
+  // /classificados/
+  CTX = mkctx(1); PAG = { kind: 'site' };
+  emitir('classificados/index.html', layout({
+    title: 'Classificados liberais grátis: casais, singles, festas e serviços',
+    desc: 'Anúncios gratuitos do meio liberal: casais e solteiros procurando conhecer pessoas, festas e serviços. Sem fotos, para maiores de 18 anos.',
+    canonical: '/classificados/', cls: true, jsonld: jsonld('Classificados liberais', '/classificados/'),
+    body: `<div class="conteudo">${crumb('Classificados')}<h1 class="titulo">Classificados liberais</h1>${clsAviso}
+<p><a class="btn-cta" style="display:inline-block" href="${CTX.u('classificados/anunciar/')}">Anunciar grátis</a></p>
+<section data-cls="lista">${filtros('')}<div class="cls-grid" aria-live="polite"><p class="cls-vazio">Carregando anúncios…</p></div><noscript><p>Ative o JavaScript para ver os anúncios.</p></noscript></section>
+<h2>Classificados por estado</h2>${ufLinks()}${bannersRodape()}</div>`
+  }), '/classificados/', true);
+
+  // /classificados/<uf>/
+  for (const [uf, nome] of Object.entries(CLS_UFS)) {
+    CTX = mkctx(2); PAG = { kind: 'site' };
+    const url = `/classificados/${uf.toLowerCase()}/`;
+    emitir(`classificados/${uf.toLowerCase()}/index.html`, layout({
+      title: `Classificados liberais em ${nome}`,
+      desc: `Anúncios gratuitos do meio liberal em ${nome}: casais, singles, festas e serviços. Sem fotos, para maiores de 18 anos.`,
+      canonical: url, cls: true, jsonld: jsonld(`Classificados liberais em ${nome}`, url),
+      body: `<div class="conteudo">${crumb(`<a href="${CTX.u('classificados/')}">Classificados</a>`, esc(nome))}<h1 class="titulo">Classificados liberais em ${esc(nome)}</h1>${clsAviso}
+<p><a class="btn-cta" style="display:inline-block" href="${CTX.u('classificados/anunciar/')}">Anunciar grátis</a></p>
+<section data-cls="lista" data-uf="${uf}">${filtros(uf)}<div class="cls-grid" aria-live="polite"><p class="cls-vazio">Carregando anúncios…</p></div></section>
+<h2>Outros estados</h2>${ufLinks()}${bannersRodape()}</div>`
+    }), url, true);
+  }
+
+  // /classificados/anunciar/
+  CTX = mkctx(2); PAG = { kind: 'site' };
+  const campo = (rot, inner, extra = '') => `<label>${rot}${inner}${extra}</label>`;
+  emitir('classificados/anunciar/index.html', layout({
+    title: 'Anunciar nos classificados liberais (grátis)', desc: 'Publique um anúncio gratuito nos classificados do Guia de Swing. Sem fotos, com moderação.',
+    canonical: '/classificados/anunciar/', cls: true,
+    body: `<div class="conteudo">${crumb(`<a href="${CTX.u('classificados/')}">Classificados</a>`, 'Anunciar')}<h1 class="titulo">Anunciar grátis</h1>${clsAviso}
+<form class="cls-form" data-cls="form">
+${campo('Título', '<input name="titulo" required minlength="5" maxlength="80" placeholder="Ex.: Casal procura outros casais para conversar">', '<small>De 5 a 80 caracteres.</small>')}
+<div class="cls-dupla">${campo('Categoria', `<select name="categoria" required>${clsOpts(CLS_CATS, 'Escolha')}</select>`)}${campo('Perfil', `<select name="perfil" required>${clsOpts(CLS_PERFIS, 'Escolha')}</select>`)}</div>
+<div class="cls-dupla">${campo('Estado', `<select name="estado" required>${clsUfOpts('Escolha')}</select>`)}${campo('Cidade', '<input name="cidade" required maxlength="80">')}</div>
+${campo('Bairro (opcional)', '<input name="bairro" maxlength="80">')}
+${campo('Descrição', '<textarea name="descricao" required rows="6" minlength="20" maxlength="500"></textarea>', '<small><span class="cls-cont">0/500</span> · De 20 a 500 caracteres. Não coloque telefone, e-mail, @ nem links aqui: use o campo de contato abaixo.</small>')}
+<div class="cls-dupla">${campo('Contato por', `<select name="contato_tipo" required>${clsOpts(['Telegram', 'WhatsApp', 'Instagram', 'E-mail'], 'Escolha')}</select>`)}${campo('Seu contato', '<input name="contato_valor" required maxlength="120">', '<small>Só aparece para quem clicar em "Ver contato".</small>')}</div>
+<div class="cls-hp" aria-hidden="true"><label>Não preencha<input name="site" tabindex="-1" autocomplete="off"></label></div>
+<label class="cls-check"><input type="checkbox" name="maior" required><span>Declaro que tenho <strong>18 anos ou mais</strong> e que todas as pessoas citadas no anúncio também são maiores de idade.</span></label>
+<label class="cls-check"><input type="checkbox" name="regras" required><span>Declaro que o anúncio <strong>não oferece serviços sexuais pagos</strong> (acompanhantes ou programas), não contém conteúdo ilegal e não expõe dados de terceiros. Concordo com as <a href="${CTX.u('privacidade/')}" target="_blank">regras e a política de privacidade</a>.</span></label>
+<p class="cls-msg" role="alert"></p>
+<button type="submit" class="btn-cta">Enviar para análise</button>
+</form>
+<div class="cls-ok" data-cls="ok" hidden><h2>Anúncio enviado!</h2><p>Seu anúncio foi enviado para <strong>moderação</strong>. Se estiver dentro das regras, ele entra no ar em até 24 horas e fica visível por 30 dias.</p><p><strong>Guarde este código</strong> para remover o anúncio quando quiser (ele não aparece de novo):</p><p><span class="cls-codigo"></span></p></div>
+<form class="cls-rem" data-cls="remover"><strong>Remover um anúncio:</strong><input name="codigo" required minlength="8" maxlength="20" placeholder="Código do anúncio" aria-label="Código do anúncio"><button class="btn" type="submit">Remover</button><span class="cls-msg" role="status"></span></form>
+</div>`
+  }), '/classificados/anunciar/', true);
+}
+
 function paginaEntrada() {
   CTX = mkctx(0); PAG = { kind: 'site' };
   const estadosHtml = geo.macro.flatMap((m) => m.estados).filter((uf) => estados[uf]).map((uf) => {
@@ -519,13 +604,14 @@ ${buscaHtml('q-hero', 'Digite o nome da casa, bairro ou cidade')}
 <div class="wrap">
 <section class="card-regiao"><h2>Escolha uma região</h2><div class="estados">${estadosHtml}</div></section>
 <section class="bloco"><h2>Ou escolha pelo tipo de lugar</h2><p>Casas de swing, baladas liberais, clubes e outros ambientes para adultos.</p>${tiposHtml || '<span class="chip soon">Em breve</span>'}</section>
+${clsHome()}
 ${blogHome()}
 <section class="bloco"><h2>A sua casa ainda não está aqui?</h2><p>O cadastro é gratuito. Envie horários, valores e regras de entrada e a sua casa passa a aparecer para quem procura na região.</p><a class="btn-cta" style="display:inline-block" href="${CTX.u('cadastre-sua-casa/')}">Cadastre sua casa</a></section>
 <div style="margin-top:22px">${bannersRodape()}</div>
 </div>`;
   emitir('index.html', layout({
     title: '', desc: `${cfg.slogan}. Casas de swing, baladas liberais e clubes por estado e região, com horários, valores e regras de entrada.`,
-    canonical: '/', body, semBusca: true
+    canonical: '/', body, semBusca: true, cls: true
   }), '/', true);
 }
 
@@ -909,6 +995,7 @@ ${cfg.estatisticas && cfg.estatisticas.umamiId
   ? '<p>Medimos visitas e cliques em anúncios com uma ferramenta de estatística que <strong>não usa cookies</strong> e não identifica você. Os dados servem para saber quais páginas e anúncios são mais acessados.</p>'
   : ''}
 <p>Se passarmos a usar ferramentas de estatística ou publicidade com cookies, avisaremos aqui e pediremos o seu consentimento.</p>
+${CLS.on ? '<h2>Classificados</h2><p>Quem publica um anúncio nos Classificados envia título, descrição, cidade e um contato (Telegram, WhatsApp, Instagram ou e-mail). Esses dados ficam guardados em um banco de dados seguro (Supabase). O contato só aparece quando alguém clica em "Ver contato", e o anúncio expira em 30 dias. Para evitar abusos, guardamos uma versão codificada (hash) do endereço de rede de quem publica ou denuncia, sem identificar a pessoa. Você pode remover o seu anúncio a qualquer momento com o código recebido ao publicar, ou pedir a remoção por e-mail.</p>' : ''}
 <h2>Dados de quem cadastra uma casa</h2>
 <p>Usamos as informações enviadas apenas para publicar a página da casa. Você pode pedir a correção ou a remoção a qualquer momento.</p>
 <h2>Contato</h2>
@@ -937,6 +1024,7 @@ paginasListagem();
 for (const c of locais) paginaLocal(c);
 paginasTexto();
 paginasBlog();
+paginasClassificados();
 pagina404();
 
 fs.rmSync(OUT, { recursive: true, force: true });
