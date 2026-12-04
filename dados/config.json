@@ -9,6 +9,7 @@
   "whatsapp": "5511947485529",
   "email": "contato@guiadeswing.com.br",
   "instagram": "https://www.instagram.com/guiadeswing_/",
+  "classificados": { "supabaseUrl": "https://kohglkaaixvljuxrzpmu.supabase.co/rest/v1/", "supabaseAnonKey": "sb_publishable_miCANOTyiJojdIFhbGHPvQ_dUGk-q0b" },
   "formularioCadastro": "",
   "fontes": {
     "planilha": "dados/guia-de-swing.xlsx"
