@@ -84,22 +84,47 @@
   var root = document.body.getAttribute('data-root') || './';
   var preview = document.body.getAttribute('data-preview') === '1';
 
-  /* ---------- Aviso de maioridade (+18) ---------- */
+  /* ---------- Aviso de maioridade (+18) ----------
+     O aviso (#gate) é só uma sobreposição visual: cobre a tela inteira e bloqueia
+     os cliques, mas NÃO marca header/main/footer com o atributo inert. Assim o
+     conteúdo e os links internos continuam acessíveis no HTML renderizado que o
+     Google e outros buscadores analisam. Para o visitante, o foco do teclado fica
+     preso dentro do aviso até ele confirmar a idade (localStorage 'gds.maior'). */
   var KEY_MAIOR = 'gds.maior';
   var gate = document.getElementById('gate');
-  var travaveis = [].slice.call(document.querySelectorAll('body > header, body > .proto-bar, body > main, body > footer'));
-  function travar(v) {
-    travaveis.forEach(function (el) { if (v) el.setAttribute('inert', ''); else el.removeAttribute('inert'); });
-  }
   if (gate && !/(^|\s)maior(\s|$)/.test(document.documentElement.className)) {
-    travar(true);
+    var aberto = true;
+    var focaveis = function () {
+      return [].slice.call(gate.querySelectorAll('a[href], button:not([disabled])'));
+    };
+    /* Tab e Shift+Tab circulam só entre os botões do aviso. */
+    var prenderTab = function (ev) {
+      if (!aberto || ev.key !== 'Tab') return;
+      var f = focaveis();
+      if (!f.length) return;
+      var primeiro = f[0], ultimo = f[f.length - 1];
+      if (ev.shiftKey && (document.activeElement === primeiro || !gate.contains(document.activeElement))) {
+        ev.preventDefault(); ultimo.focus();
+      } else if (!ev.shiftKey && (document.activeElement === ultimo || !gate.contains(document.activeElement))) {
+        ev.preventDefault(); primeiro.focus();
+      }
+    };
+    /* Se o foco escapar (clique, leitor de tela), volta para o aviso. */
+    var segurarFoco = function (ev) {
+      if (aberto && !gate.contains(ev.target)) { var f = focaveis(); if (f.length) f[0].focus(); }
+    };
+    document.addEventListener('keydown', prenderTab);
+    document.addEventListener('focusin', segurarFoco);
+
     var sim = document.getElementById('gate-sim');
     if (sim) {
       sim.focus();
       sim.addEventListener('click', function () {
         try { localStorage.setItem(KEY_MAIOR, '1'); } catch (e) { /* sem armazenamento: o aviso volta na próxima página */ }
         document.documentElement.className += ' maior';
-        travar(false);
+        aberto = false;
+        document.removeEventListener('keydown', prenderTab);
+        document.removeEventListener('focusin', segurarFoco);
       });
     }
   }
