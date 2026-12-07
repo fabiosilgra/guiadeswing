@@ -399,7 +399,7 @@ function footer() {
 <div><b>Anuncie</b><a href="${CTX.u('anuncie/')}">Espaços e preços</a><a href="${esc(wa('Olá! Quero falar sobre o Guia de Swing.'))}">Fale conosco</a></div>
 <div><b>Site</b>${CLS.on ? `<a href="${CTX.u('classificados/')}">Classificados</a>` : ''}${BLOG.posts.length ? `<a href="${CTX.u('blog/')}">Blog</a>` : ''}<a href="${CTX.u('sobre/')}">Sobre o projeto</a><a href="${CTX.u('privacidade/')}">Privacidade</a>${insta}</div>
 </div></div>
-<div class="ftr-fim"><strong>Conteúdo exclusivo para maiores de 18 anos.</strong> Projeto independente. Horários, valores e regras são informados pelas próprias casas e podem mudar: confirme antes de ir. Respeite sempre as regras de cada casa e o consentimento de todas as pessoas. © ${new Date().getFullYear()} ${esc(cfg.nome)}.</div>
+<div class="ftr-fim"><strong>Conteúdo exclusivo para maiores de 18 anos.</strong> Projeto independente. Horários, valores e regras são informados pelas próprias casas e podem mudar: confirme antes de ir. Respeite sempre as regras de cada casa e o consentimento de todas as pessoas. © ${new Date().getFullYear()} <a href="https://www.instagram.com/sgrdigital.com.br" target="_blank" rel="noopener">sgrdigital</a>.</div>
 </div></footer>`;
 }
 
