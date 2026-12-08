@@ -48,10 +48,10 @@ As linhas com `exemplo = SIM` são de teste, **com nomes fictícios**. Apague-as
 Para casas com preços diferentes por dia ou várias condições no mesmo dia (até 23h, após 23h, opcional...). Uma linha por **dia + condição**, com o `id_local` da casa:
 - `dia`: `terça-feira`, `sex-sab`, `dom`, `todos` ou texto livre (ex.: `Véspera de feriado`). Linhas do mesmo dia ficam agrupadas; escreva igual e uma abaixo da outra.
 - `condicao`: `Até 23h`, `Após 23h`, `Opcional - qualquer horário`...
-- `casal`, `mulher_solteira`, `homem_solteiro`: texto livre (`R$ 80 consumíveis`, `VIP`, `Consulte a casa`). Coluna vazia em todas as linhas some do site.
+- `casal`, `mulher_solteira`, `homem_solteiro`: escreva no padrão `$150` (só o valor), `$100 Cons.` (tudo vira consumo), `$150 Cons. $50` (R$ 50 viram consumo) ou `VIP` (entrada grátis). Outro texto (`Consulte a casa`) aparece do jeito que foi escrito. Coluna vazia não aparece.
 - `outros` (`Nome: valor; Nome: valor`) e `obs` são opcionais.
 
-O dia de hoje fica destacado. No celular a tabela vira cartões empilhados. Sem linhas nessa aba, vale a coluna `valores` simples da aba Locais.
+No site, cada dia vira um botão e cada público uma linha, com o preço em destaque e a condição ao lado ("até 23h · consumível"). Dias com valores iguais se juntam ("Sex e Sáb"), "Véspera de feriado" e outros textos livres ficam em botões próprios, e a página abre no dia de hoje (ou no próximo dia com valores). O aviso de que os valores podem mudar fica ao lado do título. No formulário de cadastro (`ferramentas/cadastro.html`) cada público tem os campos Valor, Consumação e VIP, que gravam esse mesmo padrão. Sem linhas nessa aba, vale a coluna `valores` simples da aba Locais.
 
 ## Texto, Google (SEO), fotos e selos
 

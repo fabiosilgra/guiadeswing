@@ -5,6 +5,6 @@
   "scripts": {
     "build": "node build.mjs",
     "preview": "node build.mjs --preview",
-    "test": "node tests/horarios.test.mjs"
+    "test": "node tests/horarios.test.mjs && node tests/valores.test.mjs"
   }
 }

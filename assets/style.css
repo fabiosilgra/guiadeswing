@@ -349,24 +349,34 @@ h1.titulo { margin: 0; font-family: var(--heading); font-weight: 700; font-size:
 .destaque-marca img { width: 104px; height: 104px; object-fit: contain; background: #fff; border-radius: 18px; padding: 8px; }
 
 /* ---------- Tabela de valores por dia ---------- */
-.tab-rolavel { overflow-x: auto; }
-.tab-valores { width: 100%; border-collapse: collapse; font-size: 15px; }
-.tab-valores thead th { text-align: left; background: var(--fundo2); color: var(--suave); font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 10px 12px; }
-.tab-valores tr.grupo th { text-align: left; background: var(--preto); color: #fff; font-family: var(--heading); font-size: 16px; font-weight: 600; padding: 9px 12px; }
-.tab-valores tr.grupo.is-hoje th { background: var(--vermelho); }
-.tab-valores tr.grupo .tag-hoje { background: #fff; color: var(--vermelho-esc); }
-.tab-valores tbody tr:not(.grupo) th { text-align: left; font-weight: 600; padding: 11px 12px; vertical-align: top; width: 26%; }
-.tab-valores tbody tr:not(.grupo) th small { display: block; font-weight: 500; color: var(--suave); font-size: 12.5px; }
-.tab-valores td { padding: 11px 12px; vertical-align: top; border-bottom: 1px solid var(--borda2); }
-.tab-valores tbody tr:not(.grupo) th { border-bottom: 1px solid var(--borda2); }
-.sem-valor { color: #9A9495; }
-@media (max-width: 760px) {
-  .tab-valores thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .tab-valores, .tab-valores tbody, .tab-valores tr, .tab-valores th, .tab-valores td { display: block; width: 100%; }
-  .tab-valores tbody tr:not(.grupo) { border-bottom: 1px solid var(--borda); padding: 8px 0; }
-  .tab-valores tbody tr:not(.grupo) th { width: 100%; border: 0; padding: 6px 12px 2px; }
-  .tab-valores td { display: flex; justify-content: space-between; gap: 14px; border: 0; padding: 4px 12px; }
-  .tab-valores td::before { content: attr(data-label); color: var(--suave); font-weight: 600; flex: none; }
+/* ---------- Valores: botões por dia + uma linha por público ---------- */
+.v-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 16px; }
+.v-cab h2 { margin: 0; }
+.v-aviso { flex: 1 1 260px; display: flex; gap: 9px; align-items: flex-start; background: var(--rosa); border: 1px solid var(--rosa2); border-left: 4px solid var(--vermelho); border-radius: 10px; padding: 8px 12px; color: var(--vermelho-esc); }
+.v-aviso svg { flex: none; margin-top: 2px; }
+.secao .v-aviso p { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--tinta); }
+.v-aviso strong { color: var(--vermelho-esc); }
+.v-dias { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 4px; margin-bottom: 6px; scrollbar-width: thin; }
+.v-dias button { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--borda); background: #fff; color: var(--tinta); font: 600 14px var(--sans); padding: 7px 14px; border-radius: 999px; cursor: pointer; }
+.v-dias button:hover { border-color: var(--preto); }
+.v-dias button[aria-selected="true"] { background: var(--preto); border-color: var(--preto); color: #fff; }
+.v-dias button:focus-visible { outline: 3px solid var(--vermelho); outline-offset: 2px; }
+.v-dias .tag-hoje { font-style: normal; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; background: var(--vermelho); color: #fff; border-radius: 999px; padding: 1px 7px; }
+.vrow { display: flex; justify-content: space-between; gap: 16px; padding: 14px 2px; border-bottom: 1px solid var(--borda2); }
+.vrow:last-child { border-bottom: 0; }
+.vrow .pub { color: var(--suave); font-weight: 600; font-size: 15px; padding-top: 2px; }
+.vals { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; min-width: 0; }
+.vl { display: flex; align-items: baseline; justify-content: flex-end; flex-wrap: wrap; gap: 0 8px; }
+.vl.p strong { font-family: var(--heading); font-size: 21px; font-weight: 700; color: var(--preto); }
+.vl.s strong { font-size: 14.5px; font-weight: 600; color: var(--suave); }
+.vl .cond { font-size: 12.5px; color: var(--suave); }
+.vl .vip { background: var(--verde-bg); color: var(--verde); font-weight: 700; font-size: 13px; letter-spacing: .04em; border-radius: 999px; padding: 2px 10px; }
+.vl.s .vip { font-size: 11.5px; padding: 1px 8px; }
+.vl .txt { font-size: 14px; color: var(--tinta); }
+.secao p.v-legenda { margin: 12px 0 0; font-size: 12.5px; color: var(--suave); line-height: 1.5; }
+@media (max-width: 560px) {
+  .vl.p { flex-direction: column; align-items: flex-end; }
+  .vrow .pub { font-size: 14.5px; }
 }
 
 /* ---------- Texto da casa em HTML (h2/h3/listas) ---------- */

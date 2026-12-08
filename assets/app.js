@@ -161,8 +161,49 @@
         if (th) { var s = document.createElement('span'); s.className = 'tag-hoje'; s.textContent = 'hoje'; th.appendChild(s); }
       } else if (!hoje && tag) tag.remove();
     });
+    /* Valores: marca o botão do dia de hoje */
+    document.querySelectorAll('.v-dias button[data-dias]').forEach(function (b) {
+      var hoje = b.getAttribute('data-dias').split(',').indexOf(String(agora.dia)) >= 0;
+      var tag = b.querySelector('.tag-hoje');
+      if (hoje && !tag) { var s = document.createElement('i'); s.className = 'tag-hoje'; s.textContent = 'hoje'; b.appendChild(s); }
+      else if (!hoje && tag) tag.remove();
+    });
   }
   atualizarHoje();
+
+  /* ---------- Valores: botões por dia ---------- */
+  document.querySelectorAll('.valores-dia').forEach(function (sec) {
+    var botoes = Array.prototype.slice.call(sec.querySelectorAll('.v-dias button'));
+    if (!botoes.length) return;
+    var escolher = function (alvo, foco) {
+      botoes.forEach(function (b) {
+        var sel = b === alvo;
+        b.setAttribute('aria-selected', sel ? 'true' : 'false');
+        b.tabIndex = sel ? 0 : -1;
+        var p = document.getElementById(b.getAttribute('aria-controls'));
+        if (p) p.hidden = !sel;
+      });
+      if (foco) alvo.focus();
+      var barra = alvo.parentNode;
+      if (barra.scrollWidth > barra.clientWidth) barra.scrollLeft = alvo.offsetLeft - barra.offsetLeft - 20;
+    };
+    botoes.forEach(function (b, i) {
+      b.addEventListener('click', function () { escolher(b); });
+      b.addEventListener('keydown', function (ev) {
+        var n = ev.key === 'ArrowRight' ? i + 1 : ev.key === 'ArrowLeft' ? i - 1 : ev.key === 'Home' ? 0 : ev.key === 'End' ? botoes.length - 1 : null;
+        if (n === null) return;
+        ev.preventDefault();
+        escolher(botoes[(n + botoes.length) % botoes.length], true);
+      });
+    });
+    /* Abre no dia de hoje; se a casa não abre hoje, no próximo dia que tem valores. */
+    var dia = agoraSP().dia;
+    for (var k = 0; k < 7; k++) {
+      var d = String((dia + k) % 7);
+      var achou = botoes.filter(function (b) { return (b.getAttribute('data-dias') || '').split(',').indexOf(d) >= 0; })[0];
+      if (achou) { escolher(achou); break; }
+    }
+  });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) atualizarHoje(); });
   setInterval(atualizarHoje, 60000);
 

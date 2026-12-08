@@ -30,9 +30,16 @@ button.sec{background:#fff;color:var(--p)}
 .dias input{width:auto}
 .dias label:has(input:checked){background:var(--v);color:#fff;border-color:var(--v)}
 .hv{grid-template-columns:180px 1.4fr 120px 120px 1fr auto}
-.vv{grid-template-columns:190px 1fr 1fr 1fr 1fr auto}
-.vv .x2{grid-column:span 2}
-@media(max-width:820px){.hv,.vv{grid-template-columns:1fr 1fr}.hv .dias,.vv .x2{grid-column:1/-1}}
+.vv{grid-template-columns:190px 1fr auto}
+.vv .pubs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pubv{border:1px solid var(--b);border-radius:8px;background:#fff;padding:8px;display:grid;gap:6px;align-content:start}
+.pubv>b{font-size:14px}
+.pubv .lin{display:flex;flex-direction:column;gap:6px}
+.pubv .lin>*{flex:1;min-width:0}
+.pubv .rs{position:relative}.pubv .rs span{position:absolute;left:9px;top:9px;color:var(--s);font-size:14px}.pubv .rs input{padding-left:30px}
+.pubv .ver{font-size:13px;color:var(--s);min-height:19px}
+.pubv .ver strong{color:var(--p)}.pubv .ver .vip{background:#E3F2EA;color:#1F6B47;font-weight:700;border-radius:20px;padding:0 8px}
+@media(max-width:820px){.hv,.vv{grid-template-columns:1fr 1fr}.hv .dias{grid-column:1/-1}.vv .pubs{grid-template-columns:1fr}}
 .tools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .tools button{padding:6px 10px;font-size:14px}
 #ed{min-height:300px;border:1px solid var(--b);border-radius:8px;padding:12px;line-height:1.65;overflow:auto}
@@ -92,7 +99,7 @@ small.c{color:var(--s)}
 
 <section>
  <h2>3. Valores</h2>
- <p class="dica">Uma linha para cada dia e condição (ex.: Terça "Até 23h" e Terça "Após 23h"). Linhas do mesmo dia ficam juntas no site. Os valores são texto livre: "R$ 80 consumíveis", "VIP", "Consulte a casa".</p>
+ <p class="dica">Uma linha para cada dia e condição (ex.: Terça "Até 23h" e Terça "Após 23h"). Use ⧉ para duplicar uma linha e mudar só o que for diferente. Para cada público, escolha o tipo: <b>Valor</b> (com ou sem consumação), <b>VIP</b> (entrada grátis) ou <b>Texto livre</b> (ex.: "Consulte a casa"). No site, os dias com valores iguais se juntam sozinhos (ex.: "Sex e Sáb") e o dia de hoje já aparece aberto.</p>
  <div id="valores"></div>
  <button type="button" class="sec" id="addv">+ Adicionar linha de valor</button>
 </section>
@@ -175,24 +182,74 @@ function addH(h={}){
 }
 $('addh').onclick = ()=>addH();
 
-/* valores */
+/* valores: cada público vira Valor (R$ + consumação), VIP ou texto livre.
+   No .json continua o mesmo texto de antes: "$150", "$100 Cons.", "$150 Cons. $50", "VIP". */
+const RE_VAL = /^(?:r?\$)?\s*(\d{1,5}(?:[.,]\d{1,2})?)\s*(?:(cons(?:\.|umíve(?:l|is)|umivel|umiveis|umação|umacao)?)\s*\.?\s*(?:(?:r?\$)?\s*(\d{1,5}(?:[.,]\d{1,2})?))?)?\s*\.?$/i;
+function lerValorTxt(t){
+  t = String(t||'').trim();
+  if(!t) return {tipo:''};
+  if(/^(vip|free|gr[aá]tis|0800)$/i.test(t)) return {tipo:'vip'};
+  const m = RE_VAL.exec(t);
+  if(!m) return {tipo:'texto', texto:t};
+  return {tipo:'valor', preco:m[1], cons: m[2] ? (m[3] ? 'parte' : 'tudo') : 'nao', consv:m[3]||''};
+}
+const numOk = (n)=>String(n||'').trim().replace(/^r?\$\s*/i,'').replace(/\s/g,'');
+function montarValorTxt(o){
+  if(o.tipo==='vip') return 'VIP';
+  if(o.tipo==='texto') return (o.texto||'').trim();
+  if(o.tipo!=='valor' || !numOk(o.preco)) return '';
+  const p = '$'+numOk(o.preco);
+  if(o.cons==='tudo') return p+' Cons.';
+  if(o.cons==='parte' && numOk(o.consv)) return p+' Cons. $'+numOk(o.consv);
+  return p;
+}
+const PUBS = [['casal','Casal'],['mulher_solteira','Mulher solteira'],['homem_solteiro','Homem solteiro']];
+function caixaPub(k, rot, txt){
+  const o = lerValorTxt(txt);
+  const b = document.createElement('div'); b.className='pubv'; b.dataset.k=k;
+  b.innerHTML = `<b>${rot}</b>
+  <select class="pt"><option value="">Não informado</option><option value="valor">Valor</option><option value="vip">VIP (entrada grátis)</option><option value="texto">Texto livre</option></select>
+  <div class="lin so-valor"><div class="rs"><span>R$</span><input class="pp" inputmode="decimal" placeholder="150" value="${esc(o.preco||'')}"></div>
+  <select class="pc"><option value="nao">Sem consumação</option><option value="tudo">Tudo consumível</option><option value="parte">Parte vira consumo</option></select></div>
+  <div class="so-parte"><small class="c">Quanto vira consumo</small><div class="rs"><span>R$</span><input class="pcv" inputmode="decimal" placeholder="50" value="${esc(o.consv||'')}"></div></div>
+  <input class="ptx so-texto" placeholder="Ex.: Consulte a casa" value="${esc(o.texto||'')}">
+  <div class="ver"></div>`;
+  b.querySelector('.pt').value = o.tipo||'';
+  b.querySelector('.pc').value = o.cons||'nao';
+  const atualiza = ()=>{
+    const t = b.querySelector('.pt').value, c = b.querySelector('.pc').value;
+    b.querySelector('.so-valor').style.display = t==='valor' ? '' : 'none';
+    b.querySelector('.so-parte').style.display = t==='valor'&&c==='parte' ? '' : 'none';
+    b.querySelector('.so-texto').style.display = t==='texto' ? '' : 'none';
+    const r = lerPub(b), ver = b.querySelector('.ver');
+    if(t==='vip') ver.innerHTML = '<span class="vip">VIP</span> entrada grátis';
+    else if(t==='texto') ver.textContent = r ? 'No site: '+r : '';
+    else if(t==='valor' && r){ const x=lerValorTxt(r); ver.innerHTML = `No site: <strong>R$ ${esc(x.preco)}</strong>`+(x.cons==='tudo'?' · consumível':x.cons==='parte'?` · R$ ${esc(x.consv)} de consumação`:''); }
+    else ver.textContent = t==='valor' ? 'Preencha o valor' : '';
+  };
+  b.addEventListener('input', atualiza); b.addEventListener('change', atualiza);
+  atualiza();
+  return b;
+}
+const lerPub = (b)=>montarValorTxt({tipo:b.querySelector('.pt').value, preco:b.querySelector('.pp').value, cons:b.querySelector('.pc').value, consv:b.querySelector('.pcv').value, texto:b.querySelector('.ptx').value});
 function addV(v={}){
   const d = document.createElement('div'); d.className='linha vv';
   const opts = DIAS_VAL.includes(v.dia)||!v.dia ? DIAS_VAL : [v.dia,...DIAS_VAL];
   d.innerHTML = `<div><label>Dia</label><select class="vd">${opts.map(o=>`<option>${o}</option>`).join('')}</select></div>
-  <div><label>Horário / condição</label><input class="vc" value="${esc(v.condicao||'')}" placeholder="Até 23h"></div>
-  <div><label>Casal</label><input class="v1" value="${esc(v.casal||'')}"></div>
-  <div><label>Mulher solteira</label><input class="v2" value="${esc(v.mulher_solteira||'')}"></div>
-  <div><label>Homem solteiro</label><input class="v3" value="${esc(v.homem_solteiro||'')}"></div>
-  <div style="display:flex;gap:6px"><button type="button" class="sec dup" title="Duplicar linha">⧉</button><button type="button" class="sec" title="Remover">✕</button></div>`;
+  <div><label>Horário / condição <small class="c">(vazio = qualquer horário)</small></label><input class="vc" value="${esc(v.condicao||'')}" placeholder="Até 23h, Após 23h, Com lista..."></div>
+  <div style="display:flex;gap:6px"><button type="button" class="sec dup" title="Duplicar linha">⧉</button><button type="button" class="sec" title="Remover">✕</button></div>
+  <div class="pubs"></div>`;
   if(v.dia) d.querySelector('.vd').value = v.dia;
+  PUBS.forEach(([k,rot])=>d.querySelector('.pubs').appendChild(caixaPub(k, rot, v[k])));
   d.dataset.outros = JSON.stringify(v.outros||[]); d.dataset.obs = v.obs||'';
   const bs = d.querySelectorAll('button');
   bs[0].onclick = ()=>{ addV(lerV(d)); };
   bs[1].onclick = ()=>d.remove();
   $('valores').appendChild(d);
 }
-const lerV = (d)=>({dia:d.querySelector('.vd').value,condicao:d.querySelector('.vc').value.trim(),casal:d.querySelector('.v1').value.trim(),mulher_solteira:d.querySelector('.v2').value.trim(),homem_solteiro:d.querySelector('.v3').value.trim(),outros:JSON.parse(d.dataset.outros||'[]'),obs:d.dataset.obs||''});
+const lerV = (d)=>{ const o={dia:d.querySelector('.vd').value,condicao:d.querySelector('.vc').value.trim()};
+  d.querySelectorAll('.pubv').forEach(b=>{ o[b.dataset.k]=lerPub(b); });
+  o.outros=JSON.parse(d.dataset.outros||'[]'); o.obs=d.dataset.obs||''; return o; };
 $('addv').onclick = ()=>addV();
 
 /* ambiente (etiquetas) */

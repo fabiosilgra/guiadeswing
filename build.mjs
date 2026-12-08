@@ -17,6 +17,7 @@ import { lerXlsx, horaExcel, dataExcel } from './build/xlsx.mjs';
 import { lerCasas, sanitizarHtml, ehHtml, textoPuro } from './build/casas.mjs';
 import { lerAnuncios, escolher, TAM_ESPACO, hojeSP } from './build/anuncios.mjs';
 import { lerPosts, dataBR } from './build/blog.mjs';
+import { secaoValores, AVISO_VALORES } from './build/valores.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -399,7 +400,7 @@ function footer() {
 <div><b>Anuncie</b><a href="${CTX.u('anuncie/')}">Espaços e preços</a><a href="${esc(wa('Olá! Quero falar sobre o Guia de Swing.'))}">Fale conosco</a></div>
 <div><b>Site</b>${CLS.on ? `<a href="${CTX.u('classificados/')}">Classificados</a>` : ''}${BLOG.posts.length ? `<a href="${CTX.u('blog/')}">Blog</a>` : ''}<a href="${CTX.u('sobre/')}">Sobre o projeto</a><a href="${CTX.u('privacidade/')}">Privacidade</a>${insta}</div>
 </div></div>
-<div class="ftr-fim"><strong>Conteúdo exclusivo para maiores de 18 anos.</strong> Projeto independente. Horários, valores e regras são informados pelas próprias casas e podem mudar: confirme antes de ir. Respeite sempre as regras de cada casa e o consentimento de todas as pessoas. © ${new Date().getFullYear()} <a href="https://www.instagram.com/sgrdigital.com.br" target="_blank" rel="noopener">sgrdigital</a>.</div>
+<div class="ftr-fim"><strong>Conteúdo exclusivo para maiores de 18 anos.</strong> Projeto independente. Horários, valores e regras são informados pelas próprias casas e podem mudar: confirme antes de ir. Respeite sempre as regras de cada casa e o consentimento de todas as pessoas. © ${new Date().getFullYear()} ${esc(cfg.nome)}.</div>
 </div></footer>`;
 }
 
@@ -807,31 +808,10 @@ ${fotos.length > 1 ? `<div class="gal-thumbs">${fotos.map((f, i) => `<a class="g
       `<tr data-dias="${g.dias.map(jsDia).join(',')}"><th scope="row">${esc(g.obs || 'Festa')}<small>${esc(labelDias(g.dias))}</small></th><td><span class="hora">${fmtFaixa(g.faixa)}</span></td></tr>`).join('')}</tbody></table></section>`
     : '';
 
-  const tabelaValores = (() => {
-    const rows = c.tabelaValores;
-    if (!rows.length) return '';
-    const cols = [['casal', 'Casal'], ['mulher', 'Mulher solteira'], ['homem', 'Homem solteiro']].filter(([k]) => rows.some((r) => r[k]));
-    const temOutros = rows.some((r) => r.outros.length);
-    const n = 1 + cols.length + (temOutros ? 1 : 0);
-    const vazio = '<span class="sem-valor">—</span>';
-    let corpo = '';
-    let atual = null;
-    for (const r of rows) {
-      if (r.rotulo !== atual) {
-        atual = r.rotulo;
-        corpo += `<tr class="grupo"${r.dias.length ? ` data-dias="${r.dias.map(jsDia).join(',')}"` : ''}><th scope="colgroup" colspan="${n}">${esc(r.rotulo)}</th></tr>`;
-      }
-      corpo += `<tr><th scope="row">${esc(r.condicao || 'Qualquer horário')}${r.obs ? `<small>${esc(r.obs)}</small>` : ''}</th>`
-        + cols.map(([k, rot]) => `<td data-label="${rot}">${r[k] ? esc(r[k]) : vazio}</td>`).join('')
-        + (temOutros ? `<td data-label="Outros">${r.outros.length ? r.outros.map((o) => `${o.rotulo ? esc(o.rotulo) + ': ' : ''}${esc(o.valor)}`).join('<br>') : vazio}</td>` : '')
-        + '</tr>';
-    }
-    return `<div class="tab-rolavel"><table class="tab-valores"><thead><tr><th scope="col">Horário ou condição</th>${cols.map(([, rot]) => `<th scope="col">${rot}</th>`).join('')}${temOutros ? '<th scope="col">Outros</th>' : ''}</tr></thead><tbody>${corpo}</tbody></table></div>`;
-  })();
-  const valoresHtml = tabelaValores
-    ? `<section class="secao"><h2>Valores</h2>${tabelaValores}<p class="obs-suave">Valores informados pela casa. Podem mudar sem aviso, principalmente em festas e datas especiais: confirme antes de ir. "Consumíveis" significa que o valor é convertido em consumo na casa.</p></section>`
+  const valoresHtml = c.tabelaValores.length
+    ? secaoValores(c.tabelaValores, c.id)
     : c.valores.length
-    ? `<section class="secao"><h2>Valores</h2><ul class="valores">${c.valores.map((v) => `<li>${v.rotulo ? `<span>${esc(v.rotulo)}</span>` : '<span>Valor</span>'}<strong>${esc(v.valor)}</strong></li>`).join('')}</ul><p class="obs-suave">Valores informados pela casa. Podem mudar sem aviso, principalmente em festas e datas especiais: confirme antes de ir.</p></section>`
+    ? `<section class="secao"><div class="v-cab"><h2>Valores</h2>${AVISO_VALORES}</div><ul class="valores">${c.valores.map((v) => `<li>${v.rotulo ? `<span>${esc(v.rotulo)}</span>` : '<span>Valor</span>'}<strong>${esc(v.valor)}</strong></li>`).join('')}</ul></section>`
     : '';
   const regrasHtml = c.regras.length
     ? `<section class="secao"><h2>Regras de entrada</h2><ul class="regras">${c.regras.map((r) => `<li>${esc(r)}</li>`).join('')}</ul><p class="obs-suave">Respeite as regras da casa e o consentimento de todas as pessoas.</p></section>`
