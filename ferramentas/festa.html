@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadastro de festa — Guia de Swing</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--v:#DD0210;--ve:#B50009;--p:#0E0E10;--bg:#E6E1E0;--b:#D9D2D1;--s:#5E5B5C}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:16px/1.5 system-ui,Segoe UI,Roboto,sans-serif;color:var(--p)}
+header{background:var(--p);color:#fff;padding:14px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header h1{font-size:20px;margin:0;flex:1}
+.wrapg{max-width:1240px;margin:18px auto;padding:0 14px 20px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+section{background:#fff;border:1px solid var(--b);border-radius:14px;padding:20px;margin-bottom:16px}
+h2{margin:0 0 4px;font-size:20px}
+.dica{color:var(--s);font-size:14px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+label .ob{color:var(--v)}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--b);border-radius:8px;font:inherit;background:#fff}
+input:focus,select:focus,textarea:focus,#ed:focus{outline:2px solid var(--v);outline-offset:0}
+input[readonly]{background:#F6F4F3}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--b);background:#fff;padding:8px 12px}
+button.pri{background:var(--v);border-color:var(--v);color:#fff;font-weight:700}
+button.pri:hover{background:var(--ve)}
+small.c{color:var(--s)}
+.chk{display:inline-flex;gap:8px;align-items:center;font-weight:500;margin:0}
+.chk input{width:auto}
+.seg{display:inline-flex;border:1px solid var(--b);border-radius:10px;overflow:hidden;margin-bottom:12px}
+.seg button{border:0;border-radius:0;padding:8px 14px}
+.seg button.on{background:var(--p);color:#fff}
+.linha{display:grid;gap:10px;align-items:end;padding:12px;border:1px solid var(--b);border-radius:10px;margin-bottom:10px;background:#FAF8F8;grid-template-columns:1.3fr 1fr 1fr auto}
+.repete{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#F3F0F0;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:4px}
+.repete select,.repete input[type=date]{width:auto;padding:6px 8px}
+.repete .lista{flex-basis:100%;color:var(--s)}
+.drop{border:2px dashed var(--b);border-radius:12px;padding:14px;display:flex;gap:16px;align-items:center;cursor:pointer}
+.drop img{width:140px;height:140px;object-fit:cover;border-radius:10px;border:1px solid var(--b)}
+.pubs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pubv{border:1px solid var(--b);border-radius:8px;background:#fff;padding:8px;display:grid;gap:6px;align-content:start}
+.pubv>b{font-size:14px}
+.pubv .lin{display:flex;flex-direction:column;gap:6px}
+.pubv .rs{position:relative}.pubv .rs span{position:absolute;left:9px;top:9px;color:var(--s);font-size:14px}.pubv .rs input{padding-left:30px}
+.pubv .ver{font-size:13px;color:var(--s);min-height:19px}
+.pubv .ver strong{color:var(--p)}.pubv .ver .vip{background:#E3F2EA;color:#1F6B47;font-weight:700;border-radius:20px;padding:0 8px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.tools button{padding:6px 10px;font-size:14px}
+#ed{min-height:140px;border:1px solid var(--b);border-radius:8px;padding:12px;line-height:1.65;overflow:auto}
+#ed p{margin:0 0 10px}
+.barra{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--b);padding:10px 14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;z-index:5}
+.erro{background:#FDECEE;border:1px solid var(--v);color:var(--ve);padding:10px 14px;border-radius:10px;margin-bottom:16px;display:none}
+.ok{color:#1F6B47;font-weight:600}
+.casa-info{font-size:14px;color:var(--s);margin-top:6px}
+.side{position:sticky;top:14px;display:flex;flex-direction:column;gap:14px}
+.side section{margin:0}
+.side h2{font-size:17px}
+.festa{display:flex;flex-direction:column;border:1px solid #E4DEDD;border-radius:16px;overflow:hidden;background:#fff}
+.festa-img{position:relative;aspect-ratio:1;background:radial-gradient(circle at 50% 30%,#5A0A10,#0E0E10 70%);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;text-align:center;padding:0}
+.festa-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.festa-data{position:absolute;top:12px;left:12px;background:#fff;color:var(--p);border-radius:12px;padding:6px 10px 5px;text-align:center;line-height:1;min-width:54px;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:1}
+.festa-data small{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;color:#B50009;text-transform:uppercase}
+.festa-data b{display:block;font-size:26px;margin-top:2px}
+.festa-data span{display:block;font-size:10.5px;font-weight:700;color:#5E5B5C;text-transform:uppercase;margin-top:2px}
+.festa-corpo{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px}
+.festa-nome{font-size:18px;font-weight:700;margin:0}
+.festa-casa{font-size:14px;font-weight:600;color:#B50009}
+.festa-info{font-size:13.5px;color:#5E5B5C}
+.festa-pe{display:flex;justify-content:space-between;border-top:1px solid #EEE9E8;padding-top:8px;font-size:13.5px}
+.festa-pe .ver{color:#B50009;font-weight:700}
+.vida{font-size:14px;display:grid;gap:8px}
+.vida div{padding:8px 10px;border-radius:8px;background:#F3F0F0}
+.vida .v1{background:#E3F2EA}.vida .v3{background:#FDECEE}
+.vida b{display:block}
+@media(max-width:900px){.wrapg{grid-template-columns:1fr}.side{position:static}.linha{grid-template-columns:1fr 1fr}.pubs{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Cadastro de festa — Guia de Swing</h1>
+ <button id="abrir">Abrir festa existente (.json)</button>
+ <input type="file" id="arq" accept=".json,application/json" hidden>
+</header>
+<div class="wrapg"><main>
+<div class="erro" id="erro"></div>
+
+<section>
+ <h2>1. A festa</h2>
+ <p class="dica">Campos com <span style="color:var(--v)">*</span> são obrigatórios.</p>
+ <div class="grid">
+  <div><label>Nome da festa <span class="ob">*</span></label><input id="nome" placeholder="Baile de Máscaras"></div>
+  <div><label>Código (id)</label><input id="id" placeholder="preenchido sozinho"><small class="c">Nome da festa + local. Só letras, números e hífen.</small></div>
+  <div><label>Temática / dress code</label><input id="tematica" placeholder="Ex.: dress code preto"></div>
+ </div>
+ <p style="margin:14px 0 0;display:flex;gap:20px;flex-wrap:wrap"><label class="chk"><input type="checkbox" id="publicar" checked> Publicar no site</label>
+ <label class="chk"><input type="checkbox" id="destaque"> Festa em destaque (aparece primeiro em "Próximas festas")</label></p>
+</section>
+
+<section>
+ <h2>2. Onde</h2>
+ <p class="dica">Escolha uma casa já cadastrada no site (logo, endereço, região e WhatsApp vêm dela) ou informe outro local.</p>
+ <div class="seg"><button type="button" id="m-casa" class="on">Casa cadastrada</button><button type="button" id="m-outro">Outro local</button></div>
+ <div id="b-casa">
+  <div class="grid">
+   <div><label>Casa <span class="ob">*</span></label><input id="id_local" list="casas" placeholder="Digite o nome ou o código da casa"><datalist id="casas"></datalist>
+   <div class="casa-info" id="casa-info"></div></div>
+   <div><label>Endereço do site (para buscar as casas)</label><div style="display:flex;gap:6px"><input id="site" value="https://www.guiadeswing.com.br"><button type="button" id="carregar">Buscar</button></div><small class="c" id="site-st">A lista de casas vem do site publicado.</small></div>
+  </div>
+ </div>
+ <div id="b-outro" hidden>
+  <div class="grid">
+   <div><label>Nome do local <span class="ob">*</span></label><input id="l_nome"></div>
+   <div><label>Estado <span class="ob">*</span></label><select id="l_uf"></select></div>
+   <div><label>Região</label><select id="l_regiao"></select></div>
+   <div><label>Cidade <span class="ob">*</span></label><input id="l_cidade"></div>
+   <div><label>Bairro</label><input id="l_bairro"></div>
+   <div><label>Endereço</label><input id="l_endereco"></div>
+  </div>
+ </div>
+</section>
+
+<section>
+ <h2>3. Quando</h2>
+ <p class="dica">Pode terminar de madrugada (ex.: 23:00 às 05:00: o site entende que é no dia seguinte). <b>A festa sai do site sozinha</b> quando a última data terminar.</p>
+ <div id="datas"></div>
+ <button type="button" id="add-data">+ Adicionar outra data</button>
+ <div class="repete"><label class="chk"><input type="checkbox" id="rep"> <b>Repetir a primeira data</b></label>
+  <select id="rep_tipo"><option value="semana">toda semana</option><option value="15dias">a cada 15 dias</option><option value="mes">todo mês (mesma semana do mês, ex.: 2ª sexta)</option></select>
+  até <input type="date" id="rep_ate"><span class="lista" id="rep_lista"></span></div>
+</section>
+
+<section>
+ <h2>4. Banner da festa</h2>
+ <p class="dica">A arte de divulgação: quadrada (1080 × 1080) ou de post do Instagram (1080 × 1350). O formulário reduz sozinho e guarda dentro do arquivo. Sem fotos de pessoas nem imagem explícita.</p>
+ <div class="drop" id="drop"><img id="b-img" alt="" hidden><div><div id="b-txt">Clique aqui ou arraste a imagem</div><button type="button" id="b-x" hidden>Remover</button></div></div>
+ <input type="file" id="b-arq" accept="image/*" hidden>
+ <div style="margin-top:10px"><label>Descrição da imagem (para o Google e leitores de tela)</label><input id="banner_alt" placeholder="Ex.: Arte da festa Baile de Máscaras"></div>
+</section>
+
+<section>
+ <h2>5. Valores da entrada</h2>
+ <p class="dica">Opcional. Igual ao cadastro da casa. Sem valores, a página mostra o botão de WhatsApp para consultar.</p>
+ <div class="pubs" id="pubs"></div>
+</section>
+
+<section>
+ <h2>6. Reserva e ingresso</h2>
+ <div class="grid">
+  <div><label>WhatsApp para reserva (só números, com 55)</label><input id="whatsapp" inputmode="numeric" placeholder="vazio = WhatsApp da casa"></div>
+  <div><label>Link de ingresso (Sympla etc.)</label><input id="link_ingresso" placeholder="https://"></div>
+ </div>
+ <p class="dica" style="margin:10px 0 0">O botão abre o WhatsApp com a mensagem: <i id="msg-zap"></i></p>
+</section>
+
+<section>
+ <h2>7. Sobre a festa</h2>
+ <p class="dica">Opcional: atrações, horário de entrada, regras. Pode colar texto de outro lugar.</p>
+ <div class="tools"><button type="button" data-c="bold"><b>N</b></button><button type="button" data-c="italic"><i>I</i></button><button type="button" data-c="ul">• Lista</button><button type="button" data-c="link">Link</button><button type="button" data-c="limpar">Limpar formatação</button></div>
+ <div id="ed" contenteditable="true"></div>
+</section>
+</main>
+
+<aside class="side">
+<section><h2>Como fica na agenda</h2><p class="dica" style="margin-bottom:10px">Atualiza enquanto você preenche.</p>
+<div class="festa"><div class="festa-img" id="pv-img"></div><div class="festa-corpo"><p class="festa-nome" id="pv-nome">Nome da festa</p><div class="festa-casa" id="pv-casa">Local</div><div class="festa-info" id="pv-info"></div><div class="festa-pe"><span id="pv-preco">Consulte valores</span><span class="ver">Ver festa ›</span></div></div></div>
+</section>
+<section><h2>Quando aparece e some</h2><div class="vida" id="vida"></div></section>
+</aside></div>
+<div class="barra"><button class="pri" id="gerar">Gerar arquivo da festa</button><button id="limpa">Limpar tudo</button></div>
+
+<script>
+const GEO = {"estados": {"SP": {"nome": "São Paulo", "regioes": ["Zona Norte", "Zona Sul", "Zona Leste", "Zona Oeste", "Centro", "ABC", "Guarulhos", "Grande SP", "Campinas e Região", "Litoral", "Interior", "Vale do Paraíba"]}, "RJ": {"nome": "Rio de Janeiro", "regioes": ["Rio de Janeiro e Região", "Outras Regiões"]}, "MG": {"nome": "Minas Gerais", "regioes": ["Belo Horizonte e Região", "Triângulo Mineiro", "Outras Regiões"]}, "ES": {"nome": "Espírito Santo", "regioes": ["Vitória e Região"]}, "PR": {"nome": "Paraná", "regioes": ["Curitiba", "Londrina e Região", "Maringá e Região", "Foz do Iguaçu e Região", "Outras Regiões"]}, "SC": {"nome": "Santa Catarina", "regioes": ["Florianópolis e Região"]}, "RS": {"nome": "Rio Grande do Sul", "regioes": ["Porto Alegre", "Outras Regiões"]}, "BA": {"nome": "Bahia", "regioes": ["Salvador e Região", "Outras Regiões"]}, "CE": {"nome": "Ceará", "regioes": ["Fortaleza", "Outras Regiões"]}, "PE": {"nome": "Pernambuco", "regioes": ["Recife", "Outras Regiões"]}, "PB": {"nome": "Paraíba", "regioes": ["João Pessoa"]}, "MA": {"nome": "Maranhão", "regioes": ["São Luís"]}, "AL": {"nome": "Alagoas", "regioes": ["Maceió"]}, "SE": {"nome": "Sergipe", "regioes": ["Aracaju"]}, "RN": {"nome": "Rio Grande do Norte", "regioes": ["Natal"]}, "PI": {"nome": "Piauí", "regioes": ["Teresina"]}, "GO": {"nome": "Goiás", "regioes": ["Goiânia e Região", "Sudoeste e Sul Goiano", "Outras Regiões"]}, "DF": {"nome": "Distrito Federal", "regioes": ["Distrito Federal e Região"]}, "MT": {"nome": "Mato Grosso", "regioes": ["Cuiabá"]}, "MS": {"nome": "Mato Grosso do Sul", "regioes": ["Campo Grande"]}, "AM": {"nome": "Amazonas", "regioes": ["Manaus"]}, "PA": {"nome": "Pará", "regioes": ["Belém"]}, "RO": {"nome": "Rondônia", "regioes": ["Porto Velho"]}, "AC": {"nome": "Acre", "regioes": ["Rio Branco"]}, "AP": {"nome": "Amapá", "regioes": ["Macapá"]}, "TO": {"nome": "Tocantins", "regioes": ["Palmas"]}, "RR": {"nome": "Roraima", "regioes": ["Boa Vista"]}}};
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const slug = (t)=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+const SEM = ['dom','seg','ter','qua','qui','sex','sáb'], SEML=['domingo','segunda','terça','quarta','quinta','sexta','sábado'], MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const ds = (iso)=>new Date(iso+'T12:00:00Z').getUTCDay();
+const soma = (iso,n)=>{ const d=new Date(iso+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
+const hoje = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const br = (iso)=>iso.slice(8)+'/'+iso.slice(5,7);
+const err = (m)=>{ const e=$('erro'); e.innerHTML=m; e.style.display=m?'block':'none'; if(m) scrollTo({top:0,behavior:'smooth'}); };
+
+/* ---------- local ---------- */
+let modoLocal = 'casa', CASAS = [];
+function setModo(m){ modoLocal=m; $('m-casa').classList.toggle('on',m==='casa'); $('m-outro').classList.toggle('on',m==='outro'); $('b-casa').hidden=m!=='casa'; $('b-outro').hidden=m!=='outro'; pinta(); }
+$('m-casa').onclick=()=>setModo('casa'); $('m-outro').onclick=()=>setModo('outro');
+$('l_uf').innerHTML = Object.keys(GEO.estados).map(u=>`<option value="${u}">${u} — ${GEO.estados[u].nome}</option>`).join('');
+function regioes(sel){ $('l_regiao').innerHTML = '<option value="">—</option>'+(GEO.estados[$('l_uf').value].regioes||[]).map(x=>`<option>${esc(x.nome||x)}</option>`).join(''); if(sel) $('l_regiao').value=sel; }
+$('l_uf').onchange=()=>regioes(); $('l_uf').value='SP'; regioes();
+try{ const s=localStorage.getItem('gds.site'); if(s) $('site').value=s; }catch(e){}
+let busca=0;
+async function carregarCasas(){
+  const minha=++busca;
+  const tentativas = [...new Set([$('site').value.trim().replace(/\/+$/,''),'https://www.guiadeswing.com.br','https://fabiosilgra.github.io/guiadeswing'].filter(Boolean))];
+  $('site-st').textContent='Buscando...';
+  for(const u of tentativas){
+    try{ const r = await fetch(u+'/data/locais.js',{cache:'no-store'}); if(minha!==busca) return; if(!r.ok) continue;
+      const t = await r.text(); const j = JSON.parse(t.slice(t.indexOf('['), t.lastIndexOf(']')+1));
+      CASAS = j; $('site').value=u; try{localStorage.setItem('gds.site',u);}catch(e){}
+      $('casas').innerHTML = j.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)} · ${esc(c.bairro)} (${esc(c.uf)})</option>`).join('');
+      $('site-st').innerHTML = `<span class="ok">✓ ${j.length} casas carregadas.</span>`; mostraCasa(); return;
+    }catch(e){}
+  }
+  if(minha!==busca) return;
+  $('site-st').textContent='Não consegui buscar a lista (sem internet?). Digite o código da casa, igual ao nome do arquivo em dados/casas (sem .json).';
+}
+$('carregar').onclick=carregarCasas; carregarCasas();
+const casaSel = ()=>CASAS.find(c=>c.id===$('id_local').value.trim());
+function mostraCasa(){ const c=casaSel(), v=$('id_local').value.trim();
+  $('casa-info').innerHTML = c ? `<span class="ok">✓ ${esc(c.nome)}</span> · ${esc(c.tipo)} · ${esc(c.bairro)}, ${esc(c.cidade)} · ${esc(c.regiao)}` : v ? (CASAS.length ? 'Casa não encontrada na lista: confira o código.' : 'O site confere o código quando gerar as páginas.') : '';
+  pinta(); }
+$('id_local').addEventListener('input', mostraCasa);
+
+/* ---------- datas ---------- */
+function addData(d={}){
+  const el=document.createElement('div'); el.className='linha';
+  el.innerHTML=`<div><label>Data <span class="ob">*</span></label><input type="date" class="dt" value="${esc(d.data||'')}"></div><div><label>Começa <span class="ob">*</span></label><input type="time" class="hi" value="${esc(d.inicio||'23:00')}"></div><div><label>Termina</label><input type="time" class="hf" value="${esc(d.fim||'05:00')}"></div><button type="button" title="Remover data">✕</button>`;
+  el.querySelector('button').onclick=()=>{ el.remove(); pinta(); };
+  el.addEventListener('input',pinta); $('datas').appendChild(el);
+}
+$('add-data').onclick=()=>{ addData(); pinta(); };
+const lerDatas = ()=>[...document.querySelectorAll('#datas .linha')].map(l=>({data:l.querySelector('.dt').value,inicio:l.querySelector('.hi').value,fim:l.querySelector('.hf').value})).filter(d=>d.data&&d.inicio);
+function mesmoDiaNoMes(iso,k){ const [a,m,d]=iso.split('-').map(Number), ord=Math.ceil(d/7), dow=ds(iso);
+  const al=new Date(Date.UTC(a,m-1+k,1,12)), dia=1+((dow-al.getUTCDay()+7)%7)+(ord-1)*7, fim=new Date(Date.UTC(al.getUTCFullYear(),al.getUTCMonth()+1,0,12)).getUTCDate();
+  return dia>fim?'':`${al.getUTCFullYear()}-${String(al.getUTCMonth()+1).padStart(2,'0')}-${String(dia).padStart(2,'0')}`; }
+function todasDatas(){ const ds0=lerDatas(); const out=ds0.map(d=>d.data);
+  if($('rep').checked && ds0[0] && $('rep_ate').value){ const t=$('rep_tipo').value, p=ds0[0].data;
+    for(let i=1;i<=60;i++){ const x = t==='semana'?soma(p,7*i):t==='15dias'?soma(p,14*i):mesmoDiaNoMes(p,i); if(t==='mes'&&!x) continue; if(!x||x>$('rep_ate').value) break; out.push(x); } }
+  return [...new Set(out)].sort(); }
+['rep','rep_tipo','rep_ate'].forEach(i=>$(i).addEventListener('input',pinta));
+
+/* ---------- banner ---------- */
+let bannerDados='';
+function carrega(file){ return new Promise((ok,no)=>{ const u=URL.createObjectURL(file), i=new Image(); i.onload=()=>{URL.revokeObjectURL(u);ok(i)}; i.onerror=()=>no(); i.src=u; }); }
+async function reduz(file){ const img=await carrega(file); const k=Math.min(1,(img.width>img.height*1.15?1400:1080)/img.width); const w=Math.round(img.width*k), h=Math.round(img.height*k);
+  const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d'); x.fillStyle='#000'; x.fillRect(0,0,w,h); x.drawImage(img,0,0,w,h);
+  let q=.86, d=c.toDataURL('image/jpeg',q); while(d.length*0.75>300*1024 && q>.4){ q-=.07; d=c.toDataURL('image/jpeg',q); } return {d,w,h}; }
+async function usaBanner(f){ if(!f||!/^image\//.test(f.type)) return; try{ const r=await reduz(f); bannerDados=r.d;
+  $('b-txt').innerHTML=`<span class="ok">✓ ${esc(f.name)} · ${r.w} × ${r.h} · ${Math.round(r.d.length*0.75/1024)} KB</span><br><small class="c">${Math.abs(r.w-r.h)/r.w>0.3?'Atenção: imagem bem retangular. No cartão aparece cortada em quadrado; na página da festa aparece inteira.':'No cartão aparece quadrada; na página da festa aparece inteira.'}</small>`; pintaBanner(); }catch(e){ err('Não consegui abrir essa imagem.'); } }
+function pintaBanner(){ $('b-img').hidden=!bannerDados; $('b-img').src=bannerDados||''; $('b-x').hidden=!bannerDados; if(!bannerDados) $('b-txt').textContent='Clique aqui ou arraste a imagem'; pinta(); }
+const drop=$('drop'); drop.onclick=(e)=>{ if(e.target.id!=='b-x') $('b-arq').click(); };
+$('b-arq').onchange=async(e)=>{ await usaBanner(e.target.files[0]); e.target.value=''; };
+drop.ondragover=(e)=>{ e.preventDefault(); drop.style.borderColor='var(--v)'; }; drop.ondragleave=()=>{ drop.style.borderColor=''; };
+drop.ondrop=async(e)=>{ e.preventDefault(); drop.style.borderColor=''; await usaBanner(e.dataTransfer.files[0]); };
+$('b-x').onclick=(e)=>{ e.stopPropagation(); bannerDados=''; pintaBanner(); };
+
+/* ---------- valores (mesmo padrão do cadastro das casas: "$150 Cons. $50", "VIP") ---------- */
+/* No .json fica o mesmo texto do cadastro das casas: "$150", "$100 Cons.", "$150 Cons. $50", "VIP". */
+const RE_VAL = /^(?:r?\$)?\s*(\d{1,5}(?:[.,]\d{1,2})?)\s*(?:(cons(?:\.|umíve(?:l|is)|umivel|umiveis|umação|umacao)?)\s*\.?\s*(?:(?:r?\$)?\s*(\d{1,5}(?:[.,]\d{1,2})?))?)?\s*\.?$/i;
+function lerValorTxt(t){
+  t = String(t||'').trim();
+  if(!t) return {tipo:''};
+  if(/^(vip|free|gr[aá]tis|0800)$/i.test(t)) return {tipo:'vip'};
+  const m = RE_VAL.exec(t);
+  if(!m) return {tipo:'texto', texto:t};
+  return {tipo:'valor', preco:m[1], cons: m[2] ? (m[3] ? 'parte' : 'tudo') : 'nao', consv:m[3]||''};
+}
+const numOk = (n)=>String(n||'').trim().replace(/^r?\$\s*/i,'').replace(/\s/g,'');
+function montarValorTxt(o){
+  if(o.tipo==='vip') return 'VIP';
+  if(o.tipo==='texto') return (o.texto||'').trim();
+  if(o.tipo!=='valor' || !numOk(o.preco)) return '';
+  const p = '$'+numOk(o.preco);
+  if(o.cons==='tudo') return p+' Cons.';
+  if(o.cons==='parte' && numOk(o.consv)) return p+' Cons. $'+numOk(o.consv);
+  return p;
+}
+const PUBS = [['casal','Casal'],['mulher_solteira','Mulher solteira'],['homem_solteiro','Homem solteiro']];
+function caixaPub(k, rot, txt){
+  const o = lerValorTxt(txt);
+  const b = document.createElement('div'); b.className='pubv'; b.dataset.k=k;
+  b.innerHTML = `<b>${rot}</b>
+  <select class="pt"><option value="">Não informado</option><option value="valor">Valor</option><option value="vip">VIP (entrada grátis)</option><option value="texto">Texto livre</option></select>
+  <div class="lin so-valor"><div class="rs"><span>R$</span><input class="pp" inputmode="decimal" placeholder="150" value="${esc(o.preco||'')}"></div>
+  <select class="pc"><option value="nao">Sem consumação</option><option value="tudo">Tudo consumível</option><option value="parte">Parte vira consumo</option></select></div>
+  <div class="so-parte"><small class="c">Quanto vira consumo</small><div class="rs"><span>R$</span><input class="pcv" inputmode="decimal" placeholder="50" value="${esc(o.consv||'')}"></div></div>
+  <input class="ptx so-texto" placeholder="Ex.: Consulte a casa" value="${esc(o.texto||'')}">
+  <div class="ver"></div>`;
+  b.querySelector('.pt').value = o.tipo||'';
+  b.querySelector('.pc').value = o.cons||'nao';
+  const atualiza = ()=>{
+    const t = b.querySelector('.pt').value, c = b.querySelector('.pc').value;
+    b.querySelector('.so-valor').style.display = t==='valor' ? '' : 'none';
+    b.querySelector('.so-parte').style.display = t==='valor'&&c==='parte' ? '' : 'none';
+    b.querySelector('.so-texto').style.display = t==='texto' ? '' : 'none';
+    const r = lerPub(b), ver = b.querySelector('.ver');
+    if(t==='vip') ver.innerHTML = '<span class="vip">VIP</span> entrada grátis';
+    else if(t==='texto') ver.textContent = r ? 'No site: '+r : '';
+    else if(t==='valor' && r){ const x=lerValorTxt(r); ver.innerHTML = `No site: <strong>R$ ${esc(x.preco)}</strong>`+(x.cons==='tudo'?' · consumível':x.cons==='parte'?` · R$ ${esc(x.consv)} de consumação`:''); }
+    else ver.textContent = t==='valor' ? 'Preencha o valor' : '';
+  };
+  b.addEventListener('input', atualiza); b.addEventListener('change', atualiza);
+  atualiza();
+  return b;
+}
+const lerPub = (b)=>montarValorTxt({tipo:b.querySelector('.pt').value, preco:b.querySelector('.pp').value, cons:b.querySelector('.pc').value, consv:b.querySelector('.pcv').value, texto:b.querySelector('.ptx').value});
+
+const PUBS_F = [['casal','Casal'],['mulher','Mulher'],['homem','Homem']];
+function montaPubs(v={}){ $('pubs').innerHTML=''; PUBS_F.forEach(([k,rot])=>$('pubs').appendChild(caixaPub(k,rot,v[k]))); }
+montaPubs(); $('pubs').addEventListener('input',pinta); $('pubs').addEventListener('change',pinta);
+const lerValores = ()=>{ const o={}; document.querySelectorAll('#pubs .pubv').forEach(b=>{ const t=lerPub(b); if(t) o[b.dataset.k]=t; }); return o; };
+
+/* ---------- texto ---------- */
+const ed=$('ed');
+function limpaHtml(h){ const t=document.createElement('div'); t.innerHTML=h;
+  t.querySelectorAll('div').forEach(d=>{ const p=document.createElement('p'); p.innerHTML=d.innerHTML; d.replaceWith(p); });
+  t.querySelectorAll('*').forEach(n=>{ [...n.attributes].forEach(a=>{ if(!(n.tagName==='A'&&a.name==='href')) n.removeAttribute(a.name); }); if(n.tagName==='SPAN'||n.tagName==='FONT') n.replaceWith(...n.childNodes); });
+  return t.innerHTML.replace(/<p>(<br>|\s)*<\/p>/g,'').trim(); }
+document.querySelector('.tools').onclick=(e)=>{ const c=e.target.closest('button')?.dataset.c; if(!c) return; ed.focus();
+  if(c==='bold') document.execCommand('bold'); else if(c==='italic') document.execCommand('italic'); else if(c==='ul') document.execCommand('insertUnorderedList');
+  else if(c==='link'){ const u=prompt('Endereço do link (https://...)'); if(u) document.execCommand('createLink',false,u); }
+  else if(c==='limpar'){ document.execCommand('removeFormat'); document.execCommand('formatBlock',false,'p'); } };
+ed.addEventListener('paste',(e)=>{ e.preventDefault(); const h=e.clipboardData.getData('text/html'), t=e.clipboardData.getData('text/plain'); if(h) document.execCommand('insertHTML',false,limpaHtml(h)); else document.execCommand('insertText',false,t); });
+
+/* ---------- id automático e prévia ---------- */
+let idManual=false;
+const nomeLocal = ()=> modoLocal==='casa' ? (casaSel()?.nome || $('id_local').value.trim()) : $('l_nome').value.trim();
+const idAuto = ()=>slug($('nome').value+' '+nomeLocal());
+$('id').addEventListener('input',()=>{ idManual = $('id').value.trim()!=='' && $('id').value!==idAuto(); });
+document.addEventListener('input',(e)=>{ if(e.target.id!=='id' && !idManual) $('id').value=idAuto(); pinta(); });
+const hC=(h)=>{ if(!h) return ''; const [a,b]=h.split(':').map(Number); return a+'h'+(b?String(b).padStart(2,'0'):''); };
+function pinta(){
+  const d0=lerDatas()[0], todas=todasDatas(), nome=$('nome').value.trim()||'Nome da festa';
+  $('pv-nome').textContent=nome; $('pv-casa').textContent=nomeLocal()||'Local';
+  const c=casaSel(); const onde = modoLocal==='casa' ? (c?`${c.bairro} · ${c.regiao}`:'') : [$('l_bairro').value.trim(), $('l_regiao').value||$('l_cidade').value.trim()].filter(Boolean).join(' · ');
+  $('pv-info').textContent=[d0?(d0.fim?`${hC(d0.inicio)} às ${hC(d0.fim)}`:`a partir das ${hC(d0.inicio)}`):'', onde].filter(Boolean).join(' · ');
+  const casal=lerValores().casal; let preco='Consulte valores';
+  if(casal){ const x=lerValorTxt(casal); preco = 'Casal '+(x.tipo==='vip'?'VIP':x.tipo==='valor'?'R$ '+x.preco:casal); }
+  $('pv-preco').textContent=preco;
+  $('pv-img').innerHTML=(bannerDados?`<img src="${bannerDados}" alt="">`:`<span style="padding:20px">${esc(nome)}</span>`)+(d0?`<div class="festa-data"><small>${SEM[ds(d0.data)]}</small><b>${+d0.data.slice(8)}</b><span>${MES[+d0.data.slice(5,7)-1]}</span></div>`:'');
+  $('rep_lista').textContent = $('rep').checked && todas.length>1 ? `→ ${todas.length} datas: ${todas.slice(0,14).map(br).join(', ')}${todas.length>14?'...':''}` : '';
+  const fim=lerDatas().length?todas.at(-1):'';
+  const ultima = lerDatas().find(x=>x.data===todas.at(-1)) || lerDatas()[0];
+  const fimTxt = !ultima ? '' : (ultima.fim && ultima.fim<=ultima.inicio) ? `${br(soma(fim,1))} às ${hC(ultima.fim)}` : `${br(fim)}${ultima.fim?' às '+hC(ultima.fim):''}`;
+  $('vida').innerHTML = !todas.length ? '<div>Preencha a data da festa.</div>' :
+    `<div class="v1"><b>Entra no site assim que você subir o arquivo</b>Na agenda de festas, na página do estado e na página da casa.</div>`+
+    (todas.length>1?`<div><b>${todas.length} datas</b>Depois de cada data, a agenda passa a mostrar a seguinte.</div>`:'')+
+    `<div class="v3"><b>Some sozinha em ${fimTxt}</b>Quando a última data termina. Não precisa apagar nada.</div>`+
+    (todas.at(-1)<hoje?'<div class="v3"><b>Atenção: essa data já passou.</b></div>':'');
+  $('msg-zap').textContent = `"Olá! Vim pelo site Guia de Swing e gostaria de saber mais sobre a festa ${nome}${d0?` de ${SEML[ds(d0.data)]}, ${br(d0.data)}`:''}."`;
+}
+
+/* ---------- gerar / abrir ---------- */
+function dados(){
+  const j={ id:$('id').value.trim()||idAuto(), nome:$('nome').value.trim(), publicar:$('publicar').checked, destaque:$('destaque').checked, tematica:$('tematica').value.trim() };
+  if(modoLocal==='casa') j.id_local=$('id_local').value.trim();
+  else j.local={ nome:$('l_nome').value.trim(), uf:$('l_uf').value, regiao:$('l_regiao').value, cidade:$('l_cidade').value.trim(), bairro:$('l_bairro').value.trim(), endereco:$('l_endereco').value.trim() };
+  j.datas=lerDatas();
+  if($('rep').checked && $('rep_ate').value) j.repetir={ a_cada:$('rep_tipo').value, ate:$('rep_ate').value };
+  j.valores=lerValores(); j.whatsapp=$('whatsapp').value.replace(/\D/g,''); j.link_ingresso=$('link_ingresso').value.trim();
+  j.sobre=limpaHtml(ed.innerHTML); j.banner_alt=$('banner_alt').value.trim(); if(bannerDados) j.banner_dados=bannerDados;
+  return j;
+}
+$('gerar').onclick=()=>{
+  const j=dados(), falta=[];
+  if(!j.nome) falta.push('Nome da festa');
+  if(modoLocal==='casa' && !j.id_local) falta.push('Casa');
+  if(modoLocal==='outro'){ if(!j.local.nome) falta.push('Nome do local'); if(!j.local.cidade) falta.push('Cidade'); }
+  if(!j.datas.length) falta.push('Data e hora de início');
+  if(!/^[a-z0-9][a-z0-9-]*$/.test(j.id)) falta.push('Código (use só letras minúsculas, números e hífen)');
+  if(j.link_ingresso && !/^https?:\/\//i.test(j.link_ingresso)) falta.push('Link de ingresso (comece com https://)');
+  if($('rep').checked && !$('rep_ate').value) falta.push('Até quando a festa se repete');
+  if(falta.length) return err('Falta preencher: <b>'+falta.join(', ')+'</b>.');
+  if(todasDatas().at(-1)<hoje && !confirm('Todas as datas já passaram, então a festa não vai aparecer no site. Gerar assim mesmo?')) return;
+  if(!bannerDados && !confirm('A festa está sem banner (o site mostra o logo da casa no lugar). Gerar assim mesmo?')) return;
+  err('');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(j,null,2)],{type:'application/json'})); a.download=j.id+'.json'; a.click();
+  setTimeout(()=>alert('Arquivo '+j.id+'.json baixado.\n\nAgora envie-o para a pasta dados/festas do GitHub (Add file → Upload files). O site atualiza em 1 a 2 minutos.'),200);
+};
+$('abrir').onclick=()=>$('arq').click();
+$('arq').onchange=async(e)=>{ const f=e.target.files[0]; if(!f) return; try{ preencher(JSON.parse(await f.text())); err(''); }catch(x){ err('Não consegui ler esse arquivo.'); } e.target.value=''; };
+function preencher(j){
+  limpar(true);
+  ['id','nome','tematica','whatsapp','link_ingresso','banner_alt'].forEach(k=>{ if(j[k]!=null) $(k).value=j[k]; });
+  idManual=true; $('publicar').checked=j.publicar!==false; $('destaque').checked=!!j.destaque;
+  if(j.local && !j.id_local){ setModo('outro'); $('l_nome').value=j.local.nome||''; $('l_uf').value=j.local.uf||'SP'; regioes(j.local.regiao); ['cidade','bairro','endereco'].forEach(k=>$('l_'+k).value=j.local[k]||''); }
+  else { setModo('casa'); $('id_local').value=j.id_local||''; mostraCasa(); }
+  $('datas').innerHTML=''; (j.datas||[]).forEach(addData); if(!(j.datas||[]).length) addData();
+  $('rep').checked=!!j.repetir; if(j.repetir){ $('rep_tipo').value=j.repetir.a_cada; $('rep_ate').value=j.repetir.ate; }
+  montaPubs(j.valores||{}); ed.innerHTML=j.sobre||''; bannerDados=j.banner_dados||''; pintaBanner();
+  if(bannerDados) $('b-txt').innerHTML='<span class="ok">✓ banner guardado no arquivo</span>';
+  pinta();
+}
+function limpar(quieto){ if(!quieto && !confirm('Apagar tudo o que está preenchido?')) return;
+  document.querySelectorAll('main input:not([type=checkbox]):not([type=file]):not(#site)').forEach(i=>i.value=''); $('rep').checked=false; $('destaque').checked=false; $('publicar').checked=true;
+  ed.innerHTML=''; bannerDados=''; idManual=false; $('datas').innerHTML=''; addData(); montaPubs(); setModo('casa'); pintaBanner(); }
+$('limpa').onclick=()=>limpar();
+addData(); pinta();
+</script>
+</body>
+</html>

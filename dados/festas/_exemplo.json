@@ -1,0 +1,15 @@
+{
+  "id": "baile-de-mascaras-inner-club",
+  "nome": "Baile de Máscaras",
+  "publicar": true,
+  "destaque": false,
+  "tematica": "Máscara obrigatória",
+  "id_local": "inner-club-santo-amaro",
+  "datas": [{ "data": "2027-01-08", "inicio": "23:00", "fim": "05:00" }],
+  "repetir": { "a_cada": "semana", "ate": "2027-02-26" },
+  "valores": { "casal": "$150 Cons. $50", "mulher": "$40", "homem": "$250" },
+  "whatsapp": "",
+  "link_ingresso": "",
+  "sobre": "<p>Modelo: arquivos que começam com _ são ignorados. Use ferramentas/festa.html para criar as festas.</p>",
+  "banner_alt": "Arte da festa Baile de Máscaras"
+}

@@ -1,27 +1,38 @@
-# Ajustes: "Consulte a casa", rodapé novo e ordem pelas mais procuradas
+# Festas: agenda com calendário + cadastro de festas
 
-## 1. Rodar o SQL no Supabase (uma vez)
-Supabase → SQL Editor → New query → cole todo o `ferramentas/supabase/04-visitas-casas.sql` → Run.
-Ele cria a contagem de visitas das casas. Pode rodar de novo sem problema.
+Esta entrega já inclui tudo da **ajustes-v1** (Consulte a casa, rodapé novo, ordem pelas mais procuradas). Pode subir só esta.
 
-## 2. Subir no GitHub, mantendo as pastas
+## 1. Subir no GitHub, mantendo as pastas
+
 Substituem os atuais:
 - `build.mjs`
 - `assets/style.css`
-- `assets/app.js`
+- `package.json`
 - `README.md`
 
-Novos:
-- `assets/logo-branco.png` (logo oficial para o fundo preto do rodapé)
-- `ferramentas/supabase/04-visitas-casas.sql`
+Novos (festas):
+- `build/festas.mjs`
+- `assets/festas.js`
+- `ferramentas/festa.html` (a ferramenta de cadastrar festas)
+- `dados/festas/_exemplo.json` (só um modelo; o `_` no começo faz o site ignorar. Ele também cria a pasta `dados/festas`)
+- `tests/festas.test.mjs`
 
-Se você ainda não subiu a entrega **valores-v1**, estes arquivos já a incluem: suba também `build/valores.mjs`, `ferramentas/cadastro.html`, `tests/valores.test.mjs` e `package.json` que estão aqui (são os mesmos da valores-v1).
+Se você **ainda não subiu a ajustes-v1**, suba também estes (são os mesmos da ajustes-v1): `assets/app.js`, `assets/logo-branco.png`, `build/valores.mjs`, `ferramentas/cadastro.html`, `tests/valores.test.mjs`, `ferramentas/supabase/04-visitas-casas.sql`.
 
-## 3. Nada a mudar nos fluxos do GitHub
-O `publicar.yml` já publica o site sozinho todo dia às 6h, e é nessa hora que a ordem das casas se atualiza. Não precisa de outro fluxo.
+## 2. Supabase
+**As festas não precisam de SQL.** O único SQL é o da ajustes-v1 (`04-visitas-casas.sql`, contagem de visitas). Se você já rodou, não precisa rodar de novo.
 
-## O que muda
-- **Casas sem valores:** quadro "Consulte a casa para saber os valores" com botão para o WhatsApp da casa e a mensagem pronta: "Olá, <casa>! Vim pelo site Guia de Swing e gostaria de saber os valores da entrada." O link "WhatsApp da casa" dos contatos também abre com "Olá! Vim pelo site Guia de Swing."
-- **Rodapé:** logo oficial e "© 2026 SGRDigital" com link para sgrdigital.com.br (o ano muda sozinho).
-- **Ordem das casas:** mais visitadas nos últimos 30 dias primeiro; empates e casas sem visitas em ordem alfabética (cidade, bairro, nome). A contagem só começa depois do SQL e com o site lançado (`"lancado": true`). Até lá, tudo continua em ordem alfabética, sem erro.
-- Os Destaques (carrossel) não mudam.
+## 3. Cadastrar uma festa
+1. Abra `ferramentas/festa.html` no navegador (duplo clique).
+2. Escolha a casa (a lista vem do site publicado) ou "Outro local", preencha nome, data e horário, envie o banner e, se quiser, valores e texto.
+3. Festa fixa: marque "Repetir a primeira data" (toda semana, a cada 15 dias ou todo mês) e escolha até quando.
+4. "Gerar arquivo da festa" e envie o `.json` para a pasta `dados/festas` do GitHub (Add file → Upload files).
+
+A festa some sozinha quando a última data termina. Não precisa apagar nada.
+
+## O que aparece no site
+- Página do estado e das regiões: "Próximas festas" logo abaixo do banner do topo, com o calendário "Agenda de festas" ao lado e o botão "Veja todas as festas". O bloco só aparece quando há festas.
+- `/sp/festas/`: todas as próximas festas, com calendário, "Hoje", "Este fim de semana" e filtro por região.
+- Página de cada festa: banner no formato original (quadrado, vertical ou horizontal; o horizontal ocupa a largura toda), datas, valores, WhatsApp com "Vim pelo site Guia de Swing...", "Salvar na agenda" e link para a casa.
+- Página da casa: "Próximas festas" na coluna da direita.
+- Link "Festas" no menu do topo (só quando há festas).

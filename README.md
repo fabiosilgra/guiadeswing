@@ -11,6 +11,7 @@ Feito a partir do modelo-base do Vou pra Missa.
 | `dados/guia-de-swing.xlsx` | **A planilha.** Abas `Leia-me`, `Locais`, `Horarios`, `Valores`, `Destaques` e `Listas` |
 | `ferramentas/cadastro.html` | **Formulário visual** para cadastrar casas |
 | `dados/casas/` | Uma casa por arquivo `.json` (gerado pelo formulário) |
+| `ferramentas/festa.html` / `dados/festas/` | Formulário de festas e uma festa por arquivo `.json` |
 | `dados/regioes.json` | Estados, regiões e o menu de regiões |
 | `dados/banners.json` | Anunciantes (imagem + link por posição) |
 | `dados/config.json` | Nome, WhatsApp, e-mail, domínio e a chave **lancado** |
@@ -105,6 +106,19 @@ Tamanhos: **topo 1375 × 280**, **laterais (2, um abaixo do outro) 420 × 551**,
 4. O site gera: `/blog/` (lista, 9 por página), `/blog/categoria/<categoria>/`, `/blog/<artigo>/`, `/blog/feed.xml`, sitemap com data de atualização, dados estruturados (BlogPosting, FAQPage, BreadcrumbList), índice "Neste artigo", artigos relacionados, casas citadas e bloco "Do blog" na página inicial. O link "Blog" aparece no menu quando houver artigos.
 5. Regras de conteúdo: nada explícito, sem fotos de pessoas, texto original (não copie de outros sites) e foco em respeito e consentimento.
 6. Depois do lançamento, envie o `https://SEU-DOMINIO/sitemap.xml` ao Google Search Console.
+
+## Festas (agenda com calendário)
+
+Na página de cada estado (e das regiões), logo abaixo do banner do topo, aparece **"Próximas festas"** com um calendário ao lado. Clicar num dia mostra as festas daquele dia; o botão **"Veja todas as festas"** abre `/sp/festas/` com todos os cartões, o calendário e o filtro por região. Cada festa tem página própria (banner inteiro, valores, botão de WhatsApp com "Vim pelo site Guia de Swing...", "Salvar na agenda") e aparece também na página da casa. O link **Festas** entra no menu quando houver alguma festa.
+
+1. Abra `ferramentas/festa.html` no navegador. Escolha a casa (a lista vem do site publicado; sem internet, digite o código da casa, igual ao nome do arquivo em `dados/casas`) ou "Outro local".
+2. Preencha nome, data, hora de início e de término (pode virar a madrugada), envie o banner (quadrado 1080 × 1080 ou post do Instagram 1080 × 1350; o formulário reduz sozinho) e, se quiser, valores, temática, texto e link de ingresso.
+3. Festa fixa? Marque **Repetir a primeira data**: toda semana, a cada 15 dias ou todo mês (mesma semana do mês), até a data que você escolher.
+4. Clique em **Gerar arquivo da festa** e envie o `.json` para `dados/festas/` no GitHub (*Add file → Upload files*). Para corrigir: "Abrir festa existente", altere e envie de novo com o mesmo nome.
+5. **Some sozinha:** quando a última data termina, a festa sai da agenda na hora (o navegador esconde) e do site na geração seguinte (todo dia às 6h). Não precisa apagar o arquivo; o gerador avisa quantas já passaram, se quiser limpar. Desmarcar "Publicar no site" tira a festa do ar.
+6. "Festa em destaque" faz a festa aparecer primeiro em "Próximas festas". Repetições aparecem no calendário até 120 dias à frente.
+
+Não usa Supabase. Banner: sem pessoas e sem imagem explícita.
 
 ## Anúncios por página (um arquivo por anunciante)
 

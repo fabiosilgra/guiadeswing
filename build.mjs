@@ -17,7 +17,8 @@ import { lerXlsx, horaExcel, dataExcel } from './build/xlsx.mjs';
 import { lerCasas, sanitizarHtml, ehHtml, textoPuro } from './build/casas.mjs';
 import { lerAnuncios, escolher, TAM_ESPACO, hojeSP } from './build/anuncios.mjs';
 import { lerPosts, dataBR } from './build/blog.mjs';
-import { secaoValores, AVISO_VALORES } from './build/valores.mjs';
+import { secaoValores, AVISO_VALORES, interpretarValor } from './build/valores.mjs';
+import { lerFestas, faixaFesta } from './build/festas.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -326,6 +327,11 @@ function bannerItem(pos, b, nome = pos) {
 let PAG = { kind: 'site' };
 const ANUNCIOS = lerAnuncios(path.join(ROOT, 'dados/anuncios'), warn);
 const BLOG = lerPosts(path.join(ROOT, 'dados/blog'), warn, hojeSP());
+/* Festas (dados/festas, gerados por ferramentas/festa.html). As que já aconteceram ficam de fora. */
+const FESTAS = lerFestas(path.join(ROOT, 'dados/festas'), warn, { casas: new Map(locais.map((c) => [c.id, c])), estados });
+for (const f of FESTAS.festas) if (!ativosUF.has(f.uf)) warn(`Festa "${f.nome}": ${f.uf} ainda não tem casas publicadas, então a festa não aparece no site.`);
+const festasDe = (uf) => FESTAS.festas.filter((f) => f.uf === uf && ativosUF.has(f.uf));
+const ufsComFestas = [...new Set(FESTAS.festas.filter((f) => ativosUF.has(f.uf)).map((f) => f.uf))];
 function anuncioPara(pos) {
   const r = escolher(ANUNCIOS.ads, PAG, pos, warn);
   if (!r) return null;
@@ -387,6 +393,11 @@ function gateHtml() {
 </div></div>`;
 }
 
+function linkFestas(ufAtual) {
+  if (!ufsComFestas.length) return '';
+  const uf = ufsComFestas.includes(ufAtual) ? ufAtual : ufsComFestas[0];
+  return `<a class="festas-link${PAG.kind === 'festas' ? ' atual' : ''}" href="${CTX.u(`${uf.toLowerCase()}/festas/`)}">${ICON_CAL(18)}Festas</a>`;
+}
 function header(ufAtual, opts = {}) {
   const label = ufAtual && estados[ufAtual] ? estados[ufAtual].nome : 'Escolha a região';
   const proto = cfg.lancado ? '' : `<div class="proto-bar">Versão de testes · os dados desta versão são de exemplo e não devem ser usados como informação real</div>`;
@@ -394,7 +405,7 @@ function header(ufAtual, opts = {}) {
 <a class="logo" href="${CTX.u('')}" aria-label="${esc(cfg.nome)}, página inicial"><img src="${CTX.a('assets/logo.png')}" alt="${esc(cfg.nome)}" width="118" height="50"></a>
 <button type="button" class="mm-btn" id="mm-btn" aria-expanded="false" aria-controls="mm">${esc(label)}${ICON.chevron}</button>
 ${opts.semBusca ? '' : buscaHtml('q-topo', 'Digite o nome da casa, bairro ou cidade')}
-<nav aria-label="Principal">${CLS.on ? `<a class="cls-link" href="${CTX.u('classificados/')}">Classificados</a>` : ''}${BLOG.posts.length ? `<a class="blog-link" href="${CTX.u('blog/')}">Blog</a>` : ''}<a class="lista-link" href="${CTX.u('minha-lista/')}">${ICON.heartSm}<span>Minha lista (<span class="js-lista-count">0</span>)</span></a><a class="btn-cta" href="${CTX.u('cadastre-sua-casa/')}">Cadastre sua casa</a></nav>
+<nav aria-label="Principal">${linkFestas(ufAtual)}${CLS.on ? `<a class="cls-link" href="${CTX.u('classificados/')}">Classificados</a>` : ''}${BLOG.posts.length ? `<a class="blog-link" href="${CTX.u('blog/')}">Blog</a>` : ''}<a class="lista-link" href="${CTX.u('minha-lista/')}">${ICON.heartSm}<span>Minha lista (<span class="js-lista-count">0</span>)</span></a><a class="btn-cta" href="${CTX.u('cadastre-sua-casa/')}">Cadastre sua casa</a></nav>
 </div>${menuHtml(ufAtual)}</header>`;
 }
 
@@ -412,7 +423,7 @@ function footer() {
 </div></footer>`;
 }
 
-function layout({ title, desc, canonical, noindex, body, jsonld, uf, semBusca, keywords, ogType = 'website', ogImage, headExtra = '', cls = false, visita = '' }) {
+function layout({ title, desc, canonical, noindex, body, jsonld, uf, semBusca, keywords, ogType = 'website', ogImage, headExtra = '', cls = false, visita = '', festas = false }) {
   const full = title ? `${title} | ${cfg.nome}` : `${cfg.nome} — ${cfg.slogan}`;
   const bloquear = noindex || !cfg.lancado;
   const imgOg = ogImage ? cfg.siteUrl + '/' + ogImage : (fs.existsSync(path.join(ROOT, 'assets/og.png')) ? cfg.siteUrl + '/assets/og.png' : '');
@@ -455,7 +466,8 @@ ${body}
 ${footer()}
 ${gateHtml()}
 ${visita && VISITAS_ON ? `<script>window.GDS_VISITA=${JSON.stringify({ url: CLS.url, key: CLS.key, slug: visita }).replace(/</g, '\\u003c')};</script>\n` : ''}<script src="${CTX.a('assets/app.js')}" defer></script>
-${cls && CLS.on ? `<script>window.GDS_CLS=${JSON.stringify({ url: CLS.url, key: CLS.key, fn: CLS.funcaoUrl, porPagina: CLS.porPagina }).replace(/</g, '\\u003c')};</script>\n<script src="${CTX.a('assets/classificados.js')}" defer></script>` : ''}
+${festas ? `<script src="${CTX.a('assets/festas.js')}" defer></script>
+` : ''}${cls && CLS.on ? `<script>window.GDS_CLS=${JSON.stringify({ url: CLS.url, key: CLS.key, fn: CLS.funcaoUrl, porPagina: CLS.porPagina }).replace(/</g, '\\u003c')};</script>\n<script src="${CTX.a('assets/classificados.js')}" defer></script>` : ''}
 ${estatisticasHtml()}
 </body>
 </html>
@@ -734,6 +746,7 @@ ${chipsTipo ? `<div class="linha-chips"><span class="rot">Tipos</span>${chipsTip
 <nav class="migalha" aria-label="Você está em">${crumbs}</nav>
 <div><p class="kicker">${esc(kicker)}</p><h1 class="titulo">${esc(h1)}</h1></div>
 ${bannerTopo()}
+${tipoSel ? '' : blocoFestas(uf, regSel)}
 ${carrosselDestaques(dest)}
 <div class="duas-col">
 <section class="col-main"><div class="sec-tit"><h2 class="sec">Casas e horários</h2><span>${plural(ordenada.length, 'lugar', 'lugares')}</span></div>
@@ -743,7 +756,7 @@ ${carrosselDestaques(dest)}
 ${bannersRodape()}
 </div>`;
   const exemplo = lista.every((c) => c.exemplo);
-  emitir(rel, layout({ title, desc, canonical: canonicalPath, body, uf, noindex: exemplo }), canonicalPath, !exemplo);
+  emitir(rel, layout({ title, desc, canonical: canonicalPath, body, uf, noindex: exemplo, festas: !tipoSel }), canonicalPath, !exemplo);
 }
 
 const migalhaBase = () => `<a href="${CTX.u('')}">Início</a><span aria-hidden="true">›</span>`;
@@ -908,7 +921,7 @@ ${atend.length ? `<section class="secao"><h2>Atendimento e reservas</h2><table c
 <section class="secao" id="mapa"><h2>Como chegar</h2><p>${esc(c.endereco || `${c.bairro}, ${c.cidade} - ${c.uf}`)}</p><div class="mapa-links"><a class="btn" href="${mapaUrl}" target="_blank" rel="noopener">Abrir no Google Maps</a><a class="btn sec" href="${wazeUrl}" target="_blank" rel="noopener">Rota no Waze</a></div></section>
 <section class="nota"><div><strong>Algo desatualizado?</strong> Horários, valores e regras podem mudar. Confirme com a casa e nos ajude a manter tudo correto.</div><a class="btn" href="${esc(wa(`Quero corrigir informações de ${c.nome} (${c.bairro}) no Guia de Swing: ${urlAbs}`))}" target="_blank" rel="noopener">Informar correção</a></section>
 </div>
-<aside class="col-side" aria-label="Publicidade e outros lugares">${banner('lateral1')}
+<aside class="col-side" aria-label="Publicidade e outros lugares">${festasDaCasa(c)}${banner('lateral1')}
 ${maisPerto.length ? `<div class="perto"><h2>Outros lugares${perto.length ? ' perto' : ''}</h2>${maisPerto.map((p) => `<a href="${CTX.u(`local/${p.slug}/`)}"><b>${esc(p.nome)}</b><span>${esc(p.tipoNome)} · ${esc(p.bairro)}</span></a>`).join('')}</div>` : ''}
 ${banner('lateral2')}
 </aside></div>
@@ -925,9 +938,157 @@ ${bannersRodape()}
   emitir(`local/${c.slug}/index.html`, layout({
     title: `${c.nome} — ${c.tipoNome} em ${c.bairro}, ${c.cidade}`,
     desc: c.descricao_seo || descPadrao, keywords: c.palavras_chave,
-    canonical: `/local/${c.slug}/`, body, uf: c.uf, jsonld, noindex: c.exemplo, visita: c.exemplo ? '' : c.slug
+    canonical: `/local/${c.slug}/`, body, uf: c.uf, jsonld, noindex: c.exemplo, visita: c.exemplo ? '' : c.slug, festas: FESTAS.festas.some((f) => f.local.id === c.id)
   }), `/local/${c.slug}/`, !c.exemplo);
 }
+
+/* =====================================================================
+   Festas: bloco "Próximas festas" + calendário (página do estado e das regiões),
+   página "Todas as festas" (/sp/festas/), página de cada festa e bloco na página da casa.
+   Datas que terminam somem na hora pelo navegador (assets/festas.js) e saem do HTML
+   na próxima geração do site (todo dia às 6h).
+   ===================================================================== */
+const ICON_CAL = (n = 18, cor = '#F0030C') => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="${cor}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>`;
+const SEM_F = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const SEM_L = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+const MES_F = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const MES_L = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const dsF = (iso) => new Date(iso + 'T12:00:00Z').getUTCDay();
+const dataLonga = (iso) => { const [a, m, d] = iso.split('-').map(Number); return `${SEM_L[dsF(iso)]}, ${d} de ${MES_L[m - 1]} de ${a}`; };
+const urlFesta = (f) => `${f.uf.toLowerCase()}/festas/${f.id}/`;
+const ondeFesta = (f) => [f.local.bairro, f.regiaoNome || f.local.cidade].filter(Boolean).join(' · ');
+const ICON_REL = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const ICON_PIN = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+
+function dinheiroF(n) {
+  const num = Number(String(n).replace(',', '.'));
+  return Number.isFinite(num) ? 'R$ ' + num.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : `R$ ${n}`;
+}
+/* "$150 Cons. $50" → { forte: "R$ 150", extra: "R$ 50 de consumação" } */
+function valorFesta(txt) {
+  const v = interpretarValor(txt) || {};
+  if (v.vip) return { forte: 'VIP', extra: 'entrada grátis' };
+  if (v.texto) return { forte: v.texto, extra: '' };
+  return { forte: dinheiroF(v.preco), extra: v.consumivel ? 'consumível' : v.consumacao ? `${dinheiroF(v.consumacao)} de consumação` : '' };
+}
+const imgFesta = (f, cls = '') => f.banner
+  ? `<img${cls} src="${esc(fotoSrc(f.banner))}" alt="${esc(f.bannerAlt)}" loading="lazy">`
+  : `<span class="festa-sem"${cls}>${f.local.logo ? `<img src="${esc(fotoSrc(f.local.logo))}" alt="" loading="lazy">` : `<b>${esc(f.nome)}</b>`}</span>`;
+const seloData = (iso) => { const [, m, d] = iso.split('-').map(Number); return `<span class="festa-data"><small>${SEM_F[dsF(iso)]}</small><b>${d}</b><span>${MES_F[m - 1]}</span></span>`; };
+
+/* Um cartão por data da festa (o navegador escolhe quais mostrar) */
+function cardFesta(f, d) {
+  const v = f.valores[0];
+  const preco = v ? `<span>${esc(v.rot)} <strong>${esc(valorFesta(v.txt).forte)}</strong></span>` : '<span>Consulte valores</span>';
+  return `<a class="festa" href="${CTX.u(urlFesta(f))}" data-festa="${esc(f.id)}" data-dia="${d.data}" data-ini="${d.ini}" data-fim="${d.fimMs}" data-reg="${esc(f.regiaoSlug)}"${f.destaque ? ' data-dest="1"' : ''}>
+<span class="festa-img">${imgFesta(f)}${seloData(d.data)}</span>
+<span class="festa-corpo"><span class="festa-nome">${esc(f.nome)}</span>
+<span class="festa-casa">${f.local.logo ? `<img src="${esc(fotoSrc(f.local.logo))}" alt="" loading="lazy">` : ''}${esc(f.local.nome)}</span>
+<span class="festa-info"><span>${ICON_REL}${esc(faixaFesta(d))}</span>${ondeFesta(f) ? `<span>${ICON_PIN}${esc(ondeFesta(f))}</span>` : ''}</span>
+<span class="festa-pe">${preco}<span class="ver">Ver festa ›</span></span></span></a>`;
+}
+const cardsFestas = (lista) => lista.flatMap((f) => f.datas.map((d) => ({ f, d }))).sort((a, b) => a.d.ini - b.d.ini).map(({ f, d }) => cardFesta(f, d)).join('');
+
+/* Bloco da página do estado/região: próximas festas à esquerda, calendário à direita */
+function blocoFestas(uf, regSel) {
+  const lista = festasDe(uf).filter((f) => !regSel || f.regiaoSlug === regSel);
+  if (!lista.length) return '';
+  const todas = CTX.u(`${uf.toLowerCase()}/festas/`);
+  return `<section class="fx-home" data-fx="home" aria-label="Festas">
+<div class="fx-home-main"><div class="fx-home-tit"><h2 class="sec">Próximas festas</h2><span class="js-fx-n"></span></div><div class="fx-faixa" aria-label="Escolha o dia"></div>
+<div class="fx-home-wrap"><button type="button" class="fx-seta" data-dir="p" aria-label="Festas anteriores" hidden>‹</button><div class="fx-home-track">${cardsFestas(lista)}</div><button type="button" class="fx-seta" data-dir="n" aria-label="Próximas festas" hidden>›</button></div></div>
+<aside class="fx-home-side"><div class="fx-agenda"><div class="fx-agenda-cab">${ICON_CAL(30)}<div><b>Agenda de festas</b><small>Escolha um dia ou veja todas</small></div></div>
+<div class="cal" aria-label="Calendário de festas"></div>
+<a class="fx-todas" href="${todas}">Veja todas as festas <span aria-hidden="true">→</span></a></div></aside>
+</section>`;
+}
+
+/* Página da casa: próximas festas dela */
+function festasDaCasa(c) {
+  const lista = FESTAS.festas.filter((f) => f.local.id === c.id);
+  if (!lista.length) return '';
+  return `<div class="perto fx-mini"><h2>Próximas festas</h2>${lista.map((f) => { const d = f.proxima, [, m, dd] = d.data.split('-').map(Number);
+    return `<a href="${CTX.u(urlFesta(f))}" data-fim="${f.datas.at(-1).fimMs}"><span class="fx-mini-img">${imgFesta(f)}</span><span class="fx-mini-txt"><b>${esc(f.nome)}</b><span>${SEM_L[dsF(d.data)]}, ${dd}/${pad2(m)} · ${esc(faixaFesta(d))}</span></span></a>`; }).join('')}
+<a class="fx-mini-todas" href="${CTX.u(`${c.uf.toLowerCase()}/festas/`)}">Ver todas as festas ›</a></div>`;
+}
+const pad2 = (n) => String(n).padStart(2, '0');
+
+function paginasFestas() {
+  for (const uf of ufsComFestas) {
+    const e = estados[uf], base = uf.toLowerCase(), lista = festasDe(uf);
+    // Página "Todas as festas"
+    CTX = mkctx(2); PAG = { kind: 'festas', uf };
+    const regs = e.regioes.filter((r) => lista.some((f) => f.regiaoSlug === r.slug));
+    const body = `
+<div class="conteudo fx-pagina" data-fx="agenda">
+<nav class="migalha" aria-label="Você está em">${migalhaBase()}<a href="${CTX.u(base + '/')}">${esc(e.nome)}</a><span aria-hidden="true">›</span><span>Festas</span></nav>
+<div class="fx-topo"><div><p class="kicker">Agenda de festas liberais</p><h1 class="titulo">Próximas festas ${emEstado(uf)}</h1>
+<p class="sub">Festas temáticas das casas de swing e baladas liberais, dia a dia. Escolha uma data no calendário ou veja todas.</p></div>
+<div class="fx-atalhos"><button type="button" data-a="hoje" aria-pressed="false">Hoje</button><button type="button" data-a="fds" aria-pressed="false">Este fim de semana</button><button type="button" data-a="todas" aria-pressed="true">Todas</button></div></div>
+<div class="fx-grade"><aside class="fx-lado"><div class="fx-faixa" aria-label="Escolha o dia"></div><div class="cal" aria-label="Calendário de festas"></div>
+${regs.length > 1 ? `<div class="fx-filtro"><b>Região</b><div class="fx-regs"><button type="button" class="fx-chip sel" data-reg="">Todas</button>${regs.map((r) => `<button type="button" class="fx-chip" data-reg="${r.slug}">${esc(r.nome)}</button>`).join('')}</div></div>` : ''}
+<p class="fx-aviso">Festas que já aconteceram saem da agenda sozinhas. Confirme valores e horários com a casa antes de ir.</p></aside>
+<div class="fx-lista"><p class="fx-res js-fx-n" aria-live="polite"></p><div class="fx-cards">${cardsFestas(lista)}</div><p class="fx-vazio" hidden>Nenhuma festa cadastrada nesse dia. <button type="button" class="fx-ver-todas">Ver todas as próximas festas</button></p></div></div>
+${bannersRodape()}
+</div>`;
+    const url = `/${base}/festas/`;
+    emitir(`${base}/festas/index.html`, layout({
+      title: `Festas liberais ${emEstado(uf)}: agenda das casas de swing`,
+      desc: `Agenda de festas das casas de swing e baladas liberais ${emEstado(uf)}: datas, horários, valores e temas das próximas festas.`,
+      canonical: url, body, uf, festas: true,
+      jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `Festas ${emEstado(uf)}`, url: cfg.siteUrl + url }
+    }), url, true);
+    for (const f of lista) paginaFesta(f, lista);
+  }
+}
+
+function paginaFesta(f, doEstado) {
+  CTX = mkctx(3); PAG = { kind: 'festas', uf: f.uf };
+  const e = estados[f.uf], base = f.uf.toLowerCase();
+  const urlRel = `/${urlFesta(f)}`, urlAbs = cfg.siteUrl + urlRel;
+  const d0 = f.proxima;
+  const msg = (d) => `Olá! Vim pelo site Guia de Swing e gostaria de saber mais sobre a festa ${f.nome} de ${SEM_L[dsF(d.data)]}, ${d.data.slice(8)}/${d.data.slice(5, 7)}.`;
+  const ficha = [
+    ...f.valores.map((v) => { const x = valorFesta(v.txt); return `<div><span class="k">${esc(v.rot)}</span><span class="v"><strong>${esc(x.forte)}</strong>${x.extra ? ` · ${esc(x.extra)}` : ''}</span></div>`; }),
+    f.tematica ? `<div><span class="k">Temática</span><span class="v">${esc(f.tematica)}</span></div>` : '',
+    `<div><span class="k">Onde</span><span class="v">${esc([f.local.nome, f.local.endereco || [f.local.bairro, f.local.cidade].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</span></div>`
+  ].join('');
+  const datas = f.datas.map((d) => `<li data-dia="${d.data}" data-ini="${d.ini}" data-fim="${d.fimMs}" data-quando="${esc(dataLonga(d.data))}" data-hora="${esc(faixaFesta(d))}" data-msg="${esc(msg(d))}">${seloData(d.data)}</li>`).join('');
+  const zapUrl = f.whatsapp ? `https://wa.me/${f.whatsapp}?text=${encodeURIComponent(msg(d0))}` : '';
+  const consulta = f.local.endereco ? `${f.local.endereco}, ${f.local.cidade} - ${f.uf}` : `${f.local.nome}, ${f.local.bairro}, ${f.local.cidade} - ${f.uf}`;
+  const casaBox = f.local.slug
+    ? `<div class="pf-casa">${f.local.logo ? `<img src="${esc(fotoSrc(f.local.logo))}" alt="" loading="lazy">` : ''}<div><b>${esc(f.local.nome)}</b><span>${esc([f.local.tipoNome, f.local.bairro, f.regiaoNome].filter(Boolean).join(' · '))}</span></div><a href="${CTX.u(`local/${f.local.slug}/`)}">Ver página da casa ›</a></div>`
+    : `<div class="pf-casa"><div><b>${esc(f.local.nome)}</b><span>${esc([f.local.bairro, f.local.cidade].filter(Boolean).join(' · '))}</span></div><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consulta)}" target="_blank" rel="noopener">Ver no mapa ›</a></div>`;
+  const outras = doEstado.filter((x) => x.id !== f.id).slice(0, 4);
+  const body = `
+<div class="conteudo" data-fx="festa" data-nome="${esc(f.nome)}" data-local="${esc(consulta)}" data-url="${esc(urlAbs)}">
+<nav class="migalha" aria-label="Você está em">${migalhaBase()}<a href="${CTX.u(base + '/')}">${esc(e.nome)}</a><span aria-hidden="true">›</span><a href="${CTX.u(base + '/festas/')}">Festas</a><span aria-hidden="true">›</span><span>${esc(f.nome)}</span></nav>
+<div class="pf${f.bannerMed && f.bannerMed.w > f.bannerMed.h * 1.15 ? ' larga' : ''}"><div class="pf-flyer">${f.banner ? `<img src="${esc(fotoSrc(f.banner))}" alt="${esc(f.bannerAlt)}"${f.bannerMed ? ` width="${f.bannerMed.w}" height="${f.bannerMed.h}"` : ''}>` : imgFesta(f)}</div>
+<div class="pf-info"><div><p class="kicker">Festa · ${esc(f.local.nome)}</p><h1 class="titulo">${esc(f.nome)}</h1></div>
+<p class="pf-acabou" hidden><strong>Esta festa já aconteceu.</strong> <a href="${CTX.u(base + '/festas/')}">Veja as próximas festas ›</a></p>
+<div class="pf-quando">${seloData(d0.data)}<p><strong class="js-quando">${esc(cap1(dataLonga(d0.data)))}</strong><span class="js-hora">${esc(cap1(faixaFesta(d0)))}</span></p></div>
+${f.datas.length > 1 ? `<div class="pf-datas"><b>Próximas datas</b><ul>${datas}</ul></div>` : `<ul hidden>${datas}</ul>`}
+<div class="pf-ficha">${ficha}</div>
+<div class="pf-btns">${zapUrl ? `<a class="btn-wa js-zap" href="${esc(zapUrl)}" data-zap="${esc(f.whatsapp)}" target="_blank" rel="noopener" data-umami-event="festa-whatsapp">${ICON.zap}Reservar pelo WhatsApp</a>` : ''}${f.ingresso ? `<a class="btn-wa ingresso" href="${esc(f.ingresso)}" target="_blank" rel="noopener" data-umami-event="festa-ingresso">Comprar ingresso</a>` : ''}<button type="button" class="btn-out js-ics">${ICON_CAL(18, 'currentColor')}Salvar na agenda</button><a class="btn-out" href="https://wa.me/?text=${encodeURIComponent(`${f.nome} — ${urlAbs}`)}" target="_blank" rel="noopener">Compartilhar</a></div>
+${casaBox}
+${f.sobre ? `<div class="pf-txt sobre-html">${/<h2/i.test(f.sobre) ? '' : '<h2>Sobre a festa</h2>'}${f.sobre}</div>` : ''}
+<p class="pf-nota">Informações enviadas pela casa ou organizador. Valores e horários podem mudar: confirme antes de ir.</p>
+</div></div>
+${outras.length ? `<section class="fx-outras"><div class="sec-tit"><h2 class="sec">Outras festas ${emEstado(f.uf)}</h2><a class="link" href="${CTX.u(base + '/festas/')}">Ver todas ›</a></div><div class="fx-cards">${outras.map((x) => cardFesta(x, x.proxima)).join('')}</div></section>` : ''}
+${bannersRodape()}
+</div>`;
+  const local = { '@type': 'Place', name: f.local.nome, address: { '@type': 'PostalAddress', streetAddress: f.local.endereco || undefined, addressLocality: f.local.cidade || undefined, addressRegion: f.uf, addressCountry: 'BR' } };
+  const iso = (ms) => new Date(ms - 3 * 3600000).toISOString().slice(0, 19) + '-03:00';
+  const jsonld = { '@context': 'https://schema.org', '@type': 'Event', name: f.nome, url: urlAbs, startDate: iso(d0.ini), endDate: iso(d0.fimMs),
+    eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', location: local,
+    image: f.banner ? [cfg.siteUrl + '/' + f.banner] : undefined, description: f.tematica || `Festa em ${f.local.nome}`, typicalAgeRange: '18-' };
+  emitir(`${urlFesta(f)}index.html`, layout({
+    title: `${f.nome} — ${f.local.nome}, ${d0.data.slice(8)}/${d0.data.slice(5, 7)}`,
+    desc: `${f.nome} em ${f.local.nome} (${ondeFesta(f) || e.nome}): ${dataLonga(d0.data)}, ${faixaFesta(d0)}. Valores, temática e como reservar.`,
+    canonical: urlRel, body, uf: f.uf, festas: true, jsonld, ogImage: f.banner || undefined
+  }), urlRel, true);
+}
+const cap1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /* ---------- Páginas de texto ---------- */
 function paginaTexto(rel, titulo, desc, conteudo, canonical) {
@@ -1108,6 +1269,7 @@ for (const c of locais) paginaLocal(c);
 paginasTexto();
 paginasBlog();
 paginasClassificados();
+paginasFestas();
 pagina404();
 
 fs.rmSync(OUT, { recursive: true, force: true });
@@ -1121,6 +1283,7 @@ fs.cpSync(path.join(ROOT, 'assets'), path.join(OUT, 'assets'), { recursive: true
 for (const im of casasJson.imagens) gravar(im.rel, im.buf); // logos e fotos enviados pelo formulário
 for (const im of ANUNCIOS.imagens) gravar(im.rel, im.buf); // imagens dos anúncios
 for (const im of BLOG.imagens) gravar(im.rel, im.buf); // capas dos artigos
+for (const im of FESTAS.imagens) gravar(im.rel, im.buf); // banners das festas
 
 // Dados para busca e "Minha lista" (carregados só quando necessário)
 const dadosJs = locais.map((c) => ({
@@ -1150,6 +1313,7 @@ gravar('.nojekyll', '');
 console.log(`\n${cfg.nome} — site gerado em ${path.relative(process.cwd(), OUT) || '.'}/`);
 console.log(`  ${plural(locais.length, 'lugar', 'lugares')} · ${paginas.length} páginas${PREVIEW ? ' · modo preview (abre direto no computador)' : ''}`);
 console.log(`  Blog: ${plural(BLOG.posts.length, 'artigo publicado', 'artigos publicados')}${BLOG.agendados ? ` · ${BLOG.agendados} agendado(s) para o futuro` : ''}.`);
+console.log(`  Festas: ${plural(FESTAS.festas.length, 'festa na agenda', 'festas na agenda')}${FESTAS.encerradas ? ` · ${plural(FESTAS.encerradas, 'festa já aconteceu e saiu', 'festas já aconteceram e saíram')} do site (pode apagar o arquivo, se quiser)` : ''}.`);
 console.log(`  Fonte: ${arqPlanilha} · ${despublicados} linhas sem "publicar = SIM" ficaram de fora.`);
 if (!cfg.lancado) console.log('  Aviso: "lancado" está false em dados/config.json — o Google NÃO vai indexar o site (bom para testes).');
 if (avisos.length) {
