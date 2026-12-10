@@ -1,0 +1,38 @@
+# Toda segunda-feira, apaga de dados/festas os arquivos das festas que terminaram há mais de 7 dias.
+# (O site já esconde a festa assim que ela termina; isto só evita acumular arquivos antigos.)
+# Para rodar na hora: aba Actions → "Limpar festas antigas" → Run workflow.
+name: Limpar festas antigas
+
+on:
+  schedule:
+    - cron: '0 10 * * 1' # segunda-feira, 7h de Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: limpar-festas
+  cancel-in-progress: false
+
+jobs:
+  limpar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Apagar festas antigas
+        run: node build/limpar-festas.mjs
+      - name: Salvar no repositório
+        run: |
+          if [ -n "$(git status --porcelain -- dados/festas)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A -- dados/festas
+            git commit -m "Limpeza automática: festas que já aconteceram"
+            git push
+          else
+            echo "Nada para apagar."
+          fi
