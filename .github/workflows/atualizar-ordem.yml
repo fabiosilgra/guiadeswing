@@ -1,1 +1,21 @@
+# Todo dia, de madrugada, publica o site de novo para atualizar a ordem das casas
+# (mais procuradas primeiro). Não muda nenhum arquivo: só dispara o "Publicar site".
+# Também dá para rodar na mão: aba Actions → "Atualizar ordem das casas" → Run workflow.
+name: Atualizar ordem das casas
 
+on:
+  schedule:
+    - cron: '0 7 * * *'   # 7h UTC = 4h da manhã em Brasília
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  disparar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publicar o site de novo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run publicar.yml --repo "${{ github.repository }}" --ref "${{ github.event.repository.default_branch }}"
