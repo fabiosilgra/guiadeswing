@@ -555,3 +555,19 @@ h1.titulo { margin: 0; font-family: var(--heading); font-weight: 700; font-size:
   .cls-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .cls-card { transition: none; } .cls-card:hover { transform: none; } }
+
+/* Rodapé: logo oficial e crédito */
+.ftr-logo { display: inline-block; line-height: 0; }
+.ftr-logo img { width: 160px; height: auto; }
+.ftr-cred { font-size: 13px; color: #BFB5B5; text-align: center; }
+.ftr-cred a { color: #fff; font-weight: 600; }
+
+/* Casa sem valores: consulte a casa */
+.cv-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding: 18px 20px; border-radius: 14px; background: var(--verde-bg); border: 1px solid #C6E3D3; }
+.cv-txt { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 300px; }
+.cv-txt b { font-family: var(--heading); font-size: 19px; color: var(--tinta); }
+.cv-txt span { color: var(--suave); font-size: 15px; line-height: 1.5; }
+.cv-txt q { display: block; font-size: 14px; color: var(--verde); font-style: italic; quotes: '“' '”'; }
+.cv-btn { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.cv-btn svg { flex-shrink: 0; }
+@media (max-width: 560px) { .cv-btn { width: 100%; justify-content: center; } }

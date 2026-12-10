@@ -215,8 +215,14 @@ for (const c of locais) {
   (regAtivas[c.uf] ??= new Set()).add(c.regiaoSlug);
   (tiposPorUf[c.uf] ??= new Set()).add(c.tipoSlug);
 }
+/* Ordem dos cards: mais procuradas primeiro (visitas dos últimos 30 dias, lidas do Supabase na hora de
+   gerar o site, veja "Ordem das casas" mais abaixo), depois cidade, bairro e nome.
+   Sem visitas contadas, fica a ordem alfabética de sempre. */
+let POP = {};
+const visitas = (c) => Number(POP[c.slug] || 0);
 const ordenar = (lista) =>
   [...lista].sort((a, b) =>
+    visitas(b) - visitas(a) ||
     a.cidade.localeCompare(b.cidade, 'pt-BR') ||
     a.bairro.localeCompare(b.bairro, 'pt-BR') ||
     a.nome.localeCompare(b.nome, 'pt-BR'));
@@ -248,6 +254,7 @@ function mkctx(depth, abs) {
 const svgPin = (size, cor = '#F0030C', furo = '#fff') =>
   `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><path d="M32 3C18.7 3 8 13.4 8 26.4C8 43 27 57.5 32 62C37 57.5 56 43 56 26.4C56 13.4 45.3 3 32 3Z" fill="${cor}"/><circle cx="32" cy="26" r="9.5" fill="${furo}"/></svg>`;
 const ICON = {
+  zap: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.7 11.7 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>',
   chevron: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
   search: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#5E5B5C" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
   pin: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#5E5B5C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
@@ -394,17 +401,18 @@ ${opts.semBusca ? '' : buscaHtml('q-topo', 'Digite o nome da casa, bairro ou cid
 function footer() {
   const insta = cfg.instagram ? `<a href="${esc(cfg.instagram)}" rel="noopener">Instagram</a>` : '';
   return `<footer class="ftr"><div class="ftr-in"><div class="ftr-top">
-<div><span class="wordmark">${svgPin(30)}<span>guia de <em>swing</em></span></span><p>${esc(cfg.slogan)}: horários, valores, regras de entrada e endereços.</p></div>
+<div><a class="ftr-logo" href="${CTX.u('')}" aria-label="${esc(cfg.nome)}, página inicial"><img src="${CTX.a('assets/logo-branco.png')}" alt="${esc(cfg.nome)}" width="160" height="68" loading="lazy"></a><p>${esc(cfg.slogan)}: horários, valores, regras de entrada e endereços.</p></div>
 <div class="ftr-cols">
 <div><b>Para casas</b><a href="${CTX.u('cadastre-sua-casa/')}">Cadastre sua casa</a><a href="${CTX.u('cadastre-sua-casa/')}">Atualizar informações</a></div>
 <div><b>Anuncie</b><a href="${CTX.u('anuncie/')}">Espaços e preços</a><a href="${esc(wa('Olá! Quero falar sobre o Guia de Swing.'))}">Fale conosco</a></div>
 <div><b>Site</b>${CLS.on ? `<a href="${CTX.u('classificados/')}">Classificados</a>` : ''}${BLOG.posts.length ? `<a href="${CTX.u('blog/')}">Blog</a>` : ''}<a href="${CTX.u('sobre/')}">Sobre o projeto</a><a href="${CTX.u('privacidade/')}">Privacidade</a>${insta}</div>
 </div></div>
-<div class="ftr-fim"><strong>Conteúdo exclusivo para maiores de 18 anos.</strong> Projeto independente. Horários, valores e regras são informados pelas próprias casas e podem mudar: confirme antes de ir. Respeite sempre as regras de cada casa e o consentimento de todas as pessoas. © ${new Date().getFullYear()} ${esc(cfg.nome)}.</div>
+<div class="ftr-fim"><strong>Conteúdo exclusivo para maiores de 18 anos.</strong> Projeto independente. Horários, valores e regras são informados pelas próprias casas e podem mudar: confirme antes de ir. Respeite sempre as regras de cada casa e o consentimento de todas as pessoas.</div>
+<div class="ftr-cred">© ${new Date().getFullYear()} <a href="https://www.sgrdigital.com.br" target="_blank" rel="noopener">SGRDigital</a></div>
 </div></footer>`;
 }
 
-function layout({ title, desc, canonical, noindex, body, jsonld, uf, semBusca, keywords, ogType = 'website', ogImage, headExtra = '', cls = false }) {
+function layout({ title, desc, canonical, noindex, body, jsonld, uf, semBusca, keywords, ogType = 'website', ogImage, headExtra = '', cls = false, visita = '' }) {
   const full = title ? `${title} | ${cfg.nome}` : `${cfg.nome} — ${cfg.slogan}`;
   const bloquear = noindex || !cfg.lancado;
   const imgOg = ogImage ? cfg.siteUrl + '/' + ogImage : (fs.existsSync(path.join(ROOT, 'assets/og.png')) ? cfg.siteUrl + '/assets/og.png' : '');
@@ -446,7 +454,7 @@ ${body}
 </main>
 ${footer()}
 ${gateHtml()}
-<script src="${CTX.a('assets/app.js')}" defer></script>
+${visita && VISITAS_ON ? `<script>window.GDS_VISITA=${JSON.stringify({ url: CLS.url, key: CLS.key, slug: visita }).replace(/</g, '\\u003c')};</script>\n` : ''}<script src="${CTX.a('assets/app.js')}" defer></script>
 ${cls && CLS.on ? `<script>window.GDS_CLS=${JSON.stringify({ url: CLS.url, key: CLS.key, fn: CLS.funcaoUrl, porPagina: CLS.porPagina }).replace(/</g, '\\u003c')};</script>\n<script src="${CTX.a('assets/classificados.js')}" defer></script>` : ''}
 ${estatisticasHtml()}
 </body>
@@ -522,6 +530,32 @@ const CLS = (() => {
   if (promo.img && !fs.existsSync(path.join(ROOT, promo.img))) { warn(`Classificados: imagem "${promo.img}" do anuncioNaLista não existe.`); promo.img = ''; }
   return { on, url, key, porPagina, funcaoUrl, promo: promo.ativo === false || !promo.link ? null : promo };
 })();
+
+/* =====================================================================
+   Ordem das casas (mais procuradas): usa o mesmo Supabase dos classificados.
+   Cada visita à página de uma casa conta 1 por pessoa por dia (função registrar_visita,
+   arquivo ferramentas/supabase/04-visitas-casas.sql). Aqui, ao gerar o site, lemos o total
+   dos últimos 30 dias. Para testar sem Supabase, crie dados/popularidade.json:
+   { "casas": { "inner-club-santo-amaro": 120, ... } }
+   ===================================================================== */
+const ORDEM_DIAS = Math.min(365, Math.max(1, parseInt((cfg.ordemCasas || {}).dias, 10) || 30));
+if (fs.existsSync(path.join(ROOT, 'dados/popularidade.json'))) {
+  POP = readJSON('dados/popularidade.json').casas || {};
+  console.log('  Ordem das casas: usando dados/popularidade.json (teste).');
+} else if (CLS.on && (cfg.ordemCasas || {}).ativo !== false) {
+  try {
+    const r = await fetch(CLS.url.replace(/\/+$/, '') + '/rest/v1/rpc/popularidade_casas', {
+      method: 'POST', headers: { apikey: CLS.key, Authorization: `Bearer ${CLS.key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_dias: ORDEM_DIAS }), signal: AbortSignal.timeout(15000)
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}${r.status === 404 ? ' (rode o 04-visitas-casas.sql no Supabase)' : ''}`);
+    for (const x of await r.json()) POP[x.slug] = Number(x.visitas) || 0;
+    console.log(`  Ordem das casas: ${Object.keys(POP).length} casas com visitas nos últimos ${ORDEM_DIAS} dias.`);
+  } catch (e) {
+    warn(`Ordem das casas: não consegui ler as visitas no Supabase (${e.message}). Ficou a ordem alfabética.`);
+  }
+}
+const VISITAS_ON = CLS.on && cfg.lancado && !PREVIEW && (cfg.ordemCasas || {}).ativo !== false;
 const CLS_UFS = { AC: 'Acre', AL: 'Alagoas', AP: 'Amapá', AM: 'Amazonas', BA: 'Bahia', CE: 'Ceará', DF: 'Distrito Federal', ES: 'Espírito Santo', GO: 'Goiás', MA: 'Maranhão', MT: 'Mato Grosso', MS: 'Mato Grosso do Sul', MG: 'Minas Gerais', PA: 'Pará', PB: 'Paraíba', PR: 'Paraná', PE: 'Pernambuco', PI: 'Piauí', RJ: 'Rio de Janeiro', RN: 'Rio Grande do Norte', RS: 'Rio Grande do Sul', RO: 'Rondônia', RR: 'Roraima', SC: 'Santa Catarina', SP: 'São Paulo', SE: 'Sergipe', TO: 'Tocantins' };
 const CLS_CATS = ['Casais Procuram', 'Singles Procuram', 'Festas & Eventos', 'Serviços & Produtos'];
 const CLS_PERFIS = ['Casal Ele/Ela', 'Casal Ela/Ela', 'Casal Ele/Ele', 'Single Feminina', 'Single Masculino', 'Organizador / Empresa'];
@@ -769,6 +803,22 @@ const celula = (l) => l.itens.map((i) => `<span class="hora">${fmtFaixa(i.faixa)
 const linhaHtml = (l, extra = '') =>
   `<tr data-dias="${l.dias.map(jsDia).join(',')}"><th scope="row">${esc(labelDias(l.dias))}${extra ? `<small>${esc(extra)}</small>` : ''}</th><td>${celula(l)}</td></tr>`;
 
+/* Casa sem valores divulgados: botão para perguntar direto à casa (WhatsApp com mensagem pronta, ou telefone/Instagram/site). */
+const MSG_VALORES = (c) => `Olá, ${c.nome}! Vim pelo site Guia de Swing e gostaria de saber os valores da entrada.`;
+const zapCasa = (c, msg) => `https://wa.me/${c.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`;
+function consulteValores(c) {
+  const botao = c.whatsapp
+    ? `<a class="btn zap cv-btn" href="${esc(zapCasa(c, MSG_VALORES(c)))}" target="_blank" rel="noopener" data-umami-event="consultar-valores">${ICON.zap}Consultar valores no WhatsApp</a>`
+    : c.telefone
+    ? `<a class="btn cv-btn" href="tel:${esc(c.telefone.replace(/[^\d+]/g, ''))}">Ligar para a casa</a>`
+    : c.instagram
+    ? `<a class="btn cv-btn" href="${esc(c.instagram)}" target="_blank" rel="noopener">Perguntar no Instagram</a>`
+    : c.site
+    ? `<a class="btn cv-btn" href="${esc(c.site)}" target="_blank" rel="noopener">Ver no site da casa</a>`
+    : '';
+  return `<section class="secao consulte-valores"><h2>Valores</h2><div class="cv-box"><div class="cv-txt"><b>Consulte a casa para saber os valores</b><span>${esc(c.nome)} ainda não divulgou os valores da entrada aqui no guia.${c.whatsapp ? ' Toque no botão e a mensagem já vai pronta:' : ''}</span>${c.whatsapp ? `<q>${esc(MSG_VALORES(c))}</q>` : ''}</div>${botao}</div></section>`;
+}
+
 function paginaLocal(c) {
   CTX = mkctx(2);
   PAG = { kind: 'casa', uf: c.uf, regiaoSlug: c.regiaoSlug, tipoSlug: c.tipoSlug, casaId: c.id };
@@ -781,7 +831,7 @@ function paginaLocal(c) {
   const contatos = [
     `<li>${ICON.pin}<span>${esc(c.endereco || `${c.bairro}, ${c.cidade} - ${c.uf}`)}${c.endereco ? '' : ' <em style="color:#5E5B5C">(endereço completo em breve)</em>'} · <a href="${mapaUrl}" target="_blank" rel="noopener">ver no mapa</a></span></li>`,
     c.telefone ? `<li>${ICON.phone}<a href="tel:${esc(c.telefone.replace(/[^\d+]/g, ''))}">${esc(c.telefone)}</a></li>` : '',
-    c.whatsapp ? `<li>${ICON.phone}<a href="https://wa.me/${esc(c.whatsapp.replace(/\D/g, ''))}" rel="noopener">WhatsApp da casa</a></li>` : '',
+    c.whatsapp ? `<li>${ICON.phone}<a href="${esc(zapCasa(c, 'Olá! Vim pelo site Guia de Swing.'))}" target="_blank" rel="noopener">WhatsApp da casa</a></li>` : '',
     c.email ? `<li>${ICON.mail}<a href="mailto:${esc(c.email)}">${esc(c.email)}</a></li>` : '',
     c.site ? `<li>${ICON.globe}<a href="${esc(c.site)}" target="_blank" rel="noopener">${esc(c.site.replace(/^https?:\/\//, ''))}</a></li>` : '',
     c.instagram ? `<li>${ICON.globe}<a href="${esc(c.instagram)}" target="_blank" rel="noopener">Instagram</a></li>` : ''
@@ -812,7 +862,7 @@ ${fotos.length > 1 ? `<div class="gal-thumbs">${fotos.map((f, i) => `<a class="g
     ? secaoValores(c.tabelaValores, c.id)
     : c.valores.length
     ? `<section class="secao"><div class="v-cab"><h2>Valores</h2>${AVISO_VALORES}</div><ul class="valores">${c.valores.map((v) => `<li>${v.rotulo ? `<span>${esc(v.rotulo)}</span>` : '<span>Valor</span>'}<strong>${esc(v.valor)}</strong></li>`).join('')}</ul></section>`
-    : '';
+    : consulteValores(c);
   const regrasHtml = c.regras.length
     ? `<section class="secao"><h2>Regras de entrada</h2><ul class="regras">${c.regras.map((r) => `<li>${esc(r)}</li>`).join('')}</ul><p class="obs-suave">Respeite as regras da casa e o consentimento de todas as pessoas.</p></section>`
     : '';
@@ -875,7 +925,7 @@ ${bannersRodape()}
   emitir(`local/${c.slug}/index.html`, layout({
     title: `${c.nome} — ${c.tipoNome} em ${c.bairro}, ${c.cidade}`,
     desc: c.descricao_seo || descPadrao, keywords: c.palavras_chave,
-    canonical: `/local/${c.slug}/`, body, uf: c.uf, jsonld, noindex: c.exemplo
+    canonical: `/local/${c.slug}/`, body, uf: c.uf, jsonld, noindex: c.exemplo, visita: c.exemplo ? '' : c.slug
   }), `/local/${c.slug}/`, !c.exemplo);
 }
 

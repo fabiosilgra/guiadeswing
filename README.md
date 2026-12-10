@@ -53,6 +53,8 @@ Para casas com preços diferentes por dia ou várias condições no mesmo dia (a
 
 No site, cada dia vira um botão e cada público uma linha, com o preço em destaque e a condição ao lado ("até 23h · consumível"). Dias com valores iguais se juntam ("Sex e Sáb"), "Véspera de feriado" e outros textos livres ficam em botões próprios, e a página abre no dia de hoje (ou no próximo dia com valores). O aviso de que os valores podem mudar fica ao lado do título. No formulário de cadastro (`ferramentas/cadastro.html`) cada público tem os campos Valor, Consumação e VIP, que gravam esse mesmo padrão. Sem linhas nessa aba, vale a coluna `valores` simples da aba Locais.
 
+**Casa sem nenhum valor informado:** a seção Valores mostra "Consulte a casa para saber os valores" com um botão que abre o WhatsApp da casa já com a mensagem "Olá, <casa>! Vim pelo site Guia de Swing e gostaria de saber os valores da entrada.". Sem WhatsApp, o botão vira ligar, Instagram ou site da casa (o que houver).
+
 ## Texto, Google (SEO), fotos e selos
 
 - **`sobre`**: 2 a 3 parágrafos sobre a casa (Alt+Enter pula linha na célula). É o que mais ajuda no Google.
@@ -121,6 +123,15 @@ Cada anunciante tem um arquivo em `dados/anuncios/<codigo>.json`, gerado por `fe
 3. **UTM automático:** o site acrescenta ao link `utm_source=guiadeswing&utm_medium=banner&utm_campaign=<campanha>&utm_content=<posição>` (topo-1, topo-2, lateral1, rodape2...). O anunciante vê isso no Google Analytics ou ferramenta dele. Se o link já tiver `utm_`, nada é alterado.
 4. **Cliques medidos aqui (sem cookies, Umami):** crie conta grátis em umami.is, cadastre o site e copie o *Website ID*. Em `dados/config.json` acrescente `"estatisticas": { "umamiId": "COLE-O-ID" }`. Só funciona com `"lancado": true`. No painel, em *Events*, aparecem `banner-topo-1`, `banner-lateral1` etc., com contagem de cliques por banner.
 5. Para saber a taxa de clique, compare os cliques do banner com as visitas das páginas onde ele aparece (painel do Umami).
+
+## Ordem das casas (mais procuradas primeiro)
+
+As listas de casas mostram primeiro as mais visitadas nos últimos 30 dias; empates e casas sem visitas seguem cidade, bairro e nome (ordem alfabética).
+- Cada visita à página de uma casa conta 1 vez por pessoa por dia, guardada no mesmo Supabase dos classificados (rode `ferramentas/supabase/04-visitas-casas.sql` uma vez). Só conta no site publicado (`"lancado": true`), nunca na prévia.
+- O site lê os totais ao ser gerado. O fluxo `.github/workflows/atualizar-ordem.yml` publica de novo todo dia às 4h para a ordem acompanhar (o `publicar.yml` precisa ter `workflow_dispatch:` em `on:`).
+- Opcional em `dados/config.json`: `"ordemCasas": { "dias": 30 }` muda o período; `"ordemCasas": { "ativo": false }` volta à ordem alfabética e para de contar.
+- Ver os números: Supabase → SQL Editor → `select * from popularidade_casas(30);`
+- Testar sem Supabase: crie `dados/popularidade.json` com `{ "casas": { "id-da-casa": 100 } }` (não suba esse arquivo).
 
 ## Publicar no GitHub (uma vez)
 

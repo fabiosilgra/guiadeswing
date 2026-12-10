@@ -84,6 +84,23 @@
   var root = document.body.getAttribute('data-root') || './';
   var preview = document.body.getAttribute('data-preview') === '1';
 
+  /* ---------- Visita à página da casa (para ordenar as casas pelas mais procuradas) ----------
+     Só no site publicado (window.GDS_VISITA vem do build). Conta no máximo 1 vez por casa
+     por dia neste aparelho; o Supabase ainda limita 1 por pessoa por dia. Robôs não contam. */
+  (function () {
+    var v = window.GDS_VISITA;
+    if (!v || !v.url || !v.slug || navigator.webdriver || /bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent)) return;
+    var hoje = new Date().toISOString().slice(0, 10), chave = 'gds.vis.' + v.slug;
+    try { if (localStorage.getItem(chave) === hoje) return; localStorage.setItem(chave, hoje); } catch (e) {}
+    try {
+      fetch(v.url.replace(/\/+$/, '') + '/rest/v1/rpc/registrar_visita', {
+        method: 'POST', keepalive: true,
+        headers: { apikey: v.key, Authorization: 'Bearer ' + v.key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_slug: v.slug })
+      }).catch(function () {});
+    } catch (e) {}
+  })();
+
   /* ---------- Aviso de maioridade (+18) ----------
      O aviso (#gate) é só uma sobreposição visual: cobre a tela inteira e bloqueia
      os cliques, mas NÃO marca header/main/footer com o atributo inert. Assim o
