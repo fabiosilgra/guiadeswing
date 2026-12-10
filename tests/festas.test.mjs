@@ -58,4 +58,18 @@ t('só sobram as datas que ainda não terminaram; WhatsApp vem da casa', () => {
   assert.equal(f.regiaoSlug, 'zona-sul');
 });
 fs.rmSync(dir, { recursive: true, force: true });
+
+// limpeza automática dos arquivos antigos
+const { festasParaApagar } = await import('../build/limpar-festas.mjs');
+const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'limpar-'));
+const g2 = (n, j) => fs.writeFileSync(path.join(dir2, n + '.json'), JSON.stringify(j));
+g2('velha', { nome: 'Velha', datas: [{ data: '2026-11-20', inicio: '22:00', fim: '04:00' }] });
+g2('recente', { nome: 'Recente', datas: [{ data: '2026-12-06', inicio: '22:00', fim: '04:00' }] });
+g2('repete', { nome: 'Repete', datas: [{ data: '2026-10-02', inicio: '23:00' }], repetir: { a_cada: 'semana', ate: '2027-02-01' } });
+g2('repete-acabou', { nome: 'Acabou', datas: [{ data: '2026-10-02', inicio: '23:00' }], repetir: { a_cada: 'semana', ate: '2026-11-01' } });
+g2('_modelo', { nome: 'Modelo', datas: [{ data: '2020-01-01', inicio: '22:00' }] });
+t('limpeza apaga só o que terminou há mais de 7 dias', () => {
+  assert.deepEqual(festasParaApagar(dir2, agora).sort(), ['repete-acabou.json', 'velha.json']);
+});
+fs.rmSync(dir2, { recursive: true, force: true });
 console.log(`festas: ${ok} testes ok`);

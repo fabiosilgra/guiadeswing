@@ -748,11 +748,10 @@ ${chipsTipo ? `<div class="linha-chips"><span class="rot">Tipos</span>${chipsTip
 ${bannerTopo()}
 ${tipoSel ? '' : blocoFestas(uf, regSel)}
 ${carrosselDestaques(dest)}
-<div class="duas-col">
-<section class="col-main"><div class="sec-tit"><h2 class="sec">Casas e horários</h2><span>${plural(ordenada.length, 'lugar', 'lugares')}</span></div>
-<div class="grid-cards">${ordenada.map(cardHtml).join('')}</div></section>
+<section class="lista-casas" aria-label="Casas e horários"><div class="sec-tit"><h2 class="sec">Casas e horários</h2><span>${plural(ordenada.length, 'lugar', 'lugares')}</span></div>
+${ordenada.map(cardHtml).join('')}
 <aside class="col-side" aria-label="Publicidade">${banner('lateral1')}${banner('lateral2')}</aside>
-</div>
+</section>
 ${bannersRodape()}
 </div>`;
   const exemplo = lista.every((c) => c.exemplo);
@@ -968,7 +967,7 @@ function dinheiroF(n) {
 function valorFesta(txt) {
   const v = interpretarValor(txt) || {};
   if (v.vip) return { forte: 'VIP', extra: 'entrada grátis' };
-  if (v.texto) return { forte: v.texto, extra: '' };
+  if (v.texto) return { forte: v.texto.replace(/(^|[^R])\$\s*(\d)/g, '$1R$ $2'), extra: '' };
   return { forte: dinheiroF(v.preco), extra: v.consumivel ? 'consumível' : v.consumacao ? `${dinheiroF(v.consumacao)} de consumação` : '' };
 }
 const imgFesta = (f, cls = '') => f.banner
@@ -977,17 +976,24 @@ const imgFesta = (f, cls = '') => f.banner
 const seloData = (iso) => { const [, m, d] = iso.split('-').map(Number); return `<span class="festa-data"><small>${SEM_F[dsF(iso)]}</small><b>${d}</b><span>${MES_F[m - 1]}</span></span>`; };
 
 /* Um cartão por data da festa (o navegador escolhe quais mostrar) */
-function cardFesta(f, d) {
+function cardFesta(f, d, todas = false) {
   const v = f.valores[0];
-  const preco = v ? `<span>${esc(v.rot)} <strong>${esc(valorFesta(v.txt).forte)}</strong></span>` : '<span>Consulte valores</span>';
-  return `<a class="festa" href="${CTX.u(urlFesta(f))}" data-festa="${esc(f.id)}" data-dia="${d.data}" data-ini="${d.ini}" data-fim="${d.fimMs}" data-reg="${esc(f.regiaoSlug)}"${f.destaque ? ' data-dest="1"' : ''}>
+  // todas = true: leva as próximas datas da festa (o navegador usa no calendário e troca a data quando uma passa)
+  const datas = todas ? ` data-datas="${esc(JSON.stringify(f.datas.map((x) => [x.data, x.ini, x.fimMs, faixaFesta(x)])))}"` : '';
+  const forte = v ? valorFesta(v.txt).forte : '';
+  const preco = v ? `<span${forte.length > 9 ? ' class="longo"' : ''}>${esc(v.rot)} <strong>${esc(forte)}</strong></span>` : '<span>Consulte valores</span>';
+  return `<a class="festa" href="${CTX.u(urlFesta(f))}" data-festa="${esc(f.id)}" data-dia="${d.data}" data-ini="${d.ini}" data-fim="${d.fimMs}" data-reg="${esc(f.regiaoSlug)}"${f.destaque ? ' data-dest="1"' : ''}${datas}>
 <span class="festa-img">${imgFesta(f)}${seloData(d.data)}</span>
 <span class="festa-corpo"><span class="festa-nome">${esc(f.nome)}</span>
 <span class="festa-casa">${f.local.logo ? `<img src="${esc(fotoSrc(f.local.logo))}" alt="" loading="lazy">` : ''}${esc(f.local.nome)}</span>
-<span class="festa-info"><span>${ICON_REL}${esc(faixaFesta(d))}</span>${ondeFesta(f) ? `<span>${ICON_PIN}${esc(ondeFesta(f))}</span>` : ''}</span>
+<span class="festa-info"><span>${ICON_REL}<span class="js-hora">${esc(faixaFesta(d))}</span></span>${ondeFesta(f) ? `<span>${ICON_PIN}${esc(ondeFesta(f))}</span>` : ''}</span>
 <span class="festa-pe">${preco}<span class="ver">Ver festa ›</span></span></span></a>`;
 }
-const cardsFestas = (lista) => lista.flatMap((f) => f.datas.map((d) => ({ f, d }))).sort((a, b) => a.d.ini - b.d.ini).map(({ f, d }) => cardFesta(f, d)).join('');
+const cardsFestas = (lista) => lista.map((f) => cardFesta(f, f.proxima, true)).join('');
+/* Cartão "Divulgue sua festa" (aparece quando há poucas festas e no fim do carrossel) */
+const cardDivulgue = () => `<a class="festa festa-cta" href="${esc(wa('Olá! Quero divulgar uma festa no Guia de Swing.'))}" target="_blank" rel="noopener" data-umami-event="festa-divulgue">
+<span class="festa-img"><span class="festa-cta-in">${ICON_CAL(44, '#fff')}<b>Sua casa tem festa?</b><span>Divulgue aqui de graça</span></span></span>
+<span class="festa-corpo"><span class="festa-nome">Divulgue sua festa</span><span class="festa-info">Envie a arte, a data e os valores pelo WhatsApp. A festa entra na agenda e no calendário.</span><span class="festa-pe"><span></span><span class="ver">Falar no WhatsApp ›</span></span></span></a>`;
 
 /* Bloco da página do estado/região: próximas festas à esquerda, calendário à direita */
 function blocoFestas(uf, regSel) {
@@ -996,7 +1002,7 @@ function blocoFestas(uf, regSel) {
   const todas = CTX.u(`${uf.toLowerCase()}/festas/`);
   return `<section class="fx-home" data-fx="home" aria-label="Festas">
 <div class="fx-home-main"><div class="fx-home-tit"><h2 class="sec">Próximas festas</h2><span class="js-fx-n"></span></div><div class="fx-faixa" aria-label="Escolha o dia"></div>
-<div class="fx-home-wrap"><button type="button" class="fx-seta" data-dir="p" aria-label="Festas anteriores" hidden>‹</button><div class="fx-home-track">${cardsFestas(lista)}</div><button type="button" class="fx-seta" data-dir="n" aria-label="Próximas festas" hidden>›</button></div></div>
+<div class="fx-home-wrap"><button type="button" class="fx-seta" data-dir="p" aria-label="Festas anteriores" hidden>‹</button><div class="fx-home-track">${cardsFestas(lista)}${cardDivulgue()}</div><button type="button" class="fx-seta" data-dir="n" aria-label="Próximas festas" hidden>›</button></div></div>
 <aside class="fx-home-side"><div class="fx-agenda"><div class="fx-agenda-cab">${ICON_CAL(30)}<div><b>Agenda de festas</b><small>Escolha um dia ou veja todas</small></div></div>
 <div class="cal" aria-label="Calendário de festas"></div>
 <a class="fx-todas" href="${todas}">Veja todas as festas <span aria-hidden="true">→</span></a></div></aside>
@@ -1028,7 +1034,7 @@ function paginasFestas() {
 <div class="fx-grade"><aside class="fx-lado"><div class="fx-faixa" aria-label="Escolha o dia"></div><div class="cal" aria-label="Calendário de festas"></div>
 ${regs.length > 1 ? `<div class="fx-filtro"><b>Região</b><div class="fx-regs"><button type="button" class="fx-chip sel" data-reg="">Todas</button>${regs.map((r) => `<button type="button" class="fx-chip" data-reg="${r.slug}">${esc(r.nome)}</button>`).join('')}</div></div>` : ''}
 <p class="fx-aviso">Festas que já aconteceram saem da agenda sozinhas. Confirme valores e horários com a casa antes de ir.</p></aside>
-<div class="fx-lista"><p class="fx-res js-fx-n" aria-live="polite"></p><div class="fx-cards">${cardsFestas(lista)}</div><p class="fx-vazio" hidden>Nenhuma festa cadastrada nesse dia. <button type="button" class="fx-ver-todas">Ver todas as próximas festas</button></p></div></div>
+<div class="fx-lista"><p class="fx-res js-fx-n" aria-live="polite"></p><div class="fx-cards">${cardsFestas(lista)}${cardDivulgue()}</div><p class="fx-vazio" hidden>Nenhuma festa cadastrada nesse dia. <button type="button" class="fx-ver-todas">Ver todas as próximas festas</button></p><button type="button" class="btn sec fx-mais" hidden>Mostrar mais festas</button></div></div>
 ${bannersRodape()}
 </div>`;
     const url = `/${base}/festas/`;
@@ -1070,10 +1076,10 @@ function paginaFesta(f, doEstado) {
 ${f.datas.length > 1 ? `<div class="pf-datas"><b>Próximas datas</b><ul>${datas}</ul></div>` : `<ul hidden>${datas}</ul>`}
 <div class="pf-ficha">${ficha}</div>
 <div class="pf-btns">${zapUrl ? `<a class="btn-wa js-zap" href="${esc(zapUrl)}" data-zap="${esc(f.whatsapp)}" target="_blank" rel="noopener" data-umami-event="festa-whatsapp">${ICON.zap}Reservar pelo WhatsApp</a>` : ''}${f.ingresso ? `<a class="btn-wa ingresso" href="${esc(f.ingresso)}" target="_blank" rel="noopener" data-umami-event="festa-ingresso">Comprar ingresso</a>` : ''}<button type="button" class="btn-out js-ics">${ICON_CAL(18, 'currentColor')}Salvar na agenda</button><a class="btn-out" href="https://wa.me/?text=${encodeURIComponent(`${f.nome} — ${urlAbs}`)}" target="_blank" rel="noopener">Compartilhar</a></div>
-${casaBox}
-${f.sobre ? `<div class="pf-txt sobre-html">${/<h2/i.test(f.sobre) ? '' : '<h2>Sobre a festa</h2>'}${f.sobre}</div>` : ''}
-<p class="pf-nota">Informações enviadas pela casa ou organizador. Valores e horários podem mudar: confirme antes de ir.</p>
 </div></div>
+<div class="pf-baixo">${casaBox}
+${f.sobre ? `<div class="pf-txt sobre-html">${/<h2/i.test(f.sobre) ? '' : '<h2>Sobre a festa</h2>'}${f.sobre}</div>` : ''}
+<p class="pf-nota">Informações enviadas pela casa ou organizador. Valores e horários podem mudar: confirme antes de ir.</p></div>
 ${outras.length ? `<section class="fx-outras"><div class="sec-tit"><h2 class="sec">Outras festas ${emEstado(f.uf)}</h2><a class="link" href="${CTX.u(base + '/festas/')}">Ver todas ›</a></div><div class="fx-cards">${outras.map((x) => cardFesta(x, x.proxima)).join('')}</div></section>` : ''}
 ${bannersRodape()}
 </div>`;

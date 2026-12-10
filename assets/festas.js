@@ -18,19 +18,59 @@
   // "Hoje" vale até as 6h do dia seguinte (festas que viram a madrugada)
   var HOJE_NOITE = hojeSP(agora - 6 * 3600000);
 
-  /* 1. Tira o que já terminou */
-  $all(document, '[data-fx] [data-fim], .fx-mini [data-fim]').forEach(function (el) {
+  var MES_C = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  var POR_VEZ = 24, MAX_CARROSSEL = 12;
+
+  /* 1. Tira o que já terminou (página da festa e da casa) */
+  $all(document, '[data-fx="festa"] [data-fim], .fx-mini [data-fim]').forEach(function (el) {
     if (+el.getAttribute('data-fim') < agora) el.parentNode.removeChild(el);
   });
 
-  /* 2. Selo "Hoje" */
-  $all(document, '.festa[data-dia]').forEach(function (a) {
-    if (a.getAttribute('data-dia') === HOJE_NOITE) {
+  /* Cartões da agenda: cada um traz as próximas datas da festa em data-datas.
+     Datas que já terminaram saem; o cartão passa a mostrar a seguinte. */
+  function poeData(card, d) { // d = [dia, ini, fim, "23h às 5h"]
+    card.setAttribute('data-dia', d[0]); card.setAttribute('data-ini', d[1]); card.setAttribute('data-fim', d[2]);
+    var sd = card.querySelector('.festa-data');
+    if (sd) sd.innerHTML = '<small>' + SEM[ds(d[0])] + '</small><b>' + +d[0].slice(8) + '</b><span>' + MES_C[+d[0].slice(5, 7) - 1] + '</span>';
+    var h = card.querySelector('.js-hora'); if (h) h.textContent = d[3];
+    var selo = card.querySelector('.festa-selo'); if (selo) selo.parentNode.removeChild(selo);
+    if (d[0] === HOJE_NOITE) {
       var s = document.createElement('span'); s.className = 'festa-selo';
-      s.textContent = +a.getAttribute('data-ini') <= agora ? 'Acontecendo' : 'Hoje';
-      a.querySelector('.festa-img').appendChild(s);
+      s.textContent = +d[1] <= agora ? 'Acontecendo' : 'Hoje';
+      card.querySelector('.festa-img').appendChild(s);
     }
-  });
+  }
+  function prepara(card) {
+    var lista;
+    try { lista = JSON.parse(card.getAttribute('data-datas')); } catch (e) { lista = null; }
+    if (!lista) lista = [[card.getAttribute('data-dia'), +card.getAttribute('data-ini'), +card.getAttribute('data-fim'), (card.querySelector('.js-hora') || {}).textContent || '']];
+    card._datas = lista.filter(function (d) { return +d[2] > agora; });
+    if (!card._datas.length) { card.parentNode.removeChild(card); return null; }
+    poeData(card, card._datas[0]);
+    return card;
+  }
+  function preparaTodos(el) { return $all(el, '.festa[data-festa]').map(prepara).filter(Boolean); }
+  function ocorrencias(cards, filtro) {
+    var out = [];
+    cards.forEach(function (c) { c._datas.forEach(function (d) { if (filtro(d[0])) out.push({ c: c, d: d }); }); });
+    return out.sort(function (a, b) { return a.d[0] < b.d[0] ? -1 : a.d[0] > b.d[0] ? 1 : (b.c.hasAttribute('data-dest') - a.c.hasAttribute('data-dest')) || a.d[1] - b.d[1]; });
+  }
+  /* Primeira data de cada festa usa o próprio cartão; as seguintes, uma cópia com a data trocada */
+  function cartoes(ocs) {
+    var usados = [];
+    return ocs.map(function (o) {
+      var el = usados.indexOf(o.c) < 0 ? o.c : o.c.cloneNode(true);
+      if (el === o.c) usados.push(o.c); else el.setAttribute('data-copia', '1');
+      poeData(el, o.d); return el;
+    });
+  }
+  function contarDias(cards) { var o = {}; cards.forEach(function (c) { c._datas.forEach(function (d) { o[d[0]] = (o[d[0]] || 0) + 1; }); }); return o; }
+  function mostrar(box, cards, visiveis, fim) {
+    $all(box, '[data-copia]').forEach(function (e) { e.parentNode.removeChild(e); });
+    cards.forEach(function (c) { c.hidden = true; });
+    visiveis.forEach(function (c) { c.hidden = false; box.appendChild(c); });
+    if (fim) box.appendChild(fim);
+  }
 
   /* Calendário de um mês. dias: { 'AAAA-MM-DD': n } */
   function calendario(el, st) {
@@ -65,26 +105,16 @@
     el.innerHTML = h;
     $all(el, '[data-d]').forEach(function (b) { b.onclick = function () { st.pick(b.getAttribute('data-d')); }; });
   }
-  function contar(cards) { var o = {}; cards.forEach(function (c) { var d = c.getAttribute('data-dia'); o[d] = (o[d] || 0) + 1; }); return o; }
-  /* Primeira data de cada festa (destaques primeiro) */
-  function proximas(cards) {
-    var vistos = {}, lista = cards.filter(function (c) { var f = c.getAttribute('data-festa'); if (vistos[f]) return false; vistos[f] = 1; return true; });
-    return lista.filter(function (c) { return c.hasAttribute('data-dest'); }).concat(lista.filter(function (c) { return !c.hasAttribute('data-dest'); }));
-  }
-  function mostrar(track, todos, visiveis) {
-    todos.forEach(function (c) { c.hidden = true; });
-    visiveis.forEach(function (c) { c.hidden = false; track.appendChild(c); });
-  }
   function nomeDia(iso) { var t = SEML[ds(iso)]; return t.charAt(0).toUpperCase() + t.slice(1) + ', ' + +iso.slice(8) + '/' + iso.slice(5, 7); }
 
-  /* 3. Bloco da página do estado */
+  /* 3. Bloco da página do estado: até 12 festas (destaques primeiro, depois as mais próximas) */
   $all(document, '[data-fx="home"]').forEach(function (box) {
-    var track = box.querySelector('.fx-home-track'), cards = $all(track, '.festa');
+    var track = box.querySelector('.fx-home-track'), cards = preparaTodos(track), cta = track.querySelector('.festa-cta');
     if (!cards.length) { box.parentNode.removeChild(box); return; }
     var tit = box.querySelector('.fx-home-tit'), cal = box.querySelector('.cal'), fx = box.querySelector('.fx-faixa');
     var todasUrl = box.querySelector('.fx-todas').getAttribute('href');
-    var vazio = document.createElement('p'); vazio.className = 'fx-home-vazio'; vazio.hidden = true; track.appendChild(vazio);
-    var st = { sel: null, dias: contar(cards) };
+    var vazio = document.createElement('p'); vazio.className = 'fx-home-vazio';
+    var st = { sel: null, dias: contarDias(cards) };
     var setas = $all(box, '.fx-seta');
     function arrumaSetas() {
       setas[0].hidden = track.scrollLeft < 5;
@@ -95,12 +125,17 @@
     window.addEventListener('resize', arrumaSetas);
     st.pick = function (d) { st.sel = st.sel === d ? null : d; if (st.sel) st.mes = st.sel.slice(0, 7); pinta(); };
     function pinta() {
-      var vis = st.sel ? cards.filter(function (c) { return c.getAttribute('data-dia') === st.sel; }) : proximas(cards);
-      mostrar(track, cards, vis);
-      vazio.hidden = !!vis.length;
-      vazio.innerHTML = 'Nenhuma festa cadastrada em ' + (st.sel ? nomeDia(st.sel).toLowerCase() : '') + '.<br><a href="' + todasUrl + '">Ver todas as festas ›</a>';
-      track.appendChild(vazio);
-      var n = proximas(cards).length;
+      var vis;
+      if (st.sel) vis = cartoes(ocorrencias(cards, function (d) { return d === st.sel; }));
+      else {
+        vis = cards.slice().sort(function (a, b) { return (b.hasAttribute('data-dest') - a.hasAttribute('data-dest')) || +a._datas[0][1] - +b._datas[0][1]; }).slice(0, MAX_CARROSSEL);
+        vis.forEach(function (c) { poeData(c, c._datas[0]); });
+      }
+      mostrar(track, cards, vis, vis.length ? cta : null);
+      if (cta) cta.hidden = !vis.length;
+      if (vazio.parentNode) vazio.parentNode.removeChild(vazio);
+      if (!vis.length) { vazio.innerHTML = 'Nenhuma festa cadastrada em ' + nomeDia(st.sel).toLowerCase() + '.<br><a href="' + todasUrl + '">Ver todas as festas ›</a>'; track.appendChild(vazio); }
+      var n = cards.length;
       tit.innerHTML = st.sel
         ? '<h2 class="sec">' + nomeDia(st.sel) + '</h2><button type="button" class="fx-limpa">× ver próximas</button>'
         : '<h2 class="sec">Próximas festas</h2><span>' + n + (n > 1 ? ' festas na agenda' : ' festa na agenda') + '</span>';
@@ -111,29 +146,38 @@
     pinta();
   });
 
-  /* 4. Página "Todas as festas" */
+  /* 4. Página "Todas as festas": em ordem de data, 24 por vez com "Mostrar mais" */
   $all(document, '[data-fx="agenda"]').forEach(function (pag) {
-    var grade = pag.querySelector('.fx-cards'), cards = $all(grade, '.festa');
-    var res = pag.querySelector('.fx-res'), vazio = pag.querySelector('.fx-vazio');
-    var st = { sel: null, atalho: 'todas', reg: '' };
+    var grade = pag.querySelector('.fx-cards'), cards = preparaTodos(grade), cta = grade.querySelector('.festa-cta');
+    var res = pag.querySelector('.fx-res'), vazio = pag.querySelector('.fx-vazio'), mais = pag.querySelector('.fx-mais');
+    var st = { sel: null, atalho: 'todas', reg: '', limite: POR_VEZ };
     var doFiltro = function () { return cards.filter(function (c) { return !st.reg || c.getAttribute('data-reg') === st.reg; }); };
-    st.pick = function (d) { st.sel = st.sel === d ? null : d; if (st.sel) { st.atalho = ''; st.mes = st.sel.slice(0, 7); } else st.atalho = 'todas'; pinta(); };
-    $all(pag, '.fx-atalhos button').forEach(function (b) { b.onclick = function () { st.atalho = b.getAttribute('data-a'); st.sel = null; pinta(); }; });
-    $all(pag, '.fx-regs button').forEach(function (b) { b.onclick = function () { st.reg = b.getAttribute('data-reg'); $all(pag, '.fx-regs button').forEach(function (x) { x.classList.toggle('sel', x === b); }); pinta(); }; });
-    var vt = pag.querySelector('.fx-ver-todas'); if (vt) vt.onclick = function () { st.sel = null; st.atalho = 'todas'; pinta(); };
+    st.pick = function (d) { st.sel = st.sel === d ? null : d; st.limite = POR_VEZ; if (st.sel) { st.atalho = ''; st.mes = st.sel.slice(0, 7); } else st.atalho = 'todas'; pinta(); };
+    $all(pag, '.fx-atalhos button').forEach(function (b) { b.onclick = function () { st.atalho = b.getAttribute('data-a'); st.sel = null; st.limite = POR_VEZ; pinta(); }; });
+    $all(pag, '.fx-regs button').forEach(function (b) { b.onclick = function () { st.reg = b.getAttribute('data-reg'); st.limite = POR_VEZ; $all(pag, '.fx-regs button').forEach(function (x) { x.classList.toggle('sel', x === b); }); pinta(); }; });
+    var vt = pag.querySelector('.fx-ver-todas'); if (vt) vt.onclick = function () { st.sel = null; st.atalho = 'todas'; st.limite = POR_VEZ; pinta(); };
+    mais.onclick = function () { st.limite += POR_VEZ; pinta(); };
     function pinta() {
       var base = doFiltro(), vis, titulo;
-      if (st.sel) { vis = base.filter(function (c) { return c.getAttribute('data-dia') === st.sel; }); titulo = nomeDia(st.sel); }
-      else if (st.atalho === 'hoje') { vis = base.filter(function (c) { return c.getAttribute('data-dia') === HOJE_NOITE; }); titulo = 'Hoje'; }
+      if (st.sel) { vis = cartoes(ocorrencias(base, function (d) { return d === st.sel; })); titulo = nomeDia(st.sel); }
+      else if (st.atalho === 'hoje') { vis = cartoes(ocorrencias(base, function (d) { return d === HOJE_NOITE; })); titulo = 'Hoje'; }
       else if (st.atalho === 'fds') {
         var w = ds(HOJE_NOITE), sex = soma(HOJE_NOITE, w === 6 ? -1 : w === 0 ? -2 : 5 - w), dom = soma(sex, 2);
-        vis = base.filter(function (c) { var d = c.getAttribute('data-dia'); return d >= sex && d <= dom; }); titulo = 'Este fim de semana';
-      } else { vis = proximas(base); titulo = 'Todas as próximas festas'; }
-      mostrar(grade, cards, vis);
-      res.innerHTML = titulo + ' <small>· ' + vis.length + (vis.length === 1 ? ' festa' : ' festas') + '</small>';
-      vazio.hidden = !!vis.length;
+        vis = cartoes(ocorrencias(base, function (d) { return d >= sex && d <= dom; })); titulo = 'Este fim de semana';
+      } else {
+        vis = base.slice().sort(function (a, b) { return +a._datas[0][1] - +b._datas[0][1]; });
+        vis.forEach(function (c) { poeData(c, c._datas[0]); });
+        titulo = 'Todas as próximas festas';
+      }
+      var total = vis.length, poucas = total < 4;
+      mostrar(grade, cards, vis.slice(0, st.limite), poucas ? cta : null);
+      if (cta) cta.hidden = !poucas;
+      mais.hidden = total <= st.limite;
+      mais.textContent = 'Mostrar mais festas (' + Math.max(0, total - st.limite) + ')';
+      res.innerHTML = titulo + ' <small>· ' + total + (total === 1 ? ' festa' : ' festas') + '</small>';
+      vazio.hidden = !!total;
       $all(pag, '.fx-atalhos button').forEach(function (b) { b.setAttribute('aria-pressed', String(!st.sel && b.getAttribute('data-a') === st.atalho)); });
-      st.dias = contar(base);
+      st.dias = contarDias(base);
       calendario(pag.querySelector('.cal'), st); faixa(pag.querySelector('.fx-faixa'), st);
     }
     pinta();
