@@ -128,7 +128,7 @@ Cada anunciante tem um arquivo em `dados/anuncios/<codigo>.json`, gerado por `fe
 
 As listas de casas mostram primeiro as mais visitadas nos últimos 30 dias; empates e casas sem visitas seguem cidade, bairro e nome (ordem alfabética).
 - Cada visita à página de uma casa conta 1 vez por pessoa por dia, guardada no mesmo Supabase dos classificados (rode `ferramentas/supabase/04-visitas-casas.sql` uma vez). Só conta no site publicado (`"lancado": true`), nunca na prévia.
-- O site lê os totais ao ser gerado. O fluxo `.github/workflows/atualizar-ordem.yml` publica de novo todo dia às 4h para a ordem acompanhar (o `publicar.yml` precisa ter `workflow_dispatch:` em `on:`).
+- O site lê os totais ao ser gerado. A publicação automática de todo dia às 6h (`publicar.yml`) já atualiza a ordem.
 - Opcional em `dados/config.json`: `"ordemCasas": { "dias": 30 }` muda o período; `"ordemCasas": { "ativo": false }` volta à ordem alfabética e para de contar.
 - Ver os números: Supabase → SQL Editor → `select * from popularidade_casas(30);`
 - Testar sem Supabase: crie `dados/popularidade.json` com `{ "casas": { "id-da-casa": 100 } }` (não suba esse arquivo).
