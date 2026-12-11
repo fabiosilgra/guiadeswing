@@ -150,7 +150,7 @@ export function lerFestas(dir, warn, { casas, estados, agora = Date.now() }) {
     ids.add(id);
     festas.push({
       id, nome, uf, regiaoNome, regiaoSlug, local, banner, bannerMed, bannerAlt: s(j.banner_alt) || `Banner da festa ${nome}`,
-      tematica: s(j.tematica), destaque: j.destaque === true, valores, whatsapp: zap, ingresso, sobre,
+      tematica: s(j.tematica), destaque: j.destaque === true, sensivel: !!banner && j.banner_sensivel === true, valores, whatsapp: zap, ingresso, sobre,
       datas: futuras, proxima: futuras[0]
     });
   }

@@ -54,7 +54,7 @@ small.c{color:var(--s)}
 .side section{margin:0}
 .side h2{font-size:17px}
 .festa{display:flex;flex-direction:column;border:1px solid #E4DEDD;border-radius:16px;overflow:hidden;background:#fff}
-.festa-img{position:relative;aspect-ratio:1;background:radial-gradient(circle at 50% 30%,#5A0A10,#0E0E10 70%);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;text-align:center;padding:0}
+.festa-img{position:relative;aspect-ratio:1;background:radial-gradient(circle at 50% 30%,#5A0A10,#0E0E10 70%);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;text-align:center;padding:0;overflow:hidden}
 .festa-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .festa-data{position:absolute;top:12px;left:12px;background:#fff;color:var(--p);border-radius:12px;padding:6px 10px 5px;text-align:center;line-height:1;min-width:54px;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:1}
 .festa-data small{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;color:#B50009;text-transform:uppercase}
@@ -133,6 +133,7 @@ small.c{color:var(--s)}
  <div class="drop" id="drop"><img id="b-img" alt="" hidden><div><div id="b-txt">Clique aqui ou arraste a imagem</div><button type="button" id="b-x" hidden>Remover</button></div></div>
  <input type="file" id="b-arq" accept="image/*" hidden>
  <div style="margin-top:10px"><label>Descrição da imagem (para o Google e leitores de tela)</label><input id="banner_alt" placeholder="Ex.: Arte da festa Baile de Máscaras"></div>
+ <p style="margin:12px 0 0"><label class="chk"><input type="checkbox" id="sensivel"> Banner com nudez ou muito sensual: mostrar desfocado, com "+18 · Toque para ver"</label><small class="c" style="display:block">Também não usa a imagem na prévia do link no WhatsApp e nas redes.</small></p>
 </section>
 
 <section>
@@ -325,7 +326,7 @@ function pinta(){
   const casal=lerValores().casal; let preco='Consulte valores';
   if(casal){ const x=lerValorTxt(casal); preco = 'Casal '+(x.tipo==='vip'?'VIP':x.tipo==='valor'?'R$ '+x.preco:casal); }
   $('pv-preco').textContent=preco;
-  $('pv-img').innerHTML=(bannerDados?`<img src="${bannerDados}" alt="">`:`<span style="padding:20px">${esc(nome)}</span>`)+(d0?`<div class="festa-data"><small>${SEM[ds(d0.data)]}</small><b>${+d0.data.slice(8)}</b><span>${MES[+d0.data.slice(5,7)-1]}</span></div>`:'');
+  $('pv-img').innerHTML=(bannerDados?`<img src="${bannerDados}" alt=""${$('sensivel').checked?' style="filter:blur(24px) brightness(.75);transform:scale(1.12)"':''}>${$('sensivel').checked?'<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff">+18 · Toque para ver</span>':''}`:`<span style="padding:20px">${esc(nome)}</span>`)+(d0?`<div class="festa-data"><small>${SEM[ds(d0.data)]}</small><b>${+d0.data.slice(8)}</b><span>${MES[+d0.data.slice(5,7)-1]}</span></div>`:'');
   $('rep_lista').textContent = $('rep').checked && todas.length>1 ? `→ ${todas.length} datas: ${todas.slice(0,14).map(br).join(', ')}${todas.length>14?'...':''}` : '';
   const fim=lerDatas().length?todas.at(-1):'';
   const ultima = lerDatas().find(x=>x.data===todas.at(-1)) || lerDatas()[0];
@@ -346,7 +347,7 @@ function dados(){
   j.datas=lerDatas();
   if($('rep').checked && $('rep_ate').value) j.repetir={ a_cada:$('rep_tipo').value, ate:$('rep_ate').value };
   j.valores=lerValores(); j.whatsapp=$('whatsapp').value.replace(/\D/g,''); j.link_ingresso=$('link_ingresso').value.trim();
-  j.sobre=limpaHtml(ed.innerHTML); j.banner_alt=$('banner_alt').value.trim(); if(bannerDados) j.banner_dados=bannerDados;
+  j.sobre=limpaHtml(ed.innerHTML); j.banner_alt=$('banner_alt').value.trim(); if($('sensivel').checked) j.banner_sensivel=true; if(bannerDados) j.banner_dados=bannerDados;
   return j;
 }
 $('gerar').onclick=()=>{
@@ -370,7 +371,7 @@ $('arq').onchange=async(e)=>{ const f=e.target.files[0]; if(!f) return; try{ pre
 function preencher(j){
   limpar(true);
   ['id','nome','tematica','whatsapp','link_ingresso','banner_alt'].forEach(k=>{ if(j[k]!=null) $(k).value=j[k]; });
-  idManual=true; $('publicar').checked=j.publicar!==false; $('destaque').checked=!!j.destaque;
+  idManual=true; $('publicar').checked=j.publicar!==false; $('destaque').checked=!!j.destaque; $('sensivel').checked=j.banner_sensivel===true;
   if(j.local && !j.id_local){ setModo('outro'); $('l_nome').value=j.local.nome||''; $('l_uf').value=j.local.uf||'SP'; regioes(j.local.regiao); ['cidade','bairro','endereco'].forEach(k=>$('l_'+k).value=j.local[k]||''); }
   else { setModo('casa'); $('id_local').value=j.id_local||''; mostraCasa(); }
   $('datas').innerHTML=''; (j.datas||[]).forEach(addData); if(!(j.datas||[]).length) addData();
@@ -380,7 +381,7 @@ function preencher(j){
   pinta();
 }
 function limpar(quieto){ if(!quieto && !confirm('Apagar tudo o que está preenchido?')) return;
-  document.querySelectorAll('main input:not([type=checkbox]):not([type=file]):not(#site)').forEach(i=>i.value=''); $('rep').checked=false; $('destaque').checked=false; $('publicar').checked=true;
+  document.querySelectorAll('main input:not([type=checkbox]):not([type=file]):not(#site)').forEach(i=>i.value=''); $('rep').checked=false; $('destaque').checked=false; $('sensivel').checked=false; $('publicar').checked=true;
   ed.innerHTML=''; bannerDados=''; idManual=false; $('datas').innerHTML=''; addData(); montaPubs(); setModo('casa'); pintaBanner(); }
 $('limpa').onclick=()=>limpar();
 addData(); pinta();

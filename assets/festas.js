@@ -2,6 +2,17 @@
    Os cartões vêm prontos do gerador (um por data de cada festa); aqui só escolhemos quais mostrar. */
 (function () {
   'use strict';
+
+  /* Banner +18 desfocado: o primeiro toque só mostra a imagem (não abre o link do cartão) */
+  function revela(ev) {
+    var av = ev.target.closest ? ev.target.closest('.sens-aviso') : null;
+    if (!av) return;
+    if (ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;
+    ev.preventDefault(); ev.stopPropagation();
+    av.parentNode.classList.add('visto');
+  }
+  document.addEventListener('click', revela, true);
+  document.addEventListener('keydown', revela, true);
   var SEM = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
   var SEML = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
   var MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];

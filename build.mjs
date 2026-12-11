@@ -970,8 +970,10 @@ function valorFesta(txt) {
   if (v.texto) return { forte: v.texto.replace(/(^|[^R])\$\s*(\d)/g, '$1R$ $2'), extra: '' };
   return { forte: dinheiroF(v.preco), extra: v.consumivel ? 'consumível' : v.consumacao ? `${dinheiroF(v.consumacao)} de consumação` : '' };
 }
+/* Banner sensível (nudez): sai desfocado, com "toque para ver" (assets/festas.js tira o desfoque) */
+const SENS_AVISO = '<span class="sens-aviso" role="button" tabindex="0" aria-label="Mostrar banner (conteúdo +18)"><b>+18</b><span>Toque para ver</span></span>';
 const imgFesta = (f, cls = '') => f.banner
-  ? `<img${cls} src="${esc(fotoSrc(f.banner))}" alt="${esc(f.bannerAlt)}" loading="lazy">`
+  ? `<img${cls}${f.sensivel ? ' class="sens"' : ''} src="${esc(fotoSrc(f.banner))}" alt="${esc(f.bannerAlt)}" loading="lazy">${f.sensivel ? SENS_AVISO : ''}`
   : `<span class="festa-sem"${cls}>${f.local.logo ? `<img src="${esc(fotoSrc(f.local.logo))}" alt="" loading="lazy">` : `<b>${esc(f.nome)}</b>`}</span>`;
 const seloData = (iso) => { const [, m, d] = iso.split('-').map(Number); return `<span class="festa-data"><small>${SEM_F[dsF(iso)]}</small><b>${d}</b><span>${MES_F[m - 1]}</span></span>`; };
 
@@ -1069,7 +1071,7 @@ function paginaFesta(f, doEstado) {
   const body = `
 <div class="conteudo" data-fx="festa" data-nome="${esc(f.nome)}" data-local="${esc(consulta)}" data-url="${esc(urlAbs)}">
 <nav class="migalha" aria-label="Você está em">${migalhaBase()}<a href="${CTX.u(base + '/')}">${esc(e.nome)}</a><span aria-hidden="true">›</span><a href="${CTX.u(base + '/festas/')}">Festas</a><span aria-hidden="true">›</span><span>${esc(f.nome)}</span></nav>
-<div class="pf${f.bannerMed && f.bannerMed.w > f.bannerMed.h * 1.15 ? ' larga' : ''}"><div class="pf-flyer">${f.banner ? `<img src="${esc(fotoSrc(f.banner))}" alt="${esc(f.bannerAlt)}"${f.bannerMed ? ` width="${f.bannerMed.w}" height="${f.bannerMed.h}"` : ''}>` : imgFesta(f)}</div>
+<div class="pf${f.bannerMed && f.bannerMed.w > f.bannerMed.h * 1.15 ? ' larga' : ''}"><div class="pf-flyer">${f.banner ? `<img${f.sensivel ? ' class="sens"' : ''} src="${esc(fotoSrc(f.banner))}" alt="${esc(f.bannerAlt)}"${f.bannerMed ? ` width="${f.bannerMed.w}" height="${f.bannerMed.h}"` : ''}>${f.sensivel ? SENS_AVISO : ''}` : imgFesta(f)}</div>
 <div class="pf-info"><div><p class="kicker">Festa · ${esc(f.local.nome)}</p><h1 class="titulo">${esc(f.nome)}</h1></div>
 <p class="pf-acabou" hidden><strong>Esta festa já aconteceu.</strong> <a href="${CTX.u(base + '/festas/')}">Veja as próximas festas ›</a></p>
 <div class="pf-quando">${seloData(d0.data)}<p><strong class="js-quando">${esc(cap1(dataLonga(d0.data)))}</strong><span class="js-hora">${esc(cap1(faixaFesta(d0)))}</span></p></div>
@@ -1087,11 +1089,11 @@ ${bannersRodape()}
   const iso = (ms) => new Date(ms - 3 * 3600000).toISOString().slice(0, 19) + '-03:00';
   const jsonld = { '@context': 'https://schema.org', '@type': 'Event', name: f.nome, url: urlAbs, startDate: iso(d0.ini), endDate: iso(d0.fimMs),
     eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', location: local,
-    image: f.banner ? [cfg.siteUrl + '/' + f.banner] : undefined, description: f.tematica || `Festa em ${f.local.nome}`, typicalAgeRange: '18-' };
+    image: f.banner && !f.sensivel ? [cfg.siteUrl + '/' + f.banner] : undefined, description: f.tematica || `Festa em ${f.local.nome}`, typicalAgeRange: '18-' };
   emitir(`${urlFesta(f)}index.html`, layout({
     title: `${f.nome} — ${f.local.nome}, ${d0.data.slice(8)}/${d0.data.slice(5, 7)}`,
     desc: `${f.nome} em ${f.local.nome} (${ondeFesta(f) || e.nome}): ${dataLonga(d0.data)}, ${faixaFesta(d0)}. Valores, temática e como reservar.`,
-    canonical: urlRel, body, uf: f.uf, festas: true, jsonld, ogImage: f.banner || undefined
+    canonical: urlRel, body, uf: f.uf, festas: true, jsonld, ogImage: (!f.sensivel && f.banner) || undefined
   }), urlRel, true);
 }
 const cap1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -1319,7 +1321,7 @@ gravar('.nojekyll', '');
 console.log(`\n${cfg.nome} — site gerado em ${path.relative(process.cwd(), OUT) || '.'}/`);
 console.log(`  ${plural(locais.length, 'lugar', 'lugares')} · ${paginas.length} páginas${PREVIEW ? ' · modo preview (abre direto no computador)' : ''}`);
 console.log(`  Blog: ${plural(BLOG.posts.length, 'artigo publicado', 'artigos publicados')}${BLOG.agendados ? ` · ${BLOG.agendados} agendado(s) para o futuro` : ''}.`);
-console.log(`  Festas: ${plural(FESTAS.festas.length, 'festa na agenda', 'festas na agenda')}${FESTAS.encerradas ? ` · ${plural(FESTAS.encerradas, 'festa já aconteceu e saiu', 'festas já aconteceram e saíram')} do site (pode apagar o arquivo, se quiser)` : ''}.`);
+console.log(`  Festas: ${plural(FESTAS.festas.length, 'festa na agenda', 'festas na agenda')}${FESTAS.encerradas ? ` · ${plural(FESTAS.encerradas, 'festa já aconteceu e saiu', 'festas já aconteceram e saíram')} do site (a limpeza semanal apaga o arquivo sozinha)` : ''}.`);
 console.log(`  Fonte: ${arqPlanilha} · ${despublicados} linhas sem "publicar = SIM" ficaram de fora.`);
 if (!cfg.lancado) console.log('  Aviso: "lancado" está false em dados/config.json — o Google NÃO vai indexar o site (bom para testes).');
 if (avisos.length) {

@@ -788,3 +788,15 @@ h1.titulo { margin: 0; font-family: var(--heading); font-weight: 700; font-size:
   .fx-home { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: 14px; }
   .fx-home-side { margin: 0 0 0 10px; }
 }
+
+/* Banner +18 desfocado ("toque para ver") */
+img.sens { filter: blur(24px) brightness(.75); transform: scale(1.12); transition: filter .25s, transform .25s; }
+.visto > img.sens { filter: none; transform: none; }
+.sens-aviso { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #fff; text-align: center; cursor: pointer; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+.sens-aviso b { font-size: 15px; font-weight: 800; border: 2px solid #fff; border-radius: 999px; padding: 4px 12px; }
+.sens-aviso span { font-size: 14px; font-weight: 700; }
+.sens-aviso:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+.visto > .sens-aviso { display: none; }
+.festa-img > .festa-data { z-index: 2; }
+.fx-mini-img .sens-aviso b { font-size: 10px; padding: 1px 6px; border-width: 1px; }
+.fx-mini-img .sens-aviso span { display: none; }

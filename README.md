@@ -116,6 +116,7 @@ Na página de cada estado (e das regiões), logo abaixo do banner do topo, apare
 3. Festa fixa? Marque **Repetir a primeira data**: toda semana, a cada 15 dias ou todo mês (mesma semana do mês), até a data que você escolher.
 4. Clique em **Gerar arquivo da festa** e envie o `.json` para `dados/festas/` no GitHub (*Add file → Upload files*). Para corrigir: "Abrir festa existente", altere e envie de novo com o mesmo nome.
 5. **Some sozinha:** quando a última data termina, a festa sai da agenda na hora (o navegador esconde) e do site na geração seguinte (todo dia às 6h). Os arquivos `.json` de festas que terminaram há mais de 7 dias são apagados sozinhos toda segunda-feira pela ação `.github/workflows/limpar-festas.yml` (`node build/limpar-festas.mjs`; com `--simular` só mostra o que apagaria). Desmarcar "Publicar no site" tira a festa do ar.
+6. **Banner +18:** se o banner tiver nudez, marque "Banner com nudez ou muito sensual" na ferramenta (`"banner_sensivel": true` no JSON). O site mostra a imagem desfocada com "+18 · Toque para ver" e não a usa na prévia do link (WhatsApp/redes) nem nos dados para o Google.
 6. "Festa em destaque" faz a festa aparecer primeiro em "Próximas festas". Repetições aparecem no calendário até 120 dias à frente.
 
 Não usa Supabase. Banner: sem pessoas e sem imagem explícita.
