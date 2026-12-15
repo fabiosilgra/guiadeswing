@@ -1,0 +1,24 @@
+{
+  "id": "festa-do-branco-tropical-clube-liberal",
+  "nome": "FESTA DO BRANCO",
+  "publicar": true,
+  "destaque": false,
+  "tematica": "",
+  "id_local": "tropical-clube-liberal-remanso-azul",
+  "datas": [
+    {
+      "data": "2027-01-08",
+      "inicio": "22:00",
+      "fim": "05:00"
+    }
+  ],
+  "valores": {
+    "casal": "$220",
+    "mulher": "$100",
+    "homem": "$300"
+  },
+  "whatsapp": "5519991474087",
+  "link_ingresso": "",
+  "sobre": "<!--StartFragment--><p><time>sexta-feira, 8 de janeiro</time> · 22h00 às 05h00</p><p>Primeira grande festa OPEN BAR do ano</p><a href=\"https://wa.me/5519991474087\">Colocar meu nome na lista</a><!--EndFragment-->",
+  "banner_alt": "Banner da festa FESTA DO BRANCO da casa de swing e balada liberal Tropical Clube Liberal em Remanso Azul, Americana, São Paulo - SP"
+}
