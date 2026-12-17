@@ -32,9 +32,9 @@
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function dataBR(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR'); }
   function linkContato(tipo, v) {
-    if (tipo === 'Telegram') return 'https://t.me' + encodeURIComponent(v);
-    if (tipo === 'WhatsApp') return 'https://wa.me' + encodeURIComponent(v);
-    if (tipo === 'Instagram') return 'https://instagram.com' + encodeURIComponent(v);
+    if (tipo === 'Telegram') return 'https://t.me/' + encodeURIComponent(v);
+    if (tipo === 'WhatsApp') return 'https://wa.me/' + encodeURIComponent(v);
+    if (tipo === 'Instagram') return 'https://instagram.com/' + encodeURIComponent(v);
     if (tipo === 'E-mail') return 'mailto:' + v;
     return null;
   }
