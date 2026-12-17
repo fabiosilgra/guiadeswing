@@ -32,9 +32,9 @@
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function dataBR(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR'); }
   function linkContato(tipo, v) {
-    if (tipo === 'Telegram') return 'https://t.me/' + encodeURIComponent(v);
-    if (tipo === 'WhatsApp') return 'https://wa.me/' + encodeURIComponent(v);
-    if (tipo === 'Instagram') return 'https://www.instagram.com/' + encodeURIComponent(v);
+    if (tipo === 'Telegram') return 'https://t.me' + encodeURIComponent(v);
+    if (tipo === 'WhatsApp') return 'https://wa.me' + encodeURIComponent(v);
+    if (tipo === 'Instagram') return 'https://instagram.com' + encodeURIComponent(v);
     if (tipo === 'E-mail') return 'mailto:' + v;
     return null;
   }
@@ -44,33 +44,49 @@
     return ((p[0] || '?')[0] + ((p[1] || '')[0] || '')).toUpperCase();
   }
 
-  /* ---------- Card do anúncio ---------- */
+  /* ---------- Card do anúncio (layout horizontal: miniatura + corpo) ---------- */
   function card(a) {
-    var c = el('article', 'cls-card' + (a.foto_publica ? ' com-foto' : ''));
+    var c = el('article', 'cls-card' + (a.foto_publica ? ' com-foto' : ' sem-foto'));
+
+    /* Miniatura à esquerda: foto, ou bloco colorido com avatar das iniciais */
+    var thumb = el('div', 'cls-thumb');
+    if (a.foto_publica) {
+      var img = el('img');
+      img.src = FOTOS + encodeURIComponent(a.foto_publica);
+      img.alt = 'Foto do anúncio: ' + a.titulo;
+      img.loading = 'lazy';
+      thumb.appendChild(img);
+      var selo = el('span', 'cls-selo', 'Revisada');
+      selo.title = 'Foto revisada pela moderação';
+      thumb.appendChild(selo);
+    } else {
+      thumb.classList.add('cls-thumb-av');
+      thumb.appendChild(el('span', 'cls-av', iniciais(a.perfil)));
+    }
+    c.appendChild(thumb);
+
+    /* Corpo à direita */
+    var corpo = el('div', 'cls-corpo');
+
     var badges = el('div', 'cls-badges');
+    var criado = new Date(a.created_at);
+    if (!isNaN(criado) && Date.now() - criado.getTime() < 48 * 3600 * 1000) {
+      badges.appendChild(el('span', 'cls-novo', 'Novo'));
+    }
     badges.appendChild(el('span', 'cls-cat', a.categoria));
     badges.appendChild(el('span', 'cls-perfil', a.perfil));
-    if (a.foto_publica) {
-      var f = el('div', 'cls-foto'), img = el('img');
-      img.src = FOTOS + encodeURIComponent(a.foto_publica); img.alt = 'Foto do anúncio: ' + a.titulo; img.loading = 'lazy';
-      f.appendChild(img); f.appendChild(el('span', 'cls-selo', 'Foto revisada pela moderação'));
-      c.appendChild(f);
-    } else {
-      var topo = el('div', 'cls-sem-foto');
-      topo.appendChild(el('span', 'cls-av', iniciais(a.perfil)));
-      topo.appendChild(badges);
-      c.appendChild(topo);
-    }
-    var corpo = el('div', 'cls-corpo');
-    if (a.foto_publica) corpo.appendChild(badges);
+    corpo.appendChild(badges);
+
     corpo.appendChild(el('h3', 'cls-titulo', a.titulo));
-    corpo.appendChild(el('p', 'cls-loc', a.cidade + (a.bairro ? ' · ' + a.bairro : '') + ' · ' + a.estado));
+    corpo.appendChild(el('p', 'cls-loc', (a.bairro ? a.bairro + ' • ' : '') + a.cidade + ' - ' + a.estado));
     corpo.appendChild(el('p', 'cls-desc', a.descricao));
+    corpo.appendChild(el('small', 'cls-data', 'Publicado em ' + dataBR(a.created_at) + ' · contato via ' + a.contato_tipo));
+
     var pe = el('div', 'cls-pe');
-    pe.appendChild(el('small', 'cls-data', 'Publicado em ' + dataBR(a.created_at) + ' · contato via ' + a.contato_tipo));
-    var ver = el('button', 'btn', 'Ver contato'); ver.type = 'button';
+    var ver = el('button', 'btn cls-ver', 'Ver contato'); ver.type = 'button';
     var den = el('button', 'cls-den', 'Denunciar'); den.type = 'button';
     var saida = el('div', 'cls-saida'); saida.setAttribute('aria-live', 'polite');
+
     ver.addEventListener('click', function () {
       ver.disabled = true; ver.textContent = 'Carregando…';
       api('rpc/ver_contato', { method: 'POST', body: JSON.stringify({ p_id: a.id }) }).then(function (r) {
@@ -84,6 +100,7 @@
         ver.remove();
       }).catch(function (e) { ver.disabled = false; ver.textContent = 'Ver contato'; saida.textContent = e.message; });
     });
+
     den.addEventListener('click', function () {
       if (!window.confirm('Denunciar este anúncio por conteúdo inadequado, golpe ou menor de idade?')) return;
       den.disabled = true;
@@ -91,6 +108,7 @@
         den.textContent = 'Denúncia enviada'; saida.textContent = 'Obrigado. Vamos analisar este anúncio.';
       }).catch(function (e) { den.disabled = false; saida.textContent = e.message; });
     });
+
     pe.appendChild(ver); pe.appendChild(den);
     corpo.appendChild(pe); corpo.appendChild(saida);
     c.appendChild(corpo);
@@ -169,7 +187,7 @@
         .then(function () { box.removeAttribute('aria-busy'); });
     };
     var filtrar = function () { pagina = 1; buscar(); };
-        if (fUf) fUf.addEventListener('change', filtrar);
+    if (fUf) fUf.addEventListener('change', filtrar);
 
     /* Chips de categoria: atualizam o <select name="cat" hidden> e refazem a busca */
     var chips = lst.querySelectorAll('[data-cat]');
