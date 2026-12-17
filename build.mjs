@@ -639,23 +639,42 @@ ${listaHtml(uf, `Classificados liberais em ${esc(nome)}`, SUB)}
     }), url, true);
   }
 
-  // /classificados/anunciar/
+    // /classificados/anunciar/
   CTX = mkctx(2); PAG = { kind: 'site' };
   const campo = (rot, inner, extra = '', req = true) => `<div class="cls-campo"><label><span class="cls-rot">${rot}${req ? ' <span class="cls-req" aria-hidden="true">*</span>' : ''}</span>${inner}</label>${extra}</div>`;
   const opc = '<span class="cls-opc">(opcional)</span>';
+  const linkSwingr = linkAnuncio('https://swingr.com.br', 'classificados-anunciar', 'swingr-convite');
+  const linkMidia = linkAnuncio(cfg.contato ? `mailto:${cfg.contato}?subject=${encodeURIComponent('Anunciar banner no Guia de Swing')}` : CTX.u('anuncie/'), 'classificados-anunciar', 'midia-banners');
+
   emitir('classificados/anunciar/index.html', layout({
-    title: 'Anunciar nos classificados liberais (grátis)', desc: 'Publique um anúncio gratuito nos classificados do Guia de Swing, com foto opcional e moderação.',
+    title: 'Anunciar nos classificados liberais (grátis para casais e singles)', desc: 'Publique seu anúncio nos classificados do Guia de Swing. Grátis para casais e singles; taxa promocional de R$ 5,90 para festas e serviços.',
     canonical: '/classificados/anunciar/', cls: true,
     body: `<div class="conteudo">${crumb(`<a href="${CTX.u('classificados/')}">Classificados</a>`, 'Anunciar')}
-<header class="cls-anunciar-topo"><h1 class="titulo" data-cls="titulo-form">Anunciar grátis</h1><p class="cls-hero-sub">Publique seu anúncio em poucos minutos. É gratuito e passa por moderação antes de entrar no ar.</p></header>
+<header class="cls-anunciar-topo"><h1 class="titulo" data-cls="titulo-form">Criar novo anúncio</h1><p class="cls-hero-sub">Grátis para casais e singles. Anúncios comerciais (festas, eventos e serviços) têm taxa promocional de <strong>R$ 5,90</strong> após aprovação.</p></header>
 ${clsAviso}
 <div class="cls-anunciar-grid">
 <div class="cls-anunciar-main">
 <div class="cls-editando" data-cls="editando" hidden><strong>Seu anúncio foi recusado.</strong> <span>Motivo: <span class="cls-motivo"></span></span><small>Ajuste o que for preciso e envie de novo para a moderação. Não precisa confirmar o email outra vez.</small></div>
 <form class="cls-form" data-cls="form" novalidate>
 <fieldset><legend>Seu anúncio</legend>
-${campo('Título', '<input name="titulo" required minlength="5" maxlength="80" placeholder="Ex.: Casal procura outros casais para conversar">', '<small>De 5 a 80 caracteres.</small>')}
 <div class="cls-dupla">${campo('Categoria', `<select name="categoria" required>${clsOpts(CLS_CATS, 'Escolha')}</select>`)}${campo('Perfil', `<select name="perfil" required>${clsOpts(CLS_PERFIS, 'Escolha')}</select>`)}</div>
+
+<div class="cls-box-cat cls-box-pago" data-cls="aviso-pago" hidden>
+  <strong>Categoria comercial — Valor promocional de R$ 5,90</strong>
+  <p>Anúncios de <b>Festas & Eventos</b> e <b>Serviços & Produtos</b> passam pela moderação e, após aprovados, enviamos o Pix de <b>R$ 5,90</b> no seu e-mail para ativar a publicação por 30 dias.</p>
+  <div class="cls-upsell">
+    <span>Quer mais destaque? Anuncie seu banner nas páginas das cidades e estados do Guia de Swing.</span>
+    <a href="${esc(linkMidia)}"${evAnuncio('classificados-anunciar', 'midia-banners')} target="_blank" rel="noopener">Conhecer espaços publicitários →</a>
+  </div>
+</div>
+
+<div class="cls-box-cat cls-box-swingr" data-cls="aviso-swingr" hidden>
+  <strong>Dica: conheça também a Swingr (100% grátis)</strong>
+  <p>Quer conversar em tempo real pelo chat privado, ver fotos protegidas e não precisar expor seu WhatsApp ou Telegram? Crie seu perfil gratuito na nossa rede social.</p>
+  <a class="cls-link-swingr" href="${esc(linkSwingr)}"${evAnuncio('classificados-anunciar', 'swingr-convite')} target="_blank" rel="noopener">Criar conta grátis na Swingr →</a>
+</div>
+
+${campo('Título', '<input name="titulo" required minlength="5" maxlength="80" placeholder="Ex.: Casal procura outros casais para conversar">', '<small>De 5 a 80 caracteres.</small>')}
 ${campo('Descrição', '<textarea name="descricao" required rows="6" minlength="20" maxlength="500" placeholder="Conte quem vocês são e o que procuram."></textarea>', '<small><span class="cls-cont">0/500</span> · De 20 a 500 caracteres. Não coloque telefone, e-mail, @ nem links aqui: use o bloco de contato.</small>')}
 </fieldset>
 <fieldset><legend>Onde</legend>
@@ -681,16 +700,39 @@ ${campo(`Bairro ${opc}`, '<input name="bairro" maxlength="80" placeholder="Ex.: 
 <p class="cls-msg" role="alert"></p>
 <div class="cls-enviar"><button type="submit" class="btn-cta">Enviar e confirmar email</button><small>Confirmar o email não garante a publicação: o anúncio ainda passa pela moderação.</small></div>
 </form>
-<div class="cls-ok" data-cls="ok" hidden><div class="cls-ok-ico" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#DD0210" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div><h2>Falta só confirmar seu email</h2><p>Enviamos um link para <strong class="cls-ok-email"></strong>. Abra seu email e clique em “Confirmar meu anúncio” em até 48 horas.</p><p class="cls-alerta">Confirmar o email não garante a publicação. Depois da confirmação, o anúncio vai para a moderação e você recebe a resposta por email.</p><p class="cls-dica">Não chegou? Olhe a caixa de spam ou <button type="button" class="cls-link-btn" data-cls="reenviar">reenvie o email</button>.</p><p class="cls-msg" role="status"></p></div>
+
+<div class="cls-ok" data-cls="ok" hidden>
+  <div class="cls-ok-ico" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#DD0210" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
+  <h2>Falta só confirmar seu email</h2>
+  <p>Enviamos um link para <strong class="cls-ok-email"></strong>. Abra seu email e clique em “Confirmar meu anúncio” em até 48 horas.</p>
+  <p class="cls-alerta">Confirmar o email não garante a publicação. Depois da confirmação, o anúncio vai para a moderação e você recebe a resposta por email.</p>
+
+  <div class="cls-pos-card cls-pos-swingr" data-cls="pos-swingr" hidden>
+    <strong>Enquanto aguarda a moderação, conheça a Swingr</strong>
+    <p>Converse agora mesmo com casais e solteiros verificados perto de você, com chat privado e proteção nas fotos.</p>
+    <a class="btn-cta" href="${esc(linkSwingr)}"${evAnuncio('classificados-pos-envio', 'swingr-convite')} target="_blank" rel="noopener">Acessar a Swingr grátis</a>
+  </div>
+
+  <div class="cls-pos-card cls-pos-pago" data-cls="pos-pago" hidden>
+    <strong>Próximo passo para seu anúncio comercial (R$ 5,90)</strong>
+    <p>Assim que você confirmar seu e-mail e nossa equipe aprovar o texto, enviaremos o Pix de <b>R$ 5,90</b> para ativação. Quer anunciar também nos banners fixos das cidades?</p>
+    <a class="btn" href="${esc(linkMidia)}"${evAnuncio('classificados-pos-envio', 'midia-banners')} target="_blank" rel="noopener">Falar sobre banners publicitários</a>
+  </div>
+
+  <p class="cls-dica">Não chegou? Olhe a caixa de spam ou <button type="button" class="cls-link-btn" data-cls="reenviar">reenvie o email</button>.</p>
+  <p class="cls-msg" role="status"></p>
+</div>
+
 <div class="cls-ok" data-cls="ok-edicao" hidden><h2>Anúncio reenviado para a moderação</h2><p>Obrigado pelos ajustes. Você recebe a resposta por email, normalmente em até 24 horas.</p><p><a class="btn" href="${CTX.u('classificados/')}">Ver os classificados</a></p></div>
 </div>
 <aside class="cls-anunciar-lado" aria-label="Como funciona">
-<div class="cls-fluxo" data-cls="fluxo"><h2>Como funciona</h2><ol class="cls-passos"><li><b>Preencha</b> o anúncio e informe um email válido.</li><li><b>Confirme</b> pelo link que vamos enviar.</li><li><b>Moderação</b> confere as regras e você recebe a resposta por email.</li></ol><p>Confirmar o email <strong>não garante</strong> a publicação: anúncios fora das regras são recusados, com o motivo e um link para corrigir.</p></div>
+<div class="cls-fluxo" data-cls="fluxo"><h2>Como funciona</h2><ol class="cls-passos"><li><b>Preencha</b> o anúncio (grátis para casais/singles; R$ 5,90 para festas/serviços).</li><li><b>Confirme</b> pelo link que vamos enviar no seu email.</li><li><b>Moderação</b> confere as regras e ativa seu anúncio.</li></ol><p>Confirmar o email <strong>não garante</strong> a publicação: anúncios fora das regras são recusados, com o motivo e um link para corrigir.</p></div>
 <details class="cls-rem-box" data-cls="rem-box"><summary>Remover um anúncio</summary><form class="cls-rem" data-cls="remover"><p class="cls-dica">Use o link ou o código que veio no email de aprovação.</p><input name="codigo" required minlength="8" maxlength="20" placeholder="Código do anúncio" aria-label="Código do anúncio"><button class="btn" type="submit">Remover</button><span class="cls-msg" role="status"></span></form></details>
 </aside>
 </div>
 </div>`
   }), '/classificados/anunciar/', true);
+
 
   // /classificados/confirmar/ (link do email de confirmação) — inalterado
   CTX = mkctx(2); PAG = { kind: 'site' };
