@@ -169,9 +169,31 @@
         .then(function () { box.removeAttribute('aria-busy'); });
     };
     var filtrar = function () { pagina = 1; buscar(); };
-    if (fUf) fUf.addEventListener('change', filtrar);
-    if (fCat) fCat.addEventListener('change', filtrar);
+        if (fUf) fUf.addEventListener('change', filtrar);
+
+    /* Chips de categoria: atualizam o <select name="cat" hidden> e refazem a busca */
+    var chips = lst.querySelectorAll('[data-cat]');
+    var marcarChips = function () {
+      var atual = fCat ? fCat.value : '';
+      Array.prototype.forEach.call(chips, function (b) {
+        b.setAttribute('aria-pressed', b.getAttribute('data-cat') === atual ? 'true' : 'false');
+      });
+    };
+    Array.prototype.forEach.call(chips, function (b) {
+      b.addEventListener('click', function () {
+        if (fCat) fCat.value = b.getAttribute('data-cat');
+        marcarChips(); filtrar();
+      });
+    });
+    if (fCat) fCat.addEventListener('change', function () { marcarChips(); filtrar(); });
+
+    /* Cidade: digitando (com atraso), Enter ou botão Buscar */
     var t; if (fCid) fCid.addEventListener('input', function () { clearTimeout(t); t = setTimeout(filtrar, 400); });
+    if (fCid) fCid.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); clearTimeout(t); filtrar(); } });
+    var btnBusca = lst.querySelector('[data-cls="buscar"]');
+    if (btnBusca) btnBusca.addEventListener('click', function () { clearTimeout(t); filtrar(); });
+
+    marcarChips();
     buscar();
   }
 
