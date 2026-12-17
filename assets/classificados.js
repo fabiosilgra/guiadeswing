@@ -31,19 +31,18 @@
   }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function dataBR(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR'); }
-    function linkContato(tipo, v) {
-    if (tipo === 'Telegram') return 'https://t.me' + encodeURIComponent(v);
+  function linkContato(tipo, v) {
+    if (tipo === 'Telegram') return 'https://t.me' + '/' + encodeURIComponent(v);
     if (tipo === 'WhatsApp') {
       var num = String(v || '').replace(/\D/g, '');
       if (num && !/^55/.test(num) && num.length <= 11) num = '55' + num;
       var msg = encodeURIComponent('Olá! Vi seu anúncio nos Classificados do Guia de Swing e gostaria de mais informações.');
-      return 'https://wa.me' + num + '?text=' + msg;
+      return 'https://wa.me' + '/' + num + '?text=' + msg;
     }
-    if (tipo === 'Instagram') return 'https://instagram.com' + encodeURIComponent(String(v || '').replace(/^@/, ''));
+    if (tipo === 'Instagram') return 'https://instagram.com' + '/' + encodeURIComponent(String(v || '').replace(/^@/, ''));
     if (tipo === 'E-mail') return 'mailto:' + v;
     return null;
   }
-
   function rotuloContato(tipo, v) { return (tipo === 'Telegram' || tipo === 'Instagram') ? '@' + v : v; }
   function iniciais(perfil) {
     var p = String(perfil || '').replace(/[\/]/g, ' ').split(/\s+/).filter(Boolean);
@@ -291,6 +290,7 @@
         var b = document.querySelector('[data-cls="editando"]'); b.hidden = false; b.querySelector('.cls-motivo').textContent = a.motivo_recusa || '';
         if (a.tem_foto && tiraFoto) { tiraFoto.hidden = false; uplT.textContent = 'Trocar a foto que você enviou'; }
         form.elements.descricao.dispatchEvent(new Event('input')); form.elements.contato_tipo.dispatchEvent(new Event('change'));
+        atualizarCat();
       }).catch(function (e) { erroGeral(e.message); });
     }
     function erroGeral(t) { var p = el('p', 'cls-msg erro', t); form.parentNode.insertBefore(p, form); }
@@ -335,6 +335,22 @@
     ct.addEventListener('change', atual); atual();
     var cont = form.elements.descricao, n = form.querySelector('.cls-cont');
     cont.addEventListener('input', function () { n.textContent = cont.value.length + '/500'; });
+
+    var selCat = form.elements.categoria;
+    var boxPago = form.querySelector('[data-cls="aviso-pago"]');
+    var boxSwingr = form.querySelector('[data-cls="aviso-swingr"]');
+    var posPago = ok ? ok.querySelector('[data-cls="pos-pago"]') : null;
+    var posSwingr = ok ? ok.querySelector('[data-cls="pos-swingr"]') : null;
+    var atualizarCat = function () {
+      var v = selCat ? selCat.value : '';
+      var ehComercial = (v === 'Festas & Eventos' || v === 'Serviços & Produtos');
+      var ehComunidade = (v === 'Casais Procuram' || v === 'Singles Procuram');
+      if (boxPago) boxPago.hidden = !ehComercial;
+      if (boxSwingr) boxSwingr.hidden = !ehComunidade;
+      if (posPago) posPago.hidden = !ehComercial;
+      if (posSwingr) posSwingr.hidden = !ehComunidade;
+    };
+    if (selCat) { selCat.addEventListener('change', atualizarCat); atualizarCat(); }
   }
 
   /* ---------- Confirmar email (/classificados/confirmar/?t=...) ---------- */
