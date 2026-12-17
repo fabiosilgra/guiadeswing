@@ -660,8 +660,19 @@ ${clsAviso}
 <div class="cls-dupla">${campo('Categoria', `<select name="categoria" required>${clsOpts(CLS_CATS, 'Escolha')}</select>`)}${campo('Perfil', `<select name="perfil" required>${clsOpts(CLS_PERFIS, 'Escolha')}</select>`)}</div>
 
 <div class="cls-box-cat cls-box-pago" data-cls="aviso-pago" hidden>
-  <strong>Categoria comercial — Valor promocional de R$ 5,90</strong>
-  <p>Anúncios de <b>Festas & Eventos</b> e <b>Serviços & Produtos</b> passam pela moderação e, após aprovados, enviamos o Pix de <b>R$ 5,90</b> no seu e-mail para ativar a publicação por 30 dias.</p>
+  <fieldset class="cls-plano" data-cls="plano">
+<legend>Escolha como publicar</legend>
+<label class="cls-plano-op">
+ <input type="radio" name="plano" value="padrao" checked>
+ <span><strong>Publicação padrão</strong> · R$ 5,90<br><small>No ar por 30 dias.</small></span>
+</label>
+<label class="cls-plano-op cls-plano-dest">
+ <input type="radio" name="plano" value="destaque">
+ <span><strong>★ Anúncio em Destaque</strong> · R$ 14,90<br><small>Aparece no topo das pesquisas por 15 dias.</small></span>
+</label>
+<p class="cls-ajuda">Depois de confirmar seu e-mail, enviamos a chave Pix e um código de referência. O anúncio vai ao ar após a aprovação e o recebimento do Pix, e os dias contam a partir da publicação.</p>
+</fieldset>
+
   <div class="cls-upsell">
     <span>Quer mais destaque? Anuncie seu banner nas páginas das cidades e estados do Guia de Swing.</span>
     <a href="${esc(linkMidia)}"${evAnuncio('classificados-anunciar', 'midia-banners')} target="_blank" rel="noopener">Conhecer espaços publicitários →</a>
@@ -675,7 +686,7 @@ ${clsAviso}
 </div>
 
 ${campo('Título', '<input name="titulo" required minlength="5" maxlength="80" placeholder="Ex.: Casal procura outros casais para conversar">', '<small>De 5 a 80 caracteres.</small>')}
-${campo('Descrição', '<textarea name="descricao" required rows="6" minlength="20" maxlength="500" placeholder="Conte quem vocês são e o que procuram."></textarea>', '<small><span class="cls-cont">0/500</span> · De 20 a 500 caracteres. Não coloque telefone, e-mail, @ nem links aqui: use o bloco de contato.</small>')}
+${campo('Descrição', '<textarea name="descricao" required rows="10" minlength="20" maxlength="3000" placeholder="Conte quem vocês são e o que procuram."></textarea>', '<small><span data-cls="descricao-cont">0</span>/3000 caracteres. Não coloque telefone, e-mail, @ nem links aqui: use o bloco de contato.</small>')}
 </fieldset>
 <fieldset><legend>Onde</legend>
 <div class="cls-dupla">${campo('Estado', `<select name="estado" required>${clsUfOpts('Escolha')}</select>`)}${campo('Cidade', '<input name="cidade" required maxlength="80" placeholder="Ex.: São Paulo">')}</div>
@@ -683,7 +694,9 @@ ${campo(`Bairro ${opc}`, '<input name="bairro" maxlength="80" placeholder="Ex.: 
 </fieldset>
 <fieldset><legend>Foto ${opc}</legend>
 <p class="cls-dica">Anúncios com foto passam mais confiança. A foto também passa pela moderação antes de aparecer.</p>
-<label class="cls-upl cls-upl-quadro"><span class="cls-prev" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#DD0210" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg></span><span><strong class="cls-upl-t">Escolher uma foto</strong><small>JPG, PNG ou WebP. Ela é reduzida e os dados do celular (como localização) são removidos.</small></span><input type="file" name="foto" accept="image/jpeg,image/png,image/webp"></label>
+<label class="cls-upl cls-upl-quadro"><span class="cls-prev" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#DD0210" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg></span><span><strong class="cls-upl-t">Escolher uma foto</strong><small>JPG, PNG ou WebP. Ela é reduzida e os dados do celular (como localização) são removidos.</small></span><input type="file" name="fotos" accept="image/jpeg,image/png,image/webp" multiple>
+</label>
+<ul class="cls-fotos-grade" data-cls="fotos-grade" aria-live="polite"></ul>
 <label class="cls-check cls-tira-foto" hidden><input type="checkbox" name="remover_foto"><span>Remover a foto que eu tinha enviado</span></label>
 <div class="cls-proib"><strong>Fotos proibidas (recusadas na hora):</strong><ul><li>Nudez ou conteúdo sexual explícito</li><li>Qualquer pessoa menor de idade, ou que aparente ser</li><li>Pessoas que não autorizaram aparecer, ou fotos de terceiros</li><li>Telefone, @, links ou qualquer coisa contra as regras do site</li></ul></div>
 <label class="cls-check cls-ok-foto" hidden><input type="checkbox" name="foto_ok"><span>Declaro que a foto é minha, <strong>não é explícita</strong>, não mostra menores e todos que aparecem nela autorizaram.</span></label>
@@ -732,6 +745,38 @@ ${campo(`Bairro ${opc}`, '<input name="bairro" maxlength="80" placeholder="Ex.: 
 </div>
 </div>`
   }), '/classificados/anunciar/', true);
+  
+  // /classificados/anuncio/ (detalhes do anúncio via ?id=)
+CTX = mkctx(2); PAG = { kind: 'site' };
+emitir('classificados/anuncio/index.html', layout({
+ title: 'Anúncio · Classificados liberais',
+ desc: 'Detalhes do anúncio nos classificados do Guia de Swing.',
+ canonical: '/classificados/anuncio/', noindex: true, cls: true,
+ body: `<div class="conteudo">${crumb(`<a href="${CTX.u('classificados/')}">Classificados</a>`, 'Anúncio')}
+<article class="cls-an" data-cls="anuncio">
+<p class="cls-an-status" data-cls="an-status" role="status">Carregando anúncio…</p>
+<div data-cls="an-conteudo" hidden>
+ <p class="cls-dest" data-cls="an-destaque" hidden>★ Destaque</p>
+ <h1 class="cls-an-titulo" data-cls="an-titulo"></h1>
+ <p class="cls-an-meta" data-cls="an-meta"></p>
+ <section class="cls-galeria" data-cls="an-galeria" aria-label="Fotos do anúncio" hidden>
+   <a class="cls-galeria-principal" data-cls="an-principal" href="#" target="_blank" rel="noopener">
+     <img data-cls="an-foto" alt="" decoding="async">
+   </a>
+   <ul class="cls-galeria-minis" data-cls="an-minis"></ul>
+ </section>
+ <div class="cls-an-texto" data-cls="an-descricao"></div>
+ <section class="cls-an-contato" aria-label="Contato">
+   <button type="button" class="btn" data-cls="an-contato-btn">Ver contato</button>
+   <div data-cls="an-contato" hidden></div>
+   <p class="cls-an-dica">Dica de segurança: converse com calma, nunca envie dinheiro e combine o primeiro encontro em local público. Conteúdo para maiores de 18 anos.</p>
+ </section>
+ <p class="cls-an-meta" data-cls="an-validade"></p>
+ <p><button type="button" class="cls-an-denunciar" data-cls="an-denunciar">Denunciar este anúncio</button></p>
+</div>
+<p class="cls-an-erro" data-cls="an-erro" role="alert" hidden>Este anúncio não está mais no ar ou o link está incorreto. <a href="${CTX.u('classificados/')}">Ver todos os classificados</a></p>
+</article></div>`
+}), null, false);
 
 
   // /classificados/confirmar/ (link do email de confirmação) — inalterado
