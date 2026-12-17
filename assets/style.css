@@ -619,6 +619,66 @@ section[data-cls="lista"] { display: flex; flex-direction: column; gap: 18px; }
 .cls-rem input { flex: 1 1 150px; width: auto; }
 .cls-rem .btn { padding: 11px 20px; }
 
+/* ===== Classificados v3 · Página individual, Galeria, Plano, Fotos e Destaque ===== */
+:root { --ouro: #E0A800; --ouro-bg: #FFF7D6; --ouro-esc: #7A5600; }
+
+/* Card em destaque e clicável */
+.cls-card.destaque { border-color: var(--ouro); background: linear-gradient(180deg, var(--ouro-bg) 0, var(--branco) 70px); box-shadow: 0 0 0 2px var(--ouro-bg), 0 6px 18px rgba(224, 168, 0, .18); }
+.cls-dest { display: inline-block; padding: 2px 10px; border-radius: 99px; background: var(--ouro); color: var(--tinta); font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+p.cls-dest { margin: 0 0 8px; }
+.cls-clicavel { cursor: pointer; }
+.cls-titulo a { color: inherit; text-decoration: none; }
+.cls-titulo a:hover, .cls-titulo a:focus-visible { color: var(--vermelho); text-decoration: underline; }
+.cls-fotos-n { position: absolute; right: 6px; bottom: 6px; padding: 1px 8px; border-radius: 99px; background: rgba(28, 28, 32, .82); color: var(--branco); font-size: 11px; font-weight: 600; }
+
+/* Página individual do anúncio */
+.cls-an { max-width: 760px; margin: 0 auto; }
+.cls-an-titulo { margin: 0 0 6px; overflow-wrap: anywhere; }
+.cls-an-meta { margin: 4px 0 14px; font-size: 13px; color: var(--suave); }
+.cls-an-texto { margin: 18px 0; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cls-an-contato { margin: 22px 0 10px; padding: 16px; border: 1px solid var(--borda); border-radius: 14px; background: var(--fundo); display: grid; gap: 10px; justify-items: start; }
+.cls-an-dica { margin: 4px 0 0; font-size: 13px; color: var(--suave); }
+.cls-an-denunciar { padding: 0; border: 0; background: none; color: var(--suave); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+.cls-an-erro, .cls-an-status { margin: 18px 0; }
+
+/* Galeria (até 5 fotos) */
+.cls-galeria { margin: 14px 0; }
+.cls-galeria-principal { display: block; border-radius: 14px; overflow: hidden; background: var(--preto); }
+.cls-galeria-principal img { display: block; width: 100%; max-height: 70vh; object-fit: contain; margin: 0 auto; }
+.cls-galeria-minis { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.cls-galeria-minis li { margin: 0; }
+.cls-galeria-minis button { display: block; width: 72px; height: 72px; padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden; background: #eee; cursor: pointer; opacity: .8; }
+.cls-galeria-minis button[aria-current="true"] { border-color: var(--vermelho); opacity: 1; }
+.cls-galeria-minis img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* Boxes dinâmicos de categoria (taxa R$ 5,90 + Banners + Swingr) */
+.cls-box-cat, .cls-pos-card { position: relative; overflow: hidden; border-radius: 16px; padding: 18px 20px; display: grid; gap: 8px; font-size: 14.5px; line-height: 1.5; box-shadow: 0 6px 18px rgba(0, 0, 0, .08); }
+.cls-box-pago, .cls-pos-pago { background: linear-gradient(135deg, #FFF8E7 0%, #FDECC8 100%); border: 1.5px solid #EAB308; color: #422006; }
+.cls-box-pago strong, .cls-pos-pago strong { font-family: var(--heading); font-size: 17px; color: #713F12; }
+.cls-upsell { margin-top: 6px; padding-top: 10px; border-top: 1px dashed rgba(113, 63, 18, .25); display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+.cls-upsell a { display: inline-block; align-self: flex-start; background: var(--preto); color: #fff; padding: 7px 14px; border-radius: 999px; font-weight: 700; text-decoration: none; font-size: 13px; }
+.cls-box-swingr, .cls-pos-swingr { background: radial-gradient(circle at 90% 10%, rgba(240, 3, 12, .45), transparent 55%), linear-gradient(135deg, #141418 0%, #261429 100%); border: 1px solid #3F2344; color: #F3E8FF; }
+.cls-box-swingr strong, .cls-pos-swingr strong { font-family: var(--heading); font-size: 17px; color: #fff; }
+.cls-box-swingr p, .cls-pos-swingr p { margin: 0; color: #E2D9F3; }
+.cls-link-swingr, .cls-pos-swingr .btn-cta { display: inline-block; justify-self: start; margin-top: 4px; background: var(--vermelho-vivo); color: #fff !important; padding: 9px 18px; border-radius: 999px; font-weight: 700; text-decoration: none; font-size: 14px; }
+
+/* Formulário: escolha do plano */
+.cls-plano { margin: 10px 0 4px; padding: 12px 14px; border: 1px solid rgba(113, 63, 18, .25); border-radius: 12px; background: #fff; display: grid; gap: 8px; }
+.cls-plano legend { padding: 0 6px; font-weight: 700; color: var(--preto); }
+.cls-plano-op { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 12px; border: 1.5px solid var(--borda); border-radius: 10px; cursor: pointer; background: #fff; }
+.cls-plano-op input { margin-top: 4px; accent-color: var(--vermelho); }
+.cls-plano-op:has(input:checked) { border-color: var(--vermelho); background: var(--rosa); }
+.cls-plano-dest:has(input:checked) { border-color: var(--ouro); background: var(--ouro-bg); }
+
+/* Formulário: grade de miniaturas das fotos (até 5) */
+.cls-fotos-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.cls-fotos-grade:empty { display: none; }
+.cls-fotos-grade li { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #eee; margin: 0; }
+.cls-fotos-grade img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cls-fotos-grade li:first-child::after { content: "Capa"; position: absolute; left: 6px; bottom: 6px; padding: 1px 7px; border-radius: 99px; background: rgba(28, 28, 32, .8); color: #fff; font-size: 11px; }
+.cls-fotos-grade button { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: rgba(28, 28, 32, .8); color: #fff; font-size: 16px; line-height: 1; cursor: pointer; }
+.cls-ajuda { margin: 6px 0; font-size: 13px; color: var(--suave); }
+
 /* ---------- Responsivo ---------- */
 @media (max-width: 960px) {
   .cls-anunciar-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
