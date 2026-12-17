@@ -31,13 +31,19 @@
   }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function dataBR(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR'); }
-  function linkContato(tipo, v) {
-    if (tipo === 'Telegram') return 'https://t.me/' + encodeURIComponent(v);
-    if (tipo === 'WhatsApp') return 'https://wa.me/' + encodeURIComponent(v);
-    if (tipo === 'Instagram') return 'https://instagram.com/' + encodeURIComponent(v);
+    function linkContato(tipo, v) {
+    if (tipo === 'Telegram') return 'https://t.me' + encodeURIComponent(v);
+    if (tipo === 'WhatsApp') {
+      var num = String(v || '').replace(/\D/g, '');
+      if (num && !/^55/.test(num) && num.length <= 11) num = '55' + num;
+      var msg = encodeURIComponent('Olá! Vi seu anúncio nos Classificados do Guia de Swing e gostaria de mais informações.');
+      return 'https://wa.me' + num + '?text=' + msg;
+    }
+    if (tipo === 'Instagram') return 'https://instagram.com' + encodeURIComponent(String(v || '').replace(/^@/, ''));
     if (tipo === 'E-mail') return 'mailto:' + v;
     return null;
   }
+
   function rotuloContato(tipo, v) { return (tipo === 'Telegram' || tipo === 'Instagram') ? '@' + v : v; }
   function iniciais(perfil) {
     var p = String(perfil || '').replace(/[\/]/g, ' ').split(/\s+/).filter(Boolean);
