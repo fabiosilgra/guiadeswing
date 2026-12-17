@@ -583,17 +583,36 @@ function clsHome() {
 function paginasClassificados() {
   if (!CLS.on) return;
   const crumb = (...x) => `<nav class="migalha" aria-label="Você está em">${migalhaBase()}${x.join('<span aria-hidden="true">›</span>')}</nav>`;
-  const filtros = (uf) => `<div class="cls-filtros">${uf ? '' : `<select name="uf" aria-label="Estado">${clsUfOpts('Todos os estados')}</select>`}<select name="cat" aria-label="Categoria">${clsOpts(CLS_CATS, 'Todas as categorias')}</select><input type="search" name="cidade" placeholder="Cidade" aria-label="Cidade" maxlength="60"></div>`;
-  const ufLinks = () => `<nav class="cls-ufs" aria-label="Classificados por estado">${Object.entries(CLS_UFS).map(([k, v]) => `<a class="chip" href="${CTX.u(`classificados/${k.toLowerCase()}/`)}">${esc(v)}</a>`).join(' ')}</nav>`;
-  // Card de publicidade que o JS coloca no meio de cada página da lista
+
+  // Chips de categoria (sincronizam com o <select name="cat" hidden> via assets/classificados.js)
+  const chipsCat = () => `<div class="cls-chips" role="group" aria-label="Filtrar por categoria"><button type="button" class="cls-chip" data-cat="" aria-pressed="true">Todas</button>${CLS_CATS.map((c) => `<button type="button" class="cls-chip" data-cat="${esc(c)}" aria-pressed="false">${esc(c)}</button>`).join('')}</div>`;
+
+  // Hero compacto: fica DENTRO de [data-cls="lista"] para o JS achar uf/cat/cidade
+  const hero = (uf, h1, sub) => `<header class="cls-hero">
+<h1 class="titulo">${h1}</h1>
+<p class="cls-hero-sub">${sub}</p>
+<div class="cls-busca" role="search">${uf ? '' : `<select name="uf" aria-label="Estado">${clsUfOpts('Todos os estados')}</select>`}<input type="search" name="cidade" placeholder="Buscar por cidade" aria-label="Cidade" maxlength="60"><button type="button" class="btn-cta" data-cls="buscar">Buscar</button></div>
+<select name="cat" aria-label="Categoria" hidden>${clsOpts(CLS_CATS, 'Todas as categorias')}</select>
+${chipsCat()}
+<div class="cls-hero-acoes"><a class="btn-cta" href="${CTX.u('classificados/anunciar/')}">Anunciar Grátis</a><span>Com foto opcional, moderação e email confirmado.</span></div>
+</header>`;
+
+  // Grade de estados em cartões brancos
+  const ufLinks = () => `<nav class="cls-ufs-grid" aria-label="Classificados por estado">${Object.entries(CLS_UFS).map(([k, v]) => `<a class="cls-uf-card" href="${CTX.u(`classificados/${k.toLowerCase()}/`)}"><strong>${esc(v)}</strong><span>${k}</span></a>`).join('')}</nav>`;
+
+  // Card de publicidade que o JS coloca no meio de cada página da lista (agora com .cls-thumb)
   const promoTpl = () => {
     const p = CLS.promo;
     if (!p) return '';
     const href = linkAnuncio(p.link, 'classificados-lista', p.campanha);
-    return `<template class="cls-promo-tpl"><a class="cls-card cls-promo" href="${esc(href)}"${evAnuncio('classificados-lista', p.campanha)} target="_blank" rel="sponsored noopener">${p.img ? `<span class="cls-foto"><img src="${esc(CTX.a(p.img))}" alt="${esc(p.alt || p.titulo)}" loading="lazy" width="436" height="326"></span>` : ''}<span class="cls-corpo"><span class="cls-badges"><span class="cls-pub">Publicidade</span></span><strong class="cls-titulo">${esc(p.titulo)}</strong><span class="cls-desc">${esc(p.texto || '')}</span><span class="cls-pe"><span class="btn-cta">${esc(p.botao || 'Saiba mais')}</span></span></span></a></template>`;
+    return `<template class="cls-promo-tpl"><a class="cls-card cls-promo" href="${esc(href)}"${evAnuncio('classificados-lista', p.campanha)} target="_blank" rel="sponsored noopener">${p.img ? `<span class="cls-thumb cls-thumb-promo"><img src="${esc(CTX.a(p.img))}" alt="${esc(p.alt || p.titulo)}" loading="lazy" width="436" height="326"></span>` : ''}<span class="cls-corpo"><span class="cls-badges"><span class="cls-pub">Publicidade</span></span><strong class="cls-titulo">${esc(p.titulo)}</strong><span class="cls-desc">${esc(p.texto || '')}</span><span class="cls-pe"><span class="btn-cta">${esc(p.botao || 'Saiba mais')}</span></span></span></a></template>`;
   };
-  const listaHtml = (uf) => `<section data-cls="lista"${uf ? ` data-uf="${uf}"` : ''}>${filtros(uf)}<div class="cls-grid" aria-live="polite"><p class="cls-vazio">Carregando anúncios…</p></div><nav class="cls-pag" aria-label="Páginas dos classificados" hidden></nav>${promoTpl()}<noscript><p>Ative o JavaScript para ver os anúncios.</p></noscript></section>`;
+
+  const listaHtml = (uf, h1, sub) => `<section data-cls="lista"${uf ? ` data-uf="${uf}"` : ''}>${hero(uf, h1, sub)}${clsAviso}<div class="cls-grid" aria-live="polite"><p class="cls-vazio">Carregando anúncios…</p></div><nav class="cls-pag" aria-label="Páginas dos classificados" hidden></nav>${promoTpl()}<noscript><p>Ative o JavaScript para ver os anúncios.</p></noscript></section>`;
+
   const jsonld = (nome, url) => ({ '@context': 'https://schema.org', '@type': 'CollectionPage', name: nome, url: cfg.siteUrl + url, isPartOf: { '@type': 'WebSite', name: cfg.nome, url: cfg.siteUrl + '/' } });
+
+  const SUB = 'Casais e solteiros procurando conhecer pessoas, festas e serviços do meio liberal. Grátis, com moderação e só para maiores de 18 anos.';
 
   // /classificados/
   CTX = mkctx(1); PAG = { kind: 'site' };
@@ -601,10 +620,9 @@ function paginasClassificados() {
     title: 'Classificados liberais grátis: casais, singles, festas e serviços',
     desc: 'Anúncios gratuitos do meio liberal: casais e solteiros procurando conhecer pessoas, festas e serviços. Com moderação, para maiores de 18 anos.',
     canonical: '/classificados/', cls: true, jsonld: jsonld('Classificados liberais', '/classificados/'),
-    body: `<div class="conteudo">${crumb('Classificados')}<h1 class="titulo">Classificados liberais</h1>${clsAviso}
-<p class="cls-topo"><a class="btn-cta" href="${CTX.u('classificados/anunciar/')}">Anunciar grátis</a><span>Com foto opcional, moderação e email confirmado.</span></p>
-${listaHtml('')}
-<h2>Classificados por estado</h2>${ufLinks()}${bannersRodape()}</div>`
+    body: `<div class="conteudo">${crumb('Classificados')}
+${listaHtml('', 'Classificados liberais', SUB)}
+<section class="cls-estados"><h2>Classificados por estado</h2>${ufLinks()}</section>${bannersRodape()}</div>`
   }), '/classificados/', true);
 
   // /classificados/<uf>/
@@ -615,10 +633,9 @@ ${listaHtml('')}
       title: `Classificados liberais em ${nome}`,
       desc: `Anúncios gratuitos do meio liberal em ${nome}: casais, singles, festas e serviços. Com moderação, para maiores de 18 anos.`,
       canonical: url, cls: true, jsonld: jsonld(`Classificados liberais em ${nome}`, url),
-      body: `<div class="conteudo">${crumb(`<a href="${CTX.u('classificados/')}">Classificados</a>`, esc(nome))}<h1 class="titulo">Classificados liberais em ${esc(nome)}</h1>${clsAviso}
-<p class="cls-topo"><a class="btn-cta" href="${CTX.u('classificados/anunciar/')}">Anunciar grátis</a><span>Com foto opcional, moderação e email confirmado.</span></p>
-${listaHtml(uf)}
-<h2>Outros estados</h2>${ufLinks()}${bannersRodape()}</div>`
+      body: `<div class="conteudo">${crumb(`<a href="${CTX.u('classificados/')}">Classificados</a>`, esc(nome))}
+${listaHtml(uf, `Classificados liberais em ${esc(nome)}`, SUB)}
+<section class="cls-estados"><h2>Outros estados</h2>${ufLinks()}</section>${bannersRodape()}</div>`
     }), url, true);
   }
 
@@ -629,8 +646,11 @@ ${listaHtml(uf)}
   emitir('classificados/anunciar/index.html', layout({
     title: 'Anunciar nos classificados liberais (grátis)', desc: 'Publique um anúncio gratuito nos classificados do Guia de Swing, com foto opcional e moderação.',
     canonical: '/classificados/anunciar/', cls: true,
-    body: `<div class="conteudo">${crumb(`<a href="${CTX.u('classificados/')}">Classificados</a>`, 'Anunciar')}<h1 class="titulo" data-cls="titulo-form">Anunciar grátis</h1>${clsAviso}
-<div class="cls-fluxo" data-cls="fluxo"><ol><li><b>Preencha</b> o anúncio e informe um email válido.</li><li><b>Confirme</b> pelo link que vamos enviar.</li><li><b>Moderação</b> confere as regras e você recebe a resposta por email.</li></ol><p>Confirmar o email <strong>não garante</strong> a publicação: anúncios fora das regras são recusados, com o motivo e um link para corrigir.</p></div>
+    body: `<div class="conteudo">${crumb(`<a href="${CTX.u('classificados/')}">Classificados</a>`, 'Anunciar')}
+<header class="cls-anunciar-topo"><h1 class="titulo" data-cls="titulo-form">Anunciar grátis</h1><p class="cls-hero-sub">Publique seu anúncio em poucos minutos. É gratuito e passa por moderação antes de entrar no ar.</p></header>
+${clsAviso}
+<div class="cls-anunciar-grid">
+<div class="cls-anunciar-main">
 <div class="cls-editando" data-cls="editando" hidden><strong>Seu anúncio foi recusado.</strong> <span>Motivo: <span class="cls-motivo"></span></span><small>Ajuste o que for preciso e envie de novo para a moderação. Não precisa confirmar o email outra vez.</small></div>
 <form class="cls-form" data-cls="form" novalidate>
 <fieldset><legend>Seu anúncio</legend>
@@ -644,7 +664,7 @@ ${campo(`Bairro ${opc}`, '<input name="bairro" maxlength="80" placeholder="Ex.: 
 </fieldset>
 <fieldset><legend>Foto ${opc}</legend>
 <p class="cls-dica">Anúncios com foto passam mais confiança. A foto também passa pela moderação antes de aparecer.</p>
-<label class="cls-upl"><span class="cls-prev" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#DD0210" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg></span><span><strong class="cls-upl-t">Escolher uma foto</strong><small>JPG, PNG ou WebP. Ela é reduzida e os dados do celular (como localização) são removidos.</small></span><input type="file" name="foto" accept="image/jpeg,image/png,image/webp"></label>
+<label class="cls-upl cls-upl-quadro"><span class="cls-prev" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#DD0210" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg></span><span><strong class="cls-upl-t">Escolher uma foto</strong><small>JPG, PNG ou WebP. Ela é reduzida e os dados do celular (como localização) são removidos.</small></span><input type="file" name="foto" accept="image/jpeg,image/png,image/webp"></label>
 <label class="cls-check cls-tira-foto" hidden><input type="checkbox" name="remover_foto"><span>Remover a foto que eu tinha enviado</span></label>
 <div class="cls-proib"><strong>Fotos proibidas (recusadas na hora):</strong><ul><li>Nudez ou conteúdo sexual explícito</li><li>Qualquer pessoa menor de idade, ou que aparente ser</li><li>Pessoas que não autorizaram aparecer, ou fotos de terceiros</li><li>Telefone, @, links ou qualquer coisa contra as regras do site</li></ul></div>
 <label class="cls-check cls-ok-foto" hidden><input type="checkbox" name="foto_ok"><span>Declaro que a foto é minha, <strong>não é explícita</strong>, não mostra menores e todos que aparecem nela autorizaram.</span></label>
@@ -663,11 +683,16 @@ ${campo(`Bairro ${opc}`, '<input name="bairro" maxlength="80" placeholder="Ex.: 
 </form>
 <div class="cls-ok" data-cls="ok" hidden><div class="cls-ok-ico" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#DD0210" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div><h2>Falta só confirmar seu email</h2><p>Enviamos um link para <strong class="cls-ok-email"></strong>. Abra seu email e clique em “Confirmar meu anúncio” em até 48 horas.</p><p class="cls-alerta">Confirmar o email não garante a publicação. Depois da confirmação, o anúncio vai para a moderação e você recebe a resposta por email.</p><p class="cls-dica">Não chegou? Olhe a caixa de spam ou <button type="button" class="cls-link-btn" data-cls="reenviar">reenvie o email</button>.</p><p class="cls-msg" role="status"></p></div>
 <div class="cls-ok" data-cls="ok-edicao" hidden><h2>Anúncio reenviado para a moderação</h2><p>Obrigado pelos ajustes. Você recebe a resposta por email, normalmente em até 24 horas.</p><p><a class="btn" href="${CTX.u('classificados/')}">Ver os classificados</a></p></div>
+</div>
+<aside class="cls-anunciar-lado" aria-label="Como funciona">
+<div class="cls-fluxo" data-cls="fluxo"><h2>Como funciona</h2><ol class="cls-passos"><li><b>Preencha</b> o anúncio e informe um email válido.</li><li><b>Confirme</b> pelo link que vamos enviar.</li><li><b>Moderação</b> confere as regras e você recebe a resposta por email.</li></ol><p>Confirmar o email <strong>não garante</strong> a publicação: anúncios fora das regras são recusados, com o motivo e um link para corrigir.</p></div>
 <details class="cls-rem-box" data-cls="rem-box"><summary>Remover um anúncio</summary><form class="cls-rem" data-cls="remover"><p class="cls-dica">Use o link ou o código que veio no email de aprovação.</p><input name="codigo" required minlength="8" maxlength="20" placeholder="Código do anúncio" aria-label="Código do anúncio"><button class="btn" type="submit">Remover</button><span class="cls-msg" role="status"></span></form></details>
+</aside>
+</div>
 </div>`
   }), '/classificados/anunciar/', true);
 
-  // /classificados/confirmar/ (link do email de confirmação)
+  // /classificados/confirmar/ (link do email de confirmação) — inalterado
   CTX = mkctx(2); PAG = { kind: 'site' };
   emitir('classificados/confirmar/index.html', layout({
     title: 'Confirmar email do anúncio', desc: 'Confirmação do email do anúncio nos classificados do Guia de Swing.', noindex: true, cls: true,
