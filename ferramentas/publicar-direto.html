@@ -19,12 +19,12 @@
     .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     @media (max-width: 580px) { .dupla { grid-template-columns: 1fr; } }
     label { display: grid; gap: 6px; font-weight: 600; font-size: 14.5px; }
-    input, select, textarea, button { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--borda); background: #fff; color: var(--tinta); }
+    input, select, textarea, button { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--borda); background: #fff; color: var(--tinta); width: 100%; }
     input:focus, select:focus, textarea:focus { outline: none; border-color: var(--vermelho); }
     textarea { min-height: 150px; resize: vertical; }
     small { font-weight: 400; color: var(--suave); font-size: 13px; }
     .box-dest { background: var(--ouro-bg); border: 1.5px solid var(--ouro); border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; }
-    .box-dest input { width: 18px; height: 18px; accent-color: var(--vermelho); }
+    .box-dest input { width: 18px; height: 18px; accent-color: var(--vermelho); flex: none; }
     .upl { border: 2px dashed var(--borda); border-radius: 12px; padding: 16px; text-align: center; background: var(--fundo); cursor: pointer; }
     .upl:hover { border-color: var(--vermelho); }
     .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; list-style: none; padding: 0; margin: 0; }
@@ -51,17 +51,17 @@
     </div>
   </header>
 
-  <div id="login-box" class="card" hidden>
-    <p style="margin:0">Entre com suas credenciais de moderador do Supabase:</p>
+  <div id="login-box" class="card">
+    <p style="margin:0">Preencha os dados de acesso do Supabase (os mesmos usados no <b>moderar.html</b>):</p>
     <div class="dupla">
-      <input id="url" placeholder="https://supabase.co">
+      <input id="url" placeholder="URL do projeto (https://supabase.co)">
       <input id="key" placeholder="Chave anon public">
     </div>
     <div class="dupla">
-      <input id="email" type="email" placeholder="E-mail de moderador">
-      <input id="senha" type="password" placeholder="Senha">
+      <input id="email" type="email" placeholder="Seu e-mail de moderador">
+      <input id="senha" type="password" placeholder="Sua senha">
     </div>
-    <button id="entrar" class="btn-cta" type="button">Entrar</button>
+    <button id="entrar" class="btn-cta" type="button">Entrar no Publicador</button>
     <p id="login-msg" class="msg erro"></p>
   </div>
 
@@ -98,7 +98,7 @@
 
     <label>Descrição
       <textarea name="descricao" required minlength="20" maxlength="3000" placeholder="Texto completo do anúncio (até 3.000 caracteres)"></textarea>
-      <small><span id="cont">0</span>/3000 caracteres (como admin, você não tem trava de links/telefones no texto se precisar)</small>
+      <small><span id="cont">0</span>/3000 caracteres</small>
     </label>
 
     <div class="dupla">
@@ -145,7 +145,7 @@
 
     <label class="upl">
       <strong>+ Selecionar até 5 fotos</strong><br>
-      <small>As fotos são redimensionadas e publicadas imediatamente sem fila de revisão</small>
+      <small>As fotos são redimensionadas e publicadas imediatamente</small>
       <input id="in-fotos" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
     </label>
     <ul id="grade" class="grade"></ul>
@@ -158,37 +158,56 @@
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var U = localStorage.getItem('mod.url') || '';
-  var K = localStorage.getItem('mod.key') || '';
-  var tok = null, fotos = [];
+  var tok = null, U = '', K = '', fotos = [];
 
-  $('url').value = U; $('key').value = K; $('email').value = localStorage.getItem('mod.email') || '';
-
-  if (U && K) {
-    $('login-box').hidden = false;
-  } else {
-    $('login-box').hidden = false;
-  }
+  try {
+    $('url').value = localStorage.getItem('mod.url') || '';
+    $('key').value = localStorage.getItem('mod.key') || '';
+    $('email').value = localStorage.getItem('mod.email') || '';
+  } catch (e) {}
 
   $('entrar').onclick = function () {
-U = $('url').value.trim().replace(/^(https?://[^/]+).*$/, '$1');
-K = $('key').value.trim();
-if (!/^https?:///.test(U) || !K) {
-$('login-msg').textContent = 'Preencha a URL do Supabase (https://...) e a chave anon public acima.';
-return;
-}
-$('login-msg').textContent = 'Autenticando…';
-fetch(U + '/auth/v1/token?grant_type=password', {
-method: 'POST',
-headers: { apikey: K, 'Content-Type': 'application/json' },
-body: JSON.stringify({ email: $('email').value.trim(), password: $('senha').value })
-}).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error_description || j.msg || 'E-mail ou senha inválidos.'); return j; }); })
-.then(function (j) {
-tok = j.access_token;
-localStorage.setItem('mod.url', U); localStorage.setItem('mod.key', K); localStorage.setItem('mod.email', $('email').value.trim());
-$('login-box').hidden = true; $('form-admin').hidden = false;
-}).catch(function (e) { $('login-msg').textContent = e.message; });
-};
+    U = $('url').value.trim().replace(/\/+$/, '');
+    K = $('key').value.trim();
+    var em = $('email').value.trim();
+    var pw = $('senha').value;
+
+    if (!U || U.indexOf('http') !== 0 || !K) {
+      $('login-msg').textContent = 'Preencha a URL do Supabase (https://...) e a chave anon public acima.';
+      return;
+    }
+    if (!em || !pw) {
+      $('login-msg').textContent = 'Preencha seu e-mail e senha de moderador.';
+      return;
+    }
+
+    $('login-msg').textContent = 'Autenticando…';
+    fetch(U + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { apikey: K, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: em, password: pw })
+    })
+    .then(function (r) {
+      return r.json().then(function (j) {
+        if (!r.ok) throw new Error(j.error_description || j.msg || 'Erro no login (' + r.status + ')');
+        return j;
+      });
+    })
+    .then(function (j) {
+      tok = j.access_token;
+      try {
+        localStorage.setItem('mod.url', U);
+        localStorage.setItem('mod.key', K);
+        localStorage.setItem('mod.email', em);
+      } catch (e) {}
+      $('login-msg').textContent = '';
+      $('login-box').hidden = true;
+      $('form-admin').hidden = false;
+    })
+    .catch(function (e) {
+      $('login-msg').textContent = e.message;
+    });
+  };
 
   var form = $('form-admin'), ta = form.elements.descricao;
   ta.addEventListener('input', function () { $('cont').textContent = ta.value.length; });
