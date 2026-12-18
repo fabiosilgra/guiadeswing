@@ -8,6 +8,7 @@
   <style>
     :root { --preto:#141418; --vermelho:#DD0210; --vermelho-esc:#B50009; --rosa:#FDECEE; --fundo:#F6F4F3; --borda:#E4DEDD; --tinta:#1C1C20; --suave:#5E5B5C; --verde:#1F6B47; --ouro:#E0A800; --ouro-bg:#FFF7D6; }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body { font: 15px/1.5 system-ui, -apple-system, sans-serif; margin: 0; background: var(--fundo); color: var(--tinta); }
     main { max-width: 780px; margin: 0 auto; padding: 20px 16px 48px; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 18px; }
@@ -170,20 +171,24 @@
   }
 
   $('entrar').onclick = function () {
-    U = $('url').value.trim().replace(/^(https?:\/\/[^\/]+).*$/, '$1');
-    K = $('key').value.trim();
-    $('login-msg').textContent = 'Autenticando…';
-    fetch(U + '/auth/v1/token?grant_type=password', {
-      method: 'POST',
-      headers: { apikey: K, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: $('email').value.trim(), password: $('senha').value })
-    }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error_description || j.msg || 'Erro no login'); return j; }); })
-      .then(function (j) {
-        tok = j.access_token;
-        localStorage.setItem('mod.url', U); localStorage.setItem('mod.key', K); localStorage.setItem('mod.email', $('email').value.trim());
-        $('login-box').hidden = true; $('form-admin').hidden = false;
-      }).catch(function (e) { $('login-msg').textContent = e.message; });
-  };
+U = $('url').value.trim().replace(/^(https?://[^/]+).*$/, '$1');
+K = $('key').value.trim();
+if (!/^https?:///.test(U) || !K) {
+$('login-msg').textContent = 'Preencha a URL do Supabase (https://...) e a chave anon public acima.';
+return;
+}
+$('login-msg').textContent = 'Autenticando…';
+fetch(U + '/auth/v1/token?grant_type=password', {
+method: 'POST',
+headers: { apikey: K, 'Content-Type': 'application/json' },
+body: JSON.stringify({ email: $('email').value.trim(), password: $('senha').value })
+}).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error_description || j.msg || 'E-mail ou senha inválidos.'); return j; }); })
+.then(function (j) {
+tok = j.access_token;
+localStorage.setItem('mod.url', U); localStorage.setItem('mod.key', K); localStorage.setItem('mod.email', $('email').value.trim());
+$('login-box').hidden = true; $('form-admin').hidden = false;
+}).catch(function (e) { $('login-msg').textContent = e.message; });
+};
 
   var form = $('form-admin'), ta = form.elements.descricao;
   ta.addEventListener('input', function () { $('cont').textContent = ta.value.length; });
