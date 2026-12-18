@@ -779,12 +779,20 @@ emitir('classificados/anuncio/index.html', layout({
 }), null, false);
 
 
-  // /classificados/confirmar/ (link do email de confirmação) — inalterado
-  CTX = mkctx(2); PAG = { kind: 'site' };
-  emitir('classificados/confirmar/index.html', layout({
-    title: 'Confirmar email do anúncio', desc: 'Confirmação do email do anúncio nos classificados do Guia de Swing.', noindex: true, cls: true,
-    body: `<div class="conteudo">${crumb(`<a href="${CTX.u('classificados/')}">Classificados</a>`, 'Confirmar email')}<div class="cls-ok cls-confirma" data-cls="confirmar"><h1 class="titulo">Confirmando seu email…</h1><p class="cls-dica">Aguarde um instante.</p></div></div>`
-  }), null, false);
+  // /classificados/confirmar/ (link do email de confirmação)
+CTX = mkctx(2); PAG = { kind: 'site' };
+const linkSwingrConf = linkAnuncio('https://swingr.com.br', 'classificados-confirmacao', 'swingr-convite');
+emitir('classificados/confirmar/index.html', layout({
+  title: 'Confirmar email do anúncio', desc: 'Confirmação do email do anúncio nos classificados do Guia de Swing.', noindex: true, cls: true,
+  body: `<div class="conteudo">${crumb(`<a href="${CTX.u('classificados/')}">Classificados</a>`, 'Confirmar email')}
+  <div class="cls-ok cls-confirma" data-cls="confirmar"><h1 class="titulo">Confirmando seu email…</h1><p class="cls-dica">Aguarde um instante.</p></div>
+  <div class="cls-pos-card cls-pos-swingr" style="margin-top:20px;max-width:640px">
+    <strong>Enquanto aguarda a moderação, conheça a Swingr</strong>
+    <p>Converse agora mesmo com casais e solteiros verificados perto de você, com chat privado e proteção nas fotos.</p>
+    <a class="btn-cta" href="${esc(linkSwingrConf)}"${evAnuncio('classificados-confirmacao', 'swingr-convite')} target="_blank" rel="noopener">Criar conta grátis na Swingr →</a>
+  </div></div>`
+}), null, false);
+
 }
 
 function paginaEntrada() {
