@@ -1319,73 +1319,96 @@ function* posts_outros(p) {
 }
 
 function paginasTexto() {
-      const mockupClassificados = () => `
+        const mockupClassificados = () => `
 <figure class="mk-cls">
   <div class="mk-cls-fundo" role="img" aria-label="Comparativo entre o card padrão e o card em destaque dos classificados">
-    <div class="mk-cls-topo"><span>Classificados</span><span>Festas &amp; Eventos · exemplo</span></div>
+    <div class="mk-cls-topo"><span>Guia de Swing · Classificados</span><span>Exemplo na lista do estado</span></div>
     <div class="mk-cls-linha">
       <div class="mk-col">
         <article class="mk-card">
-          <div class="mk-foto"><span class="mk-av">FE</span></div>
+          <div class="mk-foto mk-foto-festa"><span class="mk-foto-tag">3 fotos</span><span class="mk-av">FE</span></div>
           <div class="mk-corpo">
             <div class="mk-bdg"><span>Festas &amp; Eventos</span><span>Organizador / Empresa</span></div>
-            <h4>Noite liberal no Centro</h4>
-            <p class="mk-loc">Centro • São Paulo - SP</p>
-            <div class="mk-linhas"><i></i><i></i><i class="curta"></i></div>
-            <span class="mk-bt">Ver contato</span>
+            <h4>Festa Liberal Mascarada — Sábado 23h</h4>
+            <p class="mk-loc">Moema • São Paulo - SP</p>
+            <p class="mk-prev-txt">Open bar até 01h, pista eletrônica, dark room e camarotes exclusivos para casais e solteiros…</p>
+            <span class="mk-bt">Ver anúncio</span>
           </div>
         </article>
-        <div class="mk-rot"><b>Card Padrão · R$ 5,90</b>No ar por 30 dias, na ordem normal da lista</div>
+        <div class="mk-rot"><b>Card Padrão · R$ 5,90</b>No ar por 30 dias na ordem cronológica da lista</div>
       </div>
       <div class="mk-col">
         <article class="mk-card mk-card-ouro">
-          <div class="mk-foto"><span class="mk-topo-pill">Topo das pesquisas</span><span class="mk-av">FE</span></div>
+          <div class="mk-foto mk-foto-festa-vip"><span class="mk-topo-pill">1º lugar nas buscas</span><span class="mk-foto-tag">5 fotos</span><span class="mk-av">FE</span></div>
           <div class="mk-corpo">
             <div class="mk-bdg"><span class="mk-dest">★ Destaque</span><span>Festas &amp; Eventos</span><span>Organizador / Empresa</span></div>
-            <h4>Noite liberal no Centro</h4>
-            <p class="mk-loc">Centro • São Paulo - SP</p>
-            <div class="mk-linhas"><i></i><i></i><i class="curta"></i></div>
-            <span class="mk-bt">Ver contato</span>
+            <h4>Festa Liberal Mascarada — Sábado 23h</h4>
+            <p class="mk-loc">Moema • São Paulo - SP</p>
+            <p class="mk-prev-txt">Open bar até 01h, pista eletrônica, dark room e camarotes exclusivos para casais e solteiros…</p>
+            <span class="mk-bt">Ver anúncio</span>
           </div>
         </article>
-        <div class="mk-rot mk-rot-ouro"><b>Card em Destaque · R$ 14,90</b>Borda e selo dourados, no topo por 15 dias</div>
+        <div class="mk-rot mk-rot-ouro"><b>Card em Destaque · R$ 14,90</b>Borda e selo dourados, fixo no topo por 15 dias</div>
       </div>
     </div>
   </div>
-  <figcaption>Exemplo ilustrativo. O texto do anúncio pode ter até 3.000 caracteres e até 5 fotos na página do anúncio.</figcaption>
+  <figcaption>Simulação real de exibição na lista. Ao clicar no card, o visitante abre a página exclusiva com até 5 fotos, descrição de 3.000 caracteres e botão direto para seu WhatsApp.</figcaption>
 </figure>`;
 
   const mockupBanners = () => `
 <figure class="mk-ban">
-  <div class="mk-pag" role="img" aria-label="Diagrama da página de uma cidade ou estado mostrando onde ficam os banners: topo, duas laterais, carrossel destaque e três banners de rodapé">
-    <div class="mk-nav"><span>guia de swing</span><span>Página da cidade / estado</span></div>
-    <div class="mk-b mk-topo"><span class="mk-tag">Topo</span><strong>1375 &times; 280 px</strong></div>
+  <div class="mk-pag" role="img" aria-label="Simulação visual de uma página do Guia de Swing com banners reais posicionados no topo, carrossel destaque, laterais e rodapé">
+    <div class="mk-nav"><span><strong>Guia de Swing</strong> · Casas &amp; Baladas</span><span>São Paulo / SP</span></div>
+    <div class="mk-b mk-topo mk-sim-banner">
+      <span class="mk-tag">Banner Topo · ${esc(banners.topo.tamanho)} px</span>
+      <strong>SUA MARCA OU EVENTO EM DESTAQUE NO TOPO DA PÁGINA</strong>
+      <small>Visibilidade imediata assim que o visitante abre o guia</small>
+    </div>
     <div class="mk-meio">
       <div class="mk-principal">
         <div class="mk-car-linha">
-          <div class="mk-b mk-car"><span class="mk-tag">Carrossel Destaque</span><strong>436 &times; 326 px</strong></div>
-          <div class="mk-lista"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="mk-b mk-car mk-sim-vip">
+            <span class="mk-tag">Carrossel Destaque</span>
+            <strong>Sua Casa / Festa</strong>
+            <small>${esc(banners.rodape1.tamanho)} px</small>
+          </div>
+          <div class="mk-lista">
+            <div class="mk-casa-sim"><b>Clube Liberal SP</b><span>Moema · Aberto hoje</span></div>
+            <div class="mk-casa-sim"><b>Inner Club</b><span>Jardins · Lista VIP</span></div>
+            <div class="mk-casa-sim"><b>Enigma Club</b><span>Itaim · Festa temática</span></div>
+          </div>
         </div>
-        <div class="mk-conteudo"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="mk-conteudo">
+          <div class="mk-bloco-txt"><strong>Guia completo da cidade</strong><span>Endereços, horários, regras da casa, fotos e avaliações verificadas…</span></div>
+          <div class="mk-bloco-txt"><strong>Agenda da semana</strong><span>Programação atualizada de festas liberais e eventos temáticos…</span></div>
+        </div>
       </div>
       <div class="mk-laterais">
-        <div class="mk-b mk-lat"><span class="mk-tag">Lateral 1</span><strong>420 &times; 551 px</strong></div>
-        <div class="mk-b mk-lat"><span class="mk-tag">Lateral 2</span><strong>420 &times; 551 px</strong></div>
+        <div class="mk-b mk-lat mk-sim-lat">
+          <span class="mk-tag">Lateral 1</span>
+          <strong>Arte Vertical</strong>
+          <small>${esc(banners.lateral1.tamanho)} px</small>
+        </div>
+        <div class="mk-b mk-lat mk-sim-lat">
+          <span class="mk-tag">Lateral 2</span>
+          <strong>Arte Vertical</strong>
+          <small>${esc(banners.lateral1.tamanho)} px</small>
+        </div>
       </div>
     </div>
     <div class="mk-rodape">
-      <div class="mk-b mk-rod"><span class="mk-tag">Rodapé 1</span><strong>436 &times; 326 px</strong></div>
-      <div class="mk-b mk-rod"><span class="mk-tag">Rodapé 2</span><strong>436 &times; 326 px</strong></div>
-      <div class="mk-b mk-rod"><span class="mk-tag">Rodapé 3</span><strong>436 &times; 326 px</strong></div>
+      <div class="mk-b mk-rod mk-sim-rod"><span class="mk-tag">Rodapé 1</span><strong>${esc(banners.rodape1.tamanho)} px</strong><small>Todas as páginas</small></div>
+      <div class="mk-b mk-rod mk-sim-rod"><span class="mk-tag">Rodapé 2</span><strong>${esc(banners.rodape1.tamanho)} px</strong><small>Todas as páginas</small></div>
+      <div class="mk-b mk-rod mk-sim-rod"><span class="mk-tag">Rodapé 3</span><strong>${esc(banners.rodape1.tamanho)} px</strong><small>Todas as páginas</small></div>
     </div>
   </div>
   <ul class="mk-leg">
-    <li><b>Topo</b> 1375 &times; 280 px</li>
-    <li><b>Lateral 1 e 2</b> 420 &times; 551 px</li>
-    <li><b>Carrossel Destaque</b> 436 &times; 326 px</li>
-    <li><b>Rodapé 1, 2 e 3</b> 436 &times; 326 px</li>
+    <li><b>Topo</b> ${esc(banners.topo.tamanho)} px</li>
+    <li><b>Lateral 1 e 2</b> ${esc(banners.lateral1.tamanho)} px</li>
+    <li><b>Carrossel Destaque</b> ${esc(banners.rodape1.tamanho)} px</li>
+    <li><b>Rodapé 1, 2 e 3</b> ${esc(banners.rodape1.tamanho)} px</li>
   </ul>
-  <figcaption>Esquema ilustrativo: cada banner mantém a proporção real do tamanho; os espaços entre eles foram simplificados.</figcaption>
+  <figcaption>Simulação de como os banners se integram ao layout real das páginas de estados, zonas e casas.</figcaption>
 </figure>`;
 
   paginaTexto('anuncie/index.html', `Anuncie no ${cfg.nome}`, 'Espaços de publicidade e classificados comerciais para quem quer falar com o público liberal.', () => `
@@ -1410,7 +1433,7 @@ function paginasTexto() {
     <h3>Classificado em Destaque</h3>
     <p class="anuncie-preco">R$ 14,90 <small>/ 15 dias</small></p>
     <ul>
-      <li><strong>Aparece no topo</strong> das buscas e da página do seu estado</li>
+      <li><strong>Aparece no topo</strong> das buscas e da página do seu estado nos classificados</li>
       <li>Card com borda e selo dourado de destaque</li>
       <li>Até 5 fotos, descrição completa e contato direto</li>
     </ul>
@@ -1435,6 +1458,7 @@ ${mockupBanners()}
 <p>O site é para maiores de 18 anos, mas <strong>não aceitamos imagens explícitas, nudez ou conteúdo que exponha pessoas sem autorização</strong>. Anúncios fora das regras são recusados.</p>
 <p><strong>Como funciona o orçamento de banners:</strong> Clique no botão abaixo e informe qual espaço deseja, a região e o período para receber nossa tabela de lançamento.</p>
 <p><a class="btn-cta" style="display:inline-block" href="${esc(wa('Olá! Gostaria de receber um orçamento para anunciar um banner nas páginas do Guia de Swing.'))}" target="_blank" rel="noopener">Solicitar orçamento de banner no WhatsApp</a></p>`, '/anuncie/');
+
 
 
 
