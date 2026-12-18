@@ -1,4 +1,4 @@
-/* Guia de Swing — Classificados Liberais (Supabase). Só roda onde existir [data-cls]. · v3 */
+/* Guia de Swing — Classificados Liberais (Supabase). Só roda onde existir [data-cls]. · v4 */
 (function () {
   'use strict';
   var C = window.GDS_CLS;
@@ -40,14 +40,14 @@
     return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t;
   }
   function linkContato(tipo, v) {
-    if (tipo === 'Telegram') return 'https://t.me' + '/' + encodeURIComponent(v);
+    if (tipo === 'Telegram') return 'https://t.me' + encodeURIComponent(v);
     if (tipo === 'WhatsApp') {
       var num = String(v || '').replace(/\D/g, '');
       if (num && !/^55/.test(num) && num.length <= 11) num = '55' + num;
       var msg = encodeURIComponent('Olá! Vi seu anúncio nos Classificados do Guia de Swing e gostaria de mais informações.');
-      return 'https://wa.me' + '/' + num + '?text=' + msg;
+      return 'https://wa.me' + num + '?text=' + msg;
     }
-    if (tipo === 'Instagram') return 'https://instagram.com' + '/' + encodeURIComponent(String(v || '').replace(/^@/, ''));
+    if (tipo === 'Instagram') return 'https://instagram.com' + encodeURIComponent(String(v || '').replace(/^@/, ''));
     if (tipo === 'E-mail') return 'mailto:' + v;
     return null;
   }
@@ -377,7 +377,7 @@
           var pos = document.querySelector('[data-cls="pos-pago"]');
           if (!pos || !r || !r.comercial) return;
           var p = el('p', 'cls-ajuda');
-          p.textContent = 'Plano: ' + (r.destaque ? 'Anúncio em Destaque (15 dias no topo)' : 'Publicação padrão (30 dias)') + ' · Valor: ' + reais(r.valor_centavos) + ' · Código para o Pix: ' + r.referencia_pix;
+          p.textContent = 'Plano: ' + (r.destaque ? 'Anúncio em Destaque (15 dias no topo)' : 'Publicação padrão (30 dias)') + ' · Valor: ' + reais(r.valor_centavos) + '. Não pague agora: se o anúncio for aprovado, enviamos o Pix (QR Code e Copia e Cola) por e-mail.';
           pos.appendChild(p);
         }
       };
@@ -385,7 +385,6 @@
 
     var selCat = form.elements.categoria;
     var boxPago = form.querySelector('[data-cls="aviso-pago"]');
-    var boxSwingr = form.querySelector('[data-cls="aviso-swingr"]');
     var posPago = ok ? ok.querySelector('[data-cls="pos-pago"]') : null;
     var posSwingr = ok ? ok.querySelector('[data-cls="pos-swingr"]') : null;
     var atualizarCat = function () {
@@ -393,7 +392,6 @@
       var ehComercial = (COMERCIAIS.indexOf(v) >= 0);
       var ehComunidade = (v === 'Casais Procuram' || v === 'Singles Procuram');
       if (boxPago) boxPago.hidden = !ehComercial;
-      if (boxSwingr) boxSwingr.hidden = !ehComunidade;
       if (posPago) posPago.hidden = !ehComercial;
       if (posSwingr) posSwingr.hidden = !ehComunidade;
     };
