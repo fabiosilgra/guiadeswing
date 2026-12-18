@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Publicar Anúncio Direto (Admin) · Guia de Swing</title>
+  <style>
+    :root { --preto:#141418; --vermelho:#DD0210; --vermelho-esc:#B50009; --rosa:#FDECEE; --fundo:#F6F4F3; --borda:#E4DEDD; --tinta:#1C1C20; --suave:#5E5B5C; --verde:#1F6B47; --ouro:#E0A800; --ouro-bg:#FFF7D6; }
+    * { box-sizing: border-box; }
+    body { font: 15px/1.5 system-ui, -apple-system, sans-serif; margin: 0; background: var(--fundo); color: var(--tinta); }
+    main { max-width: 780px; margin: 0 auto; padding: 20px 16px 48px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: 22px; color: var(--preto); }
+    .nav-links { display: flex; gap: 10px; }
+    .nav-links a { font-size: 14px; font-weight: 600; color: var(--vermelho-esc); text-decoration: none; padding: 6px 12px; background: #fff; border: 1px solid var(--borda); border-radius: 8px; }
+    .card { background: #fff; border: 1px solid var(--borda); border-radius: 16px; padding: 22px; box-shadow: 0 4px 16px rgba(0,0,0,.05); display: grid; gap: 16px; }
+    .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 580px) { .dupla { grid-template-columns: 1fr; } }
+    label { display: grid; gap: 6px; font-weight: 600; font-size: 14.5px; }
+    input, select, textarea, button { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--borda); background: #fff; color: var(--tinta); }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--vermelho); }
+    textarea { min-height: 150px; resize: vertical; }
+    small { font-weight: 400; color: var(--suave); font-size: 13px; }
+    .box-dest { background: var(--ouro-bg); border: 1.5px solid var(--ouro); border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; }
+    .box-dest input { width: 18px; height: 18px; accent-color: var(--vermelho); }
+    .upl { border: 2px dashed var(--borda); border-radius: 12px; padding: 16px; text-align: center; background: var(--fundo); cursor: pointer; }
+    .upl:hover { border-color: var(--vermelho); }
+    .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; list-style: none; padding: 0; margin: 0; }
+    .grade:empty { display: none; }
+    .grade li { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 1px solid var(--borda); }
+    .grade img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .grade li:first-child::after { content: "Capa"; position: absolute; left: 5px; bottom: 5px; background: rgba(0,0,0,.75); color: #fff; font-size: 11px; padding: 1px 6px; border-radius: 99px; }
+    .grade button { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.8); color: #fff; cursor: pointer; }
+    .btn-cta { background: var(--vermelho); color: #fff; border: 0; font-weight: 700; font-size: 16px; padding: 14px 20px; cursor: pointer; }
+    .btn-cta:hover { background: var(--vermelho-esc); }
+    .btn-cta:disabled { opacity: .6; cursor: wait; }
+    .msg { margin: 0; font-weight: 600; font-size: 14.5px; }
+    .msg.erro { color: var(--vermelho-esc); }
+    .msg.ok { color: var(--verde); background: #E3F2EA; padding: 12px; border-radius: 10px; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Publicar Anúncio Direto (Sem E-mail/Fila)</h1>
+    <div class="nav-links">
+      <a href="moderar.html">← Voltar para Moderação</a>
+      <a href="/classificados/" target="_blank">Ver Classificados ↗</a>
+    </div>
+  </header>
+
+  <div id="login-box" class="card" hidden>
+    <p style="margin:0">Entre com suas credenciais de moderador do Supabase:</p>
+    <div class="dupla">
+      <input id="url" placeholder="https://supabase.co">
+      <input id="key" placeholder="Chave anon public">
+    </div>
+    <div class="dupla">
+      <input id="email" type="email" placeholder="E-mail de moderador">
+      <input id="senha" type="password" placeholder="Senha">
+    </div>
+    <button id="entrar" class="btn-cta" type="button">Entrar</button>
+    <p id="login-msg" class="msg erro"></p>
+  </div>
+
+  <form id="form-admin" class="card" hidden>
+    <div class="dupla">
+      <label>Categoria
+        <select name="categoria" required>
+          <option value="Casais Procuram">Casais Procuram</option>
+          <option value="Singles Procuram">Singles Procuram</option>
+          <option value="Festas & Eventos">Festas &amp; Eventos</option>
+          <option value="Serviços & Produtos">Serviços &amp; Produtos</option>
+        </select>
+      </label>
+      <label>Perfil
+        <select name="perfil" required>
+          <option value="Casal Ele/Ela">Casal Ele/Ela</option>
+          <option value="Casal Ela/Ela">Casal Ela/Ela</option>
+          <option value="Casal Ele/Ele">Casal Ele/Ele</option>
+          <option value="Single Feminina">Single Feminina</option>
+          <option value="Single Masculino">Single Masculino</option>
+          <option value="Organizador / Empresa">Organizador / Empresa</option>
+        </select>
+      </label>
+    </div>
+
+    <label class="box-dest">
+      <input type="checkbox" name="destaque">
+      <span>★ Publicar como Anúncio em Destaque (topo das listas com borda dourada)</span>
+    </label>
+
+    <label>Título
+      <input name="titulo" required minlength="5" maxlength="80" placeholder="Ex.: Festa Liberal Mascarada — Sábado">
+    </label>
+
+    <label>Descrição
+      <textarea name="descricao" required minlength="20" maxlength="3000" placeholder="Texto completo do anúncio (até 3.000 caracteres)"></textarea>
+      <small><span id="cont">0</span>/3000 caracteres (como admin, você não tem trava de links/telefones no texto se precisar)</small>
+    </label>
+
+    <div class="dupla">
+      <label>Estado
+        <select name="estado" required>
+          <option value="SP">São Paulo (SP)</option><option value="RJ">Rio de Janeiro (RJ)</option><option value="MG">Minas Gerais (MG)</option>
+          <option value="PR">Paraná (PR)</option><option value="SC">Santa Catarina (SC)</option><option value="RS">Rio Grande do Sul (RS)</option>
+          <option value="DF">Distrito Federal (DF)</option><option value="GO">Goiás (GO)</option><option value="BA">Bahia (BA)</option>
+          <option value="PE">Pernambuco (PE)</option><option value="CE">Ceará (CE)</option><option value="ES">Espírito Santo (ES)</option>
+          <option value="MT">Mato Grosso (MT)</option><option value="MS">Mato Grosso do Sul (MS)</option><option value="PA">Pará (PA)</option>
+          <option value="AM">Amazonas (AM)</option><option value="RN">Rio Grande do Norte (RN)</option><option value="PB">Paraíba (PB)</option>
+          <option value="AL">Alagoas (AL)</option><option value="SE">Sergipe (SE)</option><option value="PI">Piauí (PI)</option>
+          <option value="MA">Maranhão (MA)</option><option value="RO">Rondônia (RO)</option><option value="TO">Tocantins (TO)</option>
+          <option value="AC">Acre (AC)</option><option value="AP">Amapá (AP)</option><option value="RR">Roraima (RR)</option>
+        </select>
+      </label>
+      <label>Cidade
+        <input name="cidade" required maxlength="80" placeholder="Ex.: São Paulo">
+      </label>
+    </div>
+
+    <div class="dupla">
+      <label>Bairro (opcional)
+        <input name="bairro" maxlength="80" placeholder="Ex.: Moema">
+      </label>
+      <label>Validade (dias no ar)
+        <input name="dias" type="number" min="1" max="365" value="30">
+      </label>
+    </div>
+
+    <div class="dupla">
+      <label>Contato por
+        <select name="contato_tipo" required>
+          <option value="WhatsApp">WhatsApp</option>
+          <option value="Telegram">Telegram</option>
+          <option value="Instagram">Instagram</option>
+          <option value="E-mail">E-mail</option>
+        </select>
+      </label>
+      <label>Seu contato (número ou @)
+        <input name="contato_valor" required maxlength="120" placeholder="Ex.: 11999999999">
+      </label>
+    </div>
+
+    <label class="upl">
+      <strong>+ Selecionar até 5 fotos</strong><br>
+      <small>As fotos são redimensionadas e publicadas imediatamente sem fila de revisão</small>
+      <input id="in-fotos" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+    </label>
+    <ul id="grade" class="grade"></ul>
+
+    <button id="btn-pub" class="btn-cta" type="submit">Publicar Anúncio Agora</button>
+    <p id="status" class="msg"></p>
+  </form>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var U = localStorage.getItem('mod.url') || '';
+  var K = localStorage.getItem('mod.key') || '';
+  var tok = null, fotos = [];
+
+  $('url').value = U; $('key').value = K; $('email').value = localStorage.getItem('mod.email') || '';
+
+  if (U && K) {
+    $('login-box').hidden = false;
+  } else {
+    $('login-box').hidden = false;
+  }
+
+  $('entrar').onclick = function () {
+    U = $('url').value.trim().replace(/^(https?:\/\/[^\/]+).*$/, '$1');
+    K = $('key').value.trim();
+    $('login-msg').textContent = 'Autenticando…';
+    fetch(U + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { apikey: K, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: $('email').value.trim(), password: $('senha').value })
+    }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error_description || j.msg || 'Erro no login'); return j; }); })
+      .then(function (j) {
+        tok = j.access_token;
+        localStorage.setItem('mod.url', U); localStorage.setItem('mod.key', K); localStorage.setItem('mod.email', $('email').value.trim());
+        $('login-box').hidden = true; $('form-admin').hidden = false;
+      }).catch(function (e) { $('login-msg').textContent = e.message; });
+  };
+
+  var form = $('form-admin'), ta = form.elements.descricao;
+  ta.addEventListener('input', function () { $('cont').textContent = ta.value.length; });
+
+  function prepararFoto(file) {
+    return new Promise(function (ok, erro) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var max = 1280, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h));
+        var cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+        var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+        cx.drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url);
+        cv.toBlob(function (blob) { ok({ blob: blob, preview: cv.toDataURL('image/jpeg', 0.82) }); }, 'image/jpeg', 0.82);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); erro(new Error('Erro ao ler imagem')); };
+      img.src = url;
+    });
+  }
+
+  function desenharGrade() {
+    var g = $('grade'); g.textContent = '';
+    fotos.forEach(function (f, i) {
+      var li = document.createElement('li'), im = document.createElement('img'), b = document.createElement('button');
+      im.src = f.preview; b.type = 'button'; b.textContent = '×';
+      b.onclick = function () { fotos.splice(i, 1); desenharGrade(); };
+      li.appendChild(im); li.appendChild(b); g.appendChild(li);
+    });
+  }
+
+  $('in-fotos').addEventListener('change', function () {
+    var list = Array.prototype.slice.call(this.files || []).slice(0, 5 - fotos.length);
+    this.value = '';
+    Promise.all(list.map(prepararFoto)).then(function (res) { fotos = fotos.concat(res); desenharGrade(); });
+  });
+
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var btn = $('btn-pub'), st = $('status');
+    btn.disabled = true; btn.textContent = 'Publicando…'; st.className = 'msg'; st.textContent = '';
+
+    var uploads = fotos.map(function (f, idx) {
+      var nome = 'admin-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).slice(2, 7) + '.jpg';
+      return fetch(U + '/storage/v1/object/classificados-fotos/' + nome, {
+        method: 'POST',
+        headers: { apikey: K, Authorization: 'Bearer ' + tok, 'Content-Type': 'image/jpeg' },
+        body: f.blob
+      }).then(function (r) { if (!r.ok) throw new Error('Falha ao subir foto ' + (idx + 1)); return nome; });
+    });
+
+    Promise.all(uploads).then(function (nomesFotos) {
+      var dias = parseInt(form.elements.dias.value, 10) || 30;
+      var fim = new Date(Date.now() + dias * 86400000).toISOString();
+      var ct = form.elements.contato_tipo.value, cv = form.elements.contato_valor.value.trim();
+      if (ct === 'WhatsApp') cv = cv.replace(/\D/g, '');
+      if (ct === 'Telegram' || ct === 'Instagram') cv = cv.replace(/^@/, '');
+
+      var payload = {
+        status: 'ativo',
+        titulo: form.elements.titulo.value.trim(),
+        categoria: form.elements.categoria.value,
+        perfil: form.elements.perfil.value,
+        estado: form.elements.estado.value,
+        cidade: form.elements.cidade.value.trim(),
+        bairro: form.elements.bairro.value.trim() || null,
+        descricao: form.elements.descricao.value.trim(),
+        contato_tipo: ct,
+        contato_valor: cv,
+        destaque: form.elements.destaque.checked,
+        fotos_publicas: nomesFotos,
+        foto_publica: nomesFotos[0] || null,
+        expira_em: fim,
+        expires_at: fim,
+        moderado_em: new Date().toISOString()
+      };
+
+      return fetch(U + '/rest/v1/classificados', {
+        method: 'POST',
+        headers: { apikey: K, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify(payload)
+      }).then(function (r) { if (!r.ok) return r.text().then(function (t) { throw new Error(t); }); });
+    }).then(function () {
+      st.className = 'msg ok';
+      st.textContent = 'Anúncio publicado com sucesso! Já está no ar na página de classificados.';
+      form.reset(); fotos = []; desenharGrade(); $('cont').textContent = '0';
+    }).catch(function (e) {
+      st.className = 'msg erro'; st.textContent = 'Erro: ' + e.message;
+    }).finally(function () {
+      btn.disabled = false; btn.textContent = 'Publicar Anúncio Agora';
+    });
+  });
+})();
+</script>
+</body>
+</html>
