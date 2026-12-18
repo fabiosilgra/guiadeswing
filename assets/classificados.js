@@ -1,4 +1,4 @@
-/* Guia de Swing — Classificados Liberais (Supabase). Só roda onde existir [data-cls]. · v4 */
+/* Guia de Swing — Classificados Liberais (Supabase). Só roda onde existir [data-cls]. · v3 */
 (function () {
   'use strict';
   var C = window.GDS_CLS;
@@ -39,15 +39,17 @@
     t = String(t || '').replace(/\s+/g, ' ').trim();
     return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t;
   }
+  // As barras depois de t.me, wa.me e instagram.com estavam faltando no texto que você colou
+  // (provável efeito da colagem). Confira se o seu arquivo original tem as barras.
   function linkContato(tipo, v) {
-    if (tipo === 'Telegram') return 'https://t.me' + encodeURIComponent(v);
+    if (tipo === 'Telegram') return 'https://t.me/' + encodeURIComponent(v);
     if (tipo === 'WhatsApp') {
       var num = String(v || '').replace(/\D/g, '');
       if (num && !/^55/.test(num) && num.length <= 11) num = '55' + num;
       var msg = encodeURIComponent('Olá! Vi seu anúncio nos Classificados do Guia de Swing e gostaria de mais informações.');
-      return 'https://wa.me' + num + '?text=' + msg;
+      return 'https://wa.me/' + num + '?text=' + msg;
     }
-    if (tipo === 'Instagram') return 'https://instagram.com' + encodeURIComponent(String(v || '').replace(/^@/, ''));
+    if (tipo === 'Instagram') return 'https://instagram.com/' + encodeURIComponent(String(v || '').replace(/^@/, ''));
     if (tipo === 'E-mail') return 'mailto:' + v;
     return null;
   }
@@ -59,6 +61,7 @@
   function fotosDe(a) { return (a.fotos_publicas && a.fotos_publicas.length) ? a.fotos_publicas : (a.foto_publica ? [a.foto_publica] : []); }
   function urlAnuncio(a) { return '/classificados/anuncio/?id=' + encodeURIComponent(a.id); }
 
+  // "Ver contato" (usado no card e na página do anúncio)
   function revelarContato(a, ver, saida) {
     ver.disabled = true; ver.textContent = 'Carregando…';
     api('rpc/ver_contato', { method: 'POST', body: JSON.stringify({ p_id: a.id }) }).then(function (r) {
@@ -67,7 +70,7 @@
       var x = r[0], href = linkContato(x.contato_tipo, x.contato_valor);
       saida.appendChild(document.createTextNode(x.contato_tipo + ': '));
       if (href) { var l = el('a', '', rotuloContato(x.contato_tipo, x.contato_valor)); l.href = href; l.target = '_blank'; l.rel = 'noopener nofollow ugc'; saida.appendChild(l); }
-      saida.appendChild(el('small', '', 'Converse com respeito, sem pressa, e nunca envie dinheiro. Combine o primeiro encontro em local público.'));
+      saida.appendChild(el('small', 'cls-dica', 'Converse com respeito, sem pressa, e nunca envie dinheiro. Combine o primeiro encontro em local público.'));
       saida.classList.add('on');
       ver.remove();
     }).catch(function (e) { ver.disabled = false; ver.textContent = 'Ver contato'; saida.hidden = false; saida.textContent = e.message; });
@@ -135,6 +138,7 @@
 
   var CAMPOS = 'id,created_at,titulo,categoria,perfil,estado,cidade,bairro,descricao,contato_tipo,foto_publica,fotos_publicas,destaque,expira_em';
   function consulta(f, limite, offset) {
+    // destaque primeiro, depois os mais novos
     var q = 'classificados_publicos?select=' + CAMPOS + '&order=destaque.desc,created_at.desc&limit=' + limite + '&offset=' + (offset || 0);
     if (f.uf) q += '&estado=eq.' + encodeURIComponent(f.uf);
     if (f.cat) q += '&categoria=eq.' + encodeURIComponent(f.cat);
@@ -272,7 +276,7 @@
       q('an-titulo').textContent = a.titulo;
       q('an-meta').textContent = a.categoria + ' · ' + a.perfil + ' · ' + (a.bairro ? a.bairro + ' • ' : '') + a.cidade + ' - ' + a.estado + ' · Publicado em ' + dataBR(a.created_at);
       if (a.destaque) q('an-destaque').hidden = false;
-      q('an-descricao').textContent = a.descricao;
+      q('an-descricao').textContent = a.descricao; // texto puro (o CSS preserva as quebras de linha)
       if (a.expira_em) q('an-validade').textContent = 'No ar até ' + dataBR(a.expira_em) + '.';
       galeria(fotosDe(a), a.titulo);
       var ver = q('an-contato-btn'), saida = q('an-contato'), den = q('an-denunciar');
@@ -310,10 +314,14 @@
     var g = function (n) { var e = form.elements[n]; return e ? e.value : ''; };
     var erro = function (t) { msg.className = 'cls-msg erro'; msg.textContent = t; msg.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
 
+    // ===== NOVO: fotos (até 5), plano e contador de 3.000 caracteres =====
+    // Este bloco substitui TODO o código antigo de foto única (inFoto, fotoPronta, prev, uplT, okFoto, tiraFoto)
+    // e o contador de 500 caracteres. Use o objeto F no submit (veja as edições no fim do arquivo).
     var F = (function () {
       var inFotos = form.elements.fotos, grade = form.querySelector('[data-cls="fotos-grade"]');
-      var itens = [];
+      var itens = [];          // { atual:true, indice, url } (fotos já enviadas, na edição) ou { atual:false, dataUrl }
       var ocupado = false, aviso = null;
+      // elementos do formulário antigo de foto única: não são mais usados
       ['.cls-prev', '.cls-ok-foto', '.cls-tira-foto'].forEach(function (s) { var e = form.querySelector(s); if (e) e.hidden = true; });
 
       function dizer(t) {
@@ -324,7 +332,7 @@
       function desenhar() {
         if (!grade) return;
         grade.textContent = '';
-        var ordem = itens.filter(function (i) { return i.atual; }).concat(itens.filter(function (i) { return !i.atual; }));
+        var ordem = itens.filter(function (i) { return i.atual; }).concat(itens.filter(function (i) { return !i.atual; })); // o servidor grava: mantidas primeiro, novas depois
         itens = ordem;
         itens.forEach(function (it, n) {
           var li = el('li'), im = el('img'), b = el('button', '', '×');
@@ -336,7 +344,7 @@
       }
       if (inFotos) inFotos.addEventListener('change', function () {
         var arqs = Array.prototype.slice.call(inFotos.files || []);
-        inFotos.value = '';
+        inFotos.value = ''; // permite escolher o mesmo arquivo de novo
         if (!arqs.length) return;
         var livre = MAX_FOTOS - itens.length;
         dizer('');
@@ -359,6 +367,7 @@
         ocupado: function () { return ocupado; },
         novas: function () { return itens.filter(function (i) { return !i.atual; }).map(function (i) { return i.dataUrl; }); },
         manter: function () { return itens.filter(function (i) { return i.atual; }).map(function (i) { return i.indice; }); },
+        // true só se a categoria for comercial E o plano "Destaque" estiver marcado
         destaque: function () {
           if (COMERCIAIS.indexOf(g('categoria')) < 0) return false;
           var r = form.querySelector('input[name="plano"]:checked');
@@ -367,12 +376,14 @@
         definirPlano: function (destaque) {
           var r = form.querySelector('input[name="plano"][value="' + (destaque ? 'destaque' : 'padrao') + '"]'); if (r) r.checked = true;
         },
+        // modo edição (link do e-mail de recusa): mostra as fotos que já estão no anúncio
         carregarAtuais: function (token) {
           return funcao({ acao: 'fotos_edicao', token: token }).then(function (r) {
             (r.fotos || []).forEach(function (f) { itens.push({ atual: true, indice: f.indice, url: f.url }); });
             desenhar();
           }).catch(function () {});
         },
+        // depois de enviar: mostra o plano, o valor e o código do Pix no bloco [data-cls="pos-pago"]
         mostrarPix: function (r) {
           var pos = document.querySelector('[data-cls="pos-pago"]');
           if (!pos || !r || !r.comercial) return;
@@ -383,106 +394,20 @@
       };
     })();
 
-    var selCat = form.elements.categoria;
-    var boxPago = form.querySelector('[data-cls="aviso-pago"]');
-    var posPago = ok ? ok.querySelector('[data-cls="pos-pago"]') : null;
-    var posSwingr = ok ? ok.querySelector('[data-cls="pos-swingr"]') : null;
-    var atualizarCat = function () {
-      var v = selCat ? selCat.value : '';
-      var ehComercial = (COMERCIAIS.indexOf(v) >= 0);
-      var ehComunidade = (v === 'Casais Procuram' || v === 'Singles Procuram');
-      if (boxPago) boxPago.hidden = !ehComercial;
-      if (posPago) posPago.hidden = !ehComercial;
-      if (posSwingr) posSwingr.hidden = !ehComunidade;
-    };
-    if (selCat) { selCat.addEventListener('change', atualizarCat); atualizarCat(); }
-
-    if (tokenEd) {
-      document.querySelector('[data-cls="titulo-form"]').textContent = 'Editar anúncio';
-      var fl = document.querySelector('[data-cls="fluxo"]'); if (fl) fl.hidden = true;
-      var em = form.querySelector('.cls-email'); em.hidden = true; form.elements.email.required = false;
-      form.querySelector('button[type=submit]').textContent = 'Reenviar para moderação';
-      form.querySelector('.cls-enviar small').textContent = 'O anúncio volta para a moderação. Você recebe a resposta por email.';
-      api('rpc/carregar_edicao', { method: 'POST', body: JSON.stringify({ p_token: tokenEd }) }).then(function (r) {
-        if (!r || !r.length) { form.hidden = true; erroGeral('Este link de edição expirou ou já foi usado. Faça um novo anúncio.'); return; }
-        var a = r[0];
-        ['titulo', 'categoria', 'perfil', 'estado', 'cidade', 'bairro', 'descricao', 'contato_tipo', 'contato_valor'].forEach(function (k) { if (form.elements[k]) form.elements[k].value = a[k] || ''; });
-        var b = document.querySelector('[data-cls="editando"]'); b.hidden = false; b.querySelector('.cls-motivo').textContent = a.motivo_recusa || '';
-        F.definirPlano(a.destaque);
-        F.carregarAtuais(tokenEd);
-        form.elements.descricao.dispatchEvent(new Event('input'));
-        form.elements.contato_tipo.dispatchEvent(new Event('change'));
-        atualizarCat();
-      }).catch(function (e) { erroGeral(e.message); });
-    }
-    function erroGeral(t) { var p = el('p', 'cls-msg erro', t); form.parentNode.insertBefore(p, form); }
-
-    form.addEventListener('submit', function (ev) {
-      ev.preventDefault();
-      if (!form.checkValidity()) { form.reportValidity(); return; }
-      if (F.ocupado()) { erro('Aguarde as fotos terminarem de carregar.'); return; }
-      msg.textContent = ''; msg.className = 'cls-msg';
-      var b = form.querySelector('button[type=submit]'), txt = b.textContent; b.disabled = true; b.textContent = 'Enviando…';
-      var dados = { destaque: F.destaque() };
-      ['titulo', 'categoria', 'perfil', 'estado', 'cidade', 'bairro', 'descricao', 'contato_tipo', 'contato_valor'].forEach(function (k) { dados[k] = g(k); });
-      var corpo = tokenEd
-        ? { acao: 'editar', token: tokenEd, dados: dados, fotos: F.novas(), manter: F.manter() }
-        : { acao: 'enviar', dados: dados, email: g('email'), fotos: F.novas(), site: g('site'), segundos: Math.round((Date.now() - aberto) / 1000) };
-      funcao(corpo).then(function (r) {
-        form.hidden = true;
-        var rem = document.querySelector('[data-cls="rem-box"]'); if (rem) rem.hidden = true;
-        var alvo = tokenEd ? okEd : ok;
-        if (!tokenEd) {
-          idCriado = r.id;
-          ok.querySelector('.cls-ok-email').textContent = r.email || g('email');
-          if (r.aviso) { var m = ok.querySelector('.cls-msg'); m.className = 'cls-msg erro'; m.textContent = r.aviso; }
-          F.mostrarPix(r);
-        }
-        var ed = document.querySelector('[data-cls="editando"]'); if (ed) ed.hidden = true;
-        alvo.hidden = false; alvo.scrollIntoView({ block: 'start' });
-      }).catch(function (e) { b.disabled = false; b.textContent = txt; erro(e.message); });
-    });
-
-    var reenv = document.querySelector('[data-cls="reenviar"]');
-    if (reenv) reenv.addEventListener('click', function () {
-      var m = ok.querySelector('.cls-msg'); m.className = 'cls-msg'; m.textContent = 'Enviando…';
-      reenv.disabled = true;
-      funcao({ acao: 'reenviar', id: idCriado }).then(function () { m.className = 'cls-msg ok'; m.textContent = 'Pronto, enviamos de novo. Confira também o spam.'; })
-        .catch(function (e) { m.className = 'cls-msg erro'; m.textContent = e.message; })
-        .then(function () { setTimeout(function () { reenv.disabled = false; }, 120000); });
-    });
-
-    var ct = form.elements.contato_tipo, cv = form.elements.contato_valor;
-    var dica = { Telegram: '@seu_usuario', WhatsApp: 'DDD + número, só números', Instagram: '@seu_usuario', 'E-mail': 'voce@exemplo.com' };
-    var atual = function () { cv.placeholder = dica[ct.value] || ''; };
-    ct.addEventListener('change', atual); atual();
+    // >>> COLE AQUI o resto do seu bloco do formulário (submit, reenviar, contato_tipo, atualizarCat),
+    // >>> aplicando as 6 edições listadas no fim deste arquivo.
   }
 
-  /* ---------- Confirmar email (/classificados/confirmar/?t=...) ---------- */
-  var conf = document.querySelector('[data-cls="confirmar"]');
-  if (conf) {
-    var h1 = conf.querySelector('h1'), p = conf.querySelector('p');
-    var fim = function (titulo, texto, classe) { h1.textContent = titulo; p.textContent = texto; conf.classList.add(classe); };
-    var tk = params.get('t') || '';
-    if (!tk) fim('Link incompleto', 'Abra o link exatamente como veio no email.', 'erro');
-    else api('rpc/confirmar_email', { method: 'POST', body: JSON.stringify({ p_token: tk }) }).then(function (r) {
-      if (r === 'ok') fim('Email confirmado!', 'Seu anúncio foi para a moderação. Confirmar o email não garante a publicação: se o anúncio seguir as regras, ele entra no ar e você recebe um email. Se não, você recebe o motivo e um link para corrigir.', 'ok');
-      else if (r === 'ja') fim('Este email já foi confirmado', 'Seu anúncio já está na moderação ou já foi analisado. A resposta chega por email.', 'ok');
-      else fim('Link inválido ou expirado', 'O link vale por 48 horas. Se passou do prazo, faça o anúncio de novo.', 'erro');
-    }).catch(function (e) { fim('Não foi possível confirmar agora', e.message, 'erro'); });
-  }
-
-  /* ---------- Remover o próprio anúncio ---------- */
-  var rem = document.querySelector('[data-cls="remover"]');
-  if (rem) {
-    var cod = params.get('remover');
-    if (cod) { rem.elements.codigo.value = cod; var box2 = document.querySelector('[data-cls="rem-box"]'); if (box2) { box2.open = true; box2.scrollIntoView({ block: 'center' }); } }
-    rem.addEventListener('submit', function (ev) {
-      ev.preventDefault();
-      var m = rem.querySelector('.cls-msg'); m.className = 'cls-msg'; m.textContent = '';
-      funcao({ acao: 'remover', codigo: rem.elements.codigo.value })
-        .then(function (r) { m.className = 'cls-msg ' + (r && r.ok ? 'ok' : 'erro'); m.textContent = r && r.ok ? 'Anúncio removido.' : 'Código não encontrado.'; })
-        .catch(function (e) { m.className = 'cls-msg erro'; m.textContent = e.message; });
-    });
-  }
+  // >>> COLE AQUI o seu bloco de confirmar e remover, sem alterações.
 })();
+
+/* =====================================================================
+   EDIÇÕES NO SEU BLOCO DO FORMULÁRIO (o trecho que você abreviou com "...")
+   1) Apague tudo que usa inFoto, fotoPronta, prev, uplT, okFoto e tiraFoto (foto única) e o contador de 500 caracteres.
+   2) No submit, antes de enviar:  if (F.ocupado()) { erro('Aguarde as fotos terminarem de carregar.'); return; }
+   3) No objeto "dados" (titulo, categoria, perfil, ...) acrescente:  destaque: F.destaque()
+   4) Ação 'enviar':  troque  foto: fotoPronta  por  fotos: F.novas()
+   5) Ação 'editar':  troque  foto: ..., remover_foto: ...  por  fotos: F.novas(), manter: F.manter()
+   6) Onde hoje você usa o resultado de carregar_edicao (tem_foto):  F.definirPlano(r.destaque); F.carregarAtuais(tokenEd);
+      E depois que o 'enviar' der certo (resposta r):  F.mostrarPix(r);
+   ===================================================================== */
