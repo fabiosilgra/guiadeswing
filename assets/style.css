@@ -958,3 +958,109 @@ img.sens { filter: blur(24px) brightness(.75); transform: scale(1.12); transitio
 .festa-img > .festa-data { z-index: 2; }
 .fx-mini-img .sens-aviso b { font-size: 10px; padding: 1px 6px; border-width: 1px; }
 .fx-mini-img .sens-aviso span { display: none; }
+/* =====================================================================
+   Classificados + página /anuncie/ · ajustes v5
+   COMO USAR: cole este bloco no FINAL do assets/style.css (depois das regras de classificados).
+   Ele sobrescreve o que for preciso; não precisa apagar as regras antigas, mas pode remover depois
+   as de grade 2 colunas e de card horizontal de .cls-card/.cls-thumb/.cls-corpo, que ficam sem uso na listagem.
+   ===================================================================== */
+:root{--ouro:#E0A800;--ouro-bg:#FFF7D6;--ouro-esc:#7A5600}
+
+/* ---------- 1) Listagem: 3 colunas (desktop) · 2 (tablet) · 1 (celular) ---------- */
+[data-cls="lista"] .cls-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:stretch}
+@media(min-width:561px){[data-cls="lista"] .cls-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:981px){[data-cls="lista"] .cls-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* mensagens ("Carregando…", "Nenhum anúncio…") e o bloco promocional ocupam a linha toda */
+[data-cls="lista"] .cls-grid>.cls-vazio,
+[data-cls="lista"] .cls-grid>[class*="cls-promo"]{grid-column:1/-1}
+
+/* ---------- Card vertical: foto/avatar no topo, texto embaixo ---------- */
+[data-cls="lista"] .cls-card{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden;min-width:0}
+[data-cls="lista"] .cls-thumb{width:100%;max-width:none;height:auto;aspect-ratio:16/10;flex:none;border-radius:0;margin:0}
+[data-cls="lista"] .cls-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+[data-cls="lista"] .cls-thumb-av{display:flex;align-items:center;justify-content:center;background:var(--rosa)}
+[data-cls="lista"] .cls-corpo{display:flex;flex-direction:column;flex:1;min-width:0;padding:14px}
+[data-cls="lista"] .cls-titulo{overflow-wrap:anywhere}
+[data-cls="lista"] .cls-desc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+[data-cls="lista"] .cls-pe{margin-top:auto;padding-top:10px}
+
+/* ---------- Card em destaque (a classe global .destaque tem fundo escuro: aqui forçamos cores legíveis) ---------- */
+.cls-card.destaque{border-color:var(--ouro);background:linear-gradient(180deg,var(--ouro-bg) 0,var(--branco) 70px);color:var(--tinta);box-shadow:0 0 0 2px var(--ouro-bg),0 6px 18px rgba(224,168,0,.18)}
+.cls-card.destaque .cls-titulo,.cls-card.destaque .cls-titulo a,.cls-card.destaque .cls-loc,.cls-card.destaque .cls-desc,.cls-card.destaque .cls-data{color:var(--tinta)}
+.cls-card.destaque .cls-data{color:var(--suave)}
+.cls-dest{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--ouro);color:var(--tinta);font-size:12px;font-weight:700;letter-spacing:.02em}
+p.cls-dest{margin:0 0 8px}
+.cls-clicavel{cursor:pointer}
+.cls-titulo a{color:inherit;text-decoration:none}
+.cls-titulo a:hover,.cls-titulo a:focus-visible{color:var(--vermelho);text-decoration:underline}
+.cls-thumb{position:relative}
+.cls-fotos-n{position:absolute;right:6px;bottom:6px;padding:1px 8px;border-radius:99px;background:rgba(28,28,32,.82);color:var(--branco);font-size:11px;font-weight:600}
+
+/* ---------- 2) Contato revelado (card e página do anúncio): frase em linha separada ---------- */
+.cls-saida[hidden]{display:none}
+.cls-saida small,.cls-dica{display:block;margin-top:6px}
+/* na página do anúncio o contato usa a mesma caixa do card (.cls-saida.on); este reforço garante o visual caso a regra do card seja específica da listagem */
+.cls-an-contato .cls-saida.on{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--verde-bg);color:var(--verde);overflow-wrap:anywhere}
+.cls-an-contato .cls-saida.on a{color:var(--verde);font-weight:700}
+
+/* ---------- 3) Página /anuncie/ ---------- */
+/* plano "Classificado em Destaque": nome novo para não colidir com o .destaque global */
+.plano-ouro{background:linear-gradient(180deg,var(--ouro-bg),var(--branco));color:var(--tinta);border:2px solid var(--ouro);border-radius:16px;box-shadow:0 6px 18px rgba(224,168,0,.18)}
+.plano-ouro h2,.plano-ouro h3,.plano-ouro p,.plano-ouro li,.plano-ouro strong{color:var(--tinta)}
+.plano-ouro .plano-selo{display:inline-block;margin:0 0 8px;padding:2px 10px;border-radius:99px;background:var(--ouro);color:var(--tinta);font-size:12px;font-weight:700}
+.texto .btn-cta,.texto .btn-cta:hover,.texto .btn-cta:focus-visible{color:#fff !important}
+
+/* ---------- Mockup: Card Padrão × Card em Destaque ---------- */
+.mk-cls{margin:24px 0}
+.mk-cls-fundo{padding:14px;border:1px solid var(--borda);border-radius:16px;background:var(--fundo)}
+.mk-cls-topo{display:flex;justify-content:space-between;gap:8px;margin:0 0 12px;padding:8px 12px;border-radius:10px;background:var(--branco);border:1px solid var(--borda);font-size:12px;color:var(--suave)}
+.mk-cls-linha{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:560px){.mk-cls-linha{grid-template-columns:minmax(0,1fr)}}
+.mk-col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.mk-card{position:relative;display:flex;flex-direction:column;flex:1;overflow:hidden;border:1px solid var(--borda);border-radius:14px;background:var(--branco);color:var(--tinta)}
+.mk-foto{position:relative;aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--rosa2),var(--rosa))}
+.mk-av{display:flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;background:var(--vermelho);color:#fff;font-weight:800}
+.mk-corpo{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px}
+.mk-bdg{display:flex;flex-wrap:wrap;gap:5px}
+.mk-bdg span{padding:1px 8px;border-radius:99px;background:var(--fundo);border:1px solid var(--borda);font-size:11px;color:var(--suave)}
+.mk-card h4{margin:2px 0 0;font-size:15px;line-height:1.25;color:var(--tinta)}
+.mk-loc{margin:0;font-size:12px;color:var(--suave)}
+.mk-linhas{display:grid;gap:5px;margin:4px 0}
+.mk-linhas i{display:block;height:7px;border-radius:4px;background:var(--borda)}
+.mk-linhas i.curta{width:60%}
+.mk-bt{align-self:flex-start;padding:6px 12px;border-radius:8px;background:var(--vermelho);color:#fff;font-size:12px;font-weight:700}
+.mk-card-ouro{border:2px solid var(--ouro);background:linear-gradient(180deg,var(--ouro-bg) 0,var(--branco) 70px);box-shadow:0 0 0 3px var(--ouro-bg),0 8px 22px rgba(224,168,0,.25)}
+.mk-card-ouro .mk-dest{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--ouro);color:var(--tinta);font-size:11px;font-weight:700}
+.mk-card-ouro .mk-bdg span{background:var(--branco)}
+.mk-topo-pill{position:absolute;left:8px;top:8px;padding:2px 9px;border-radius:99px;background:rgba(28,28,32,.82);color:#fff;font-size:11px;font-weight:600}
+.mk-rot{padding:8px 12px;border-radius:10px;background:var(--branco);border:1px solid var(--borda);font-size:13px;text-align:center;color:var(--tinta)}
+.mk-rot b{display:block;font-size:15px}
+.mk-rot-ouro{border-color:var(--ouro);background:var(--ouro-bg)}
+.mk-cls figcaption,.mk-ban figcaption{margin-top:8px;font-size:13px;color:var(--suave)}
+
+/* ---------- Mockup: banners na página de cidade/estado (proporções reais) ---------- */
+.mk-ban{margin:24px auto;max-width:900px}
+.mk-pag{display:grid;gap:8px;padding:10px;border:1px solid var(--borda);border-radius:16px;background:var(--branco)}
+.mk-nav{display:flex;align-items:center;justify-content:space-between;height:26px;padding:0 10px;border-radius:8px;background:var(--fundo);font-size:10px;color:var(--suave)}
+.mk-b{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px;text-align:center;border:2px dashed var(--vermelho);border-radius:8px;background:var(--rosa);color:var(--vermelho-esc);min-width:0;overflow:hidden}
+.mk-b .mk-tag{padding:1px 8px;border-radius:99px;background:var(--vermelho);color:#fff;font-size:clamp(8px,1.6vw,12px);font-weight:800;letter-spacing:.03em;text-transform:uppercase;line-height:1.5}
+.mk-b strong{font-size:clamp(8px,1.5vw,12px);color:var(--vermelho-esc)}
+.mk-b small{font-size:clamp(7px,1.2vw,10px);color:var(--suave)}
+.mk-topo{aspect-ratio:1375/280}
+.mk-meio{display:grid;grid-template-columns:minmax(0,1fr) 30.5%;gap:8px}
+.mk-principal{display:grid;grid-template-rows:auto 1fr;gap:8px;min-width:0}
+.mk-car-linha{display:grid;grid-template-columns:45.6% minmax(0,1fr);gap:8px}
+.mk-car{aspect-ratio:436/326}
+.mk-car::before,.mk-car::after{position:absolute;top:50%;transform:translateY(-50%);font-size:clamp(10px,2vw,16px);color:var(--vermelho);content:"‹"}
+.mk-car::before{left:5px}.mk-car::after{content:"›";right:5px}
+.mk-lista{display:grid;gap:6px;align-content:start}
+.mk-lista i,.mk-conteudo i{display:block;border-radius:6px;background:var(--fundo);border:1px solid var(--borda)}
+.mk-lista i{height:14px}
+.mk-conteudo{display:grid;gap:6px;align-content:stretch;grid-auto-rows:minmax(34px,1fr)}
+.mk-laterais{display:grid;gap:8px;align-content:start}
+.mk-lat{aspect-ratio:420/551}
+.mk-rodape{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mk-rod{aspect-ratio:436/326}
+.mk-leg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 14px;margin:12px 0 0;padding:0;list-style:none;font-size:13px}
+.mk-leg li{display:flex;gap:8px;align-items:baseline}
+.mk-leg b{color:var(--vermelho-esc)}
