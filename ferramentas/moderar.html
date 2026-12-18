@@ -15,9 +15,8 @@ button{cursor:pointer;background:#fff}button:disabled{opacity:.5;cursor:wait}
 .ft{width:110px}.ft label{display:flex;gap:5px;align-items:center;font-size:12px;margin-top:4px;cursor:pointer}.ft input{padding:0;margin:0}
 .ft.pub .th{outline:2px solid #1f6b47}.ft.off .th{opacity:.35}
 .card h3{margin:0 0 4px}.meta{color:#5e5b5c;font-size:13px}.den{color:#dd0210;font-weight:700}p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:#eee}.st.ativo{background:#e3f2ea;color:#1f6b47}.st.pendente{background:#fff5db;color:#7a5600}.st.rejeitado{background:#fdecee;color:#b50009}.st.destaque{background:#fff0c2;color:#7a5600}
+.st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:#eee}.st.ativo{background:#e3f2ea;color:#1f6b47}.st.pendente{background:#fff5db;color:#7a5600}.st.rejeitado{background:#fdecee;color:#b50009}.st.destaque{background:#fff0c2;color:#7a5600}.st.aguardando_pagamento{background:#e6effb;color:#1c4f8f}
 .plano{background:#f6f4f3;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:14px}
-.pix{display:flex;gap:6px;align-items:center;font-weight:600;cursor:pointer}.pix input{padding:0;margin:0}
 .recusa{background:#fdecee;border-radius:10px;padding:10px;display:grid;gap:8px;margin-top:6px}.recusa textarea{min-height:70px}
 .aviso{font-size:13px;color:#5e5b5c}.motivo{background:#fdecee;border-radius:8px;padding:6px 10px;font-size:13px}
 @media(max-width:560px){.ft,.th{width:96px}.th{height:96px}}
@@ -27,7 +26,7 @@ button{cursor:pointer;background:#fff}button:disabled{opacity:.5;cursor:wait}
 <div class="row"><input id="url" placeholder="https://xxxx.supabase.co" size="34"><input id="key" placeholder="chave anon public" size="34"></div>
 <div class="row"><input id="email" type="email" placeholder="seu e-mail de moderador"><input id="senha" type="password" placeholder="senha"><button id="entrar" class="ok">Entrar</button></div><p id="msg"></p></div></div>
 <div id="painel" hidden>
-<div class="row"><select id="filtro"><option value="pendente">Para moderar (email confirmado)</option><option value="denunciados">Denunciados</option><option value="ativo">No ar</option><option value="rejeitado">Recusados</option><option value="aguardando">Aguardando o anunciante confirmar o email</option></select><button id="recarregar">Atualizar</button><button id="sair">Sair</button><span id="total" class="aviso"></span></div>
+<div class="row"><select id="filtro"><option value="pendente">Para moderar (email confirmado)</option><option value="aguardando_pagamento">Aguardando pagamento (Pix)</option><option value="denunciados">Denunciados</option><option value="ativo">No ar</option><option value="rejeitado">Recusados</option><option value="aguardando">Aguardando o anunciante confirmar o email</option></select><button id="recarregar">Atualizar</button><button id="sair">Sair</button><span id="total" class="aviso"></span></div>
 <div id="lista"></div></div>
 <script>
 var $=function(i){return document.getElementById(i)},tok=null,U,K;
@@ -38,6 +37,7 @@ var MOTIVOS=['A descrição traz telefone, email, @ ou link. Use o campo “Seu 
  'O anúncio expõe dados ou fotos de outra pessoa.',
  'O texto está incompleto ou difícil de entender. Conte melhor quem vocês são e o que procuram.',
  'A categoria ou o perfil escolhido não combina com o anúncio.'];
+var ROTULO={pendente:'pendente',aguardando_pagamento:'aguardando pagamento',ativo:'ativo',rejeitado:'rejeitado',aguardando:'aguardando email'};
 function sv(k,v){try{localStorage.setItem(k,v)}catch(e){}}function ld(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
 $('url').value=ld('mod.url');$('key').value=ld('mod.key');$('email').value=ld('mod.email');
 function api(p,o){o=o||{};var A={};if(tok)A.Authorization='Bearer '+tok;else if(/^eyJ/.test(K))A.Authorization='Bearer '+K;
@@ -55,7 +55,7 @@ function t(tag,txt,cls){var e=document.createElement(tag);if(txt!=null)e.textCon
 function reais(c){return (c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
 function refPix(id){return 'GDS-'+String(id).replace(/-/g,'').slice(0,8).toUpperCase()}
 function dia(x){return new Date(x).toLocaleDateString('pt-BR')}
-// Miniaturas: pendentes (privadas, com checkbox "Publicar") e publicadas
+// Miniaturas: pendentes (privadas, com checkbox "Publicar") e já aprovadas/publicadas
 function galeria(a,box){
  var priv=a.fotos_privadas||[],pub=a.fotos_publicas||[],checks=[];
  priv.forEach(function(p,i){
@@ -67,38 +67,39 @@ function galeria(a,box){
    var u=U+'/storage/v1'+j.signedURL;l.href=u;l.target='_blank';im.src=u;im.alt='Foto '+(i+1)+' enviada';l.appendChild(im)}).catch(function(e){l.textContent='Erro: '+e.message})});
  pub.forEach(function(p,i){
   var f=t('div',null,'ft pub'),l=t('a',null,'th'),im=t('img'),u=U+'/storage/v1/object/public/classificados-fotos/'+encodeURIComponent(p);
-  l.href=u;l.target='_blank';im.src=u;im.alt='Foto '+(i+1)+' publicada';l.appendChild(im);f.appendChild(l);f.appendChild(t('div','No ar #'+(i+1)+(i===0?' (capa)':''),'aviso'));box.appendChild(f)});
+  l.href=u;l.target='_blank';im.src=u;im.alt='Foto '+(i+1)+' aprovada';l.appendChild(im);f.appendChild(l);f.appendChild(t('div',(a.status==='ativo'?'No ar #':'Aprovada #')+(i+1)+(i===0?' (capa)':''),'aviso'));box.appendChild(f)});
  return checks}
 function card(a){var c=t('div',null,'card'+(a.destaque?' dest':'')),com=COMERCIAIS.indexOf(a.categoria)>-1,d=c;
+ var valor=a.valor_centavos||(a.destaque?1490:590);
  d.appendChild(t('h3',(a.destaque?'★ ':'')+a.titulo));
- var m=t('div',null,'meta');m.appendChild(t('span',a.status,'st '+a.status));
+ var m=t('div',null,'meta');m.appendChild(t('span',ROTULO[a.status]||a.status,'st '+a.status));
  if(a.destaque)m.appendChild(t('span','★ DESTAQUE','st destaque'));
  m.appendChild(document.createTextNode(' '+a.categoria+' · '+a.perfil+' · '+a.cidade+(a.bairro?' / '+a.bairro:'')+' · '+a.estado+' · '+new Date(a.created_at).toLocaleString('pt-BR')));d.appendChild(m);
  if(com){var pl=t('div',null,'plano');
   pl.appendChild(t('b',a.destaque?'Anúncio em Destaque · 15 dias no topo':'Publicação padrão · 30 dias'));
-  pl.appendChild(document.createTextNode(' · Valor: '+(a.valor_centavos?reais(a.valor_centavos):'— (anúncio antigo)')+' · Código Pix: '));
+  pl.appendChild(document.createTextNode(' · Valor: '+reais(valor)+' · Código Pix: '));
   pl.appendChild(t('b',refPix(a.id)));
-  pl.appendChild(document.createTextNode(a.pago_em?' · ✔ Pix confirmado em '+dia(a.pago_em):' · Pix ainda não confirmado'));d.appendChild(pl)}
+  pl.appendChild(document.createTextNode(a.pago_em?' · ✔ Pix confirmado em '+dia(a.pago_em):(a.status==='aguardando_pagamento'?' · ⏳ Aprovado, aguardando o Pix':' · O Pix é enviado por e-mail quando você aprovar')));d.appendChild(pl)}
  var g=t('div',null,'gal'),checks=galeria(a,g);if(g.children.length)d.appendChild(g);
  if(checks.length)d.appendChild(t('p','Desmarque as fotos que NÃO devem ir ao ar: elas serão apagadas. A primeira foto marcada vira a capa.','aviso'));
  d.appendChild(t('p',a.descricao));
  var fim=a.expira_em||a.expires_at;
- d.appendChild(t('p','Contato: '+a.contato_tipo+' · '+a.contato_valor+'\nEmail: '+(a.email?a.email+(a.email_confirmado_em?' (confirmado)':' (não confirmado)'):'— (anúncio antigo, sem email)')+'\n'+(a.status==='ativo'?'Vence: '+dia(fim):'A validade só começa a contar na aprovação.'),'meta'));
+ d.appendChild(t('p','Contato: '+a.contato_tipo+' · '+a.contato_valor+'\nEmail: '+(a.email?a.email+(a.email_confirmado_em?' (confirmado)':' (não confirmado)'):'— (anúncio antigo, sem email)')+'\n'+(a.status==='ativo'?'Vence: '+dia(fim):'A validade só começa a contar na publicação.'),'meta'));
  if(a.motivo_recusa)d.appendChild(t('p','Recusado antes: '+a.motivo_recusa,'motivo'));
  if(a.denuncias)d.appendChild(t('p',a.denuncias+' denúncia(s)','den'));
- var pix=null;
- if(com&&a.status!=='ativo'&&a.status!=='aguardando'&&!a.pago_em){
-  var pl2=t('label',null,'pix');pix=t('input');pix.type='checkbox';pl2.appendChild(pix);
-  pl2.appendChild(document.createTextNode(' Pix recebido / confirmado ('+(a.valor_centavos?reais(a.valor_centavos)+' · ':'')+refPix(a.id)+')'));d.appendChild(pl2)}
  var r=t('div',null,'row'),saida=t('p',null,'aviso');d.appendChild(r);d.appendChild(saida);
- function btn(txt,cls,fn2){var b=t('button',txt,cls);b.type='button';b.onclick=function(){b.disabled=true;saida.textContent='Salvando…';fn2().then(function(x){if(x&&x.email===false){alert('Feito, mas o email não foi enviado (confira o Resend).')}listar()}).catch(function(e){saida.textContent=e.message;b.disabled=false})};r.appendChild(b);return b}
- if(a.status!=='ativo'&&a.status!=='aguardando')btn('Aprovar','ok',function(){
+ function btn(txt,cls,fn2){var b=t('button',txt,cls);b.type='button';b.onclick=function(){b.disabled=true;saida.textContent='Salvando…';fn2().then(function(x){if(x&&x.email===false){alert('Feito, mas o email não foi enviado (confira o Resend e o PIX_CHAVE).')}listar()}).catch(function(e){saida.textContent=e.message;b.disabled=false})};r.appendChild(b);return b}
+ // Aprovar: comercial sem pagamento vai para "aguardando pagamento" e o anunciante recebe o Pix
+ if(a.status!=='ativo'&&a.status!=='aguardando'&&a.status!=='aguardando_pagamento')btn(com&&!a.pago_em?'Aprovar e enviar Pix':'Aprovar','ok',function(){
   var corpo={id:a.id,decisao:'aprovar'};
-  if(pix){if(!pix.checked)return Promise.reject(new Error('Marque “Pix recebido / confirmado” antes de aprovar.'));corpo.pago=true}
   if(checks.length){var idx=[];checks.forEach(function(cb,i){if(cb.checked)idx.push(i)});
-   if(!idx.length&&!confirm('Nenhuma foto marcada. Publicar o anúncio sem fotos?'))return Promise.reject(new Error('Cancelado'));
+   if(!idx.length&&!confirm('Nenhuma foto marcada. Aprovar o anúncio sem fotos?'))return Promise.reject(new Error('Cancelado'));
    corpo.fotos_aprovadas=idx}
   return fn(corpo)});
+ if(a.status==='aguardando_pagamento'){
+  btn('Confirmar Pix e Publicar','ok',function(){
+   return confirm('Confirma que o Pix de '+reais(valor)+' ('+refPix(a.id)+') já caiu na conta? O anúncio será publicado agora.')?fn({id:a.id,decisao:'confirmar_pagamento'}):Promise.reject(new Error('Cancelado'))});
+  btn('Reenviar e-mail do Pix','',function(){return fn({id:a.id,decisao:'reenviar_pix'}).then(function(x){saida.textContent='E-mail do Pix reenviado.';return x})})}
  if(a.status==='ativo')btn('Tirar do ar','',function(){return fn({id:a.id,decisao:'tirar'})});
  if(a.status!=='rejeitado'&&a.status!=='aguardando'){var rb=t('button','Recusar com motivo','');rb.type='button';r.appendChild(rb);rb.onclick=function(){rb.hidden=true;d.insertBefore(recusa(a,saida),saida)}}
  btn('Apagar','no',function(){return confirm('Apagar de vez? Isso também apaga as fotos.')?fn({id:a.id,decisao:'apagar'}):Promise.reject(new Error('Cancelado'))});
