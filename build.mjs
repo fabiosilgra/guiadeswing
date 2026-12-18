@@ -1319,21 +1319,85 @@ function* posts_outros(p) {
 }
 
 function paginasTexto() {
-  paginaTexto('anuncie/index.html', `Anuncie no ${cfg.nome}`, 'Espaços de publicidade para quem quer falar com o público adulto que procura casas e baladas liberais.', () => `
-<p>O ${esc(cfg.nome)} reúne pessoas que procuram casas de swing, baladas liberais e clubes na sua região. Anunciar aqui é falar com um público adulto, local e com intenção de sair.</p>
-<h2>Espaços disponíveis</h2>
-<table><thead><tr><th>Espaço</th><th>Onde aparece</th><th>Tamanho</th></tr></thead><tbody>
-<tr><td>Topo</td><td>Faixa larga no alto das páginas de região e de tipo. Fixo ou em carrossel com troca suave (fade)</td><td>${esc(banners.topo.tamanho)} px</td></tr>
-<tr><td>Lateral (2 espaços)</td><td>Um abaixo do outro, ao lado da lista e da página de cada lugar</td><td>${esc(banners.lateral1.tamanho)} px</td></tr>
-<tr><td>Rodapé (3 espaços)</td><td>Lado a lado, antes do rodapé, em todas as páginas</td><td>${esc(banners.rodape1.tamanho)} px</td></tr>
-<tr><td>Destaque</td><td>Carrossel de até 10 baladas, festas e eventos no topo da lista do estado</td><td>Imagem a combinar</td></tr>
+    paginaTexto('anuncie/index.html', `Anuncie no ${cfg.nome}`, 'Espaços de publicidade e classificados comerciais para quem quer falar com o público liberal.', () => `
+<p>O <strong>${esc(cfg.nome)}</strong> reúne milhares de pessoas que procuram casas de swing, baladas liberais, eventos e serviços na sua região. Escolha entre publicar um <strong>classificado imediato</strong> ou reservar <strong>banners exclusivos</strong> nas páginas do guia.</p>
+
+<h2>1. Classificados Comerciais (Exclusivo na Seção de Classificados)</h2>
+<p>Ideal para divulgar festas, eventos, massagens, ensaios, hotéis e produtos do meio liberal diretamente na área de classificados:</p>
+<div class="anuncie-planos">
+  <div class="anuncie-plano">
+    <span class="anuncie-tag">Mais acessível</span>
+    <h3>Classificado Padrão</h3>
+    <p class="anuncie-preco">R$ 5,90 <small>/ 30 dias</small></p>
+    <ul>
+      <li>Exclusivo para a página de classificados</li>
+      <li>Até 5 fotos revisadas e texto de até 3.000 caracteres</li>
+      <li>Botão direto para seu WhatsApp, Telegram ou Instagram</li>
+    </ul>
+    <a class="btn" href="${CTX.u('classificados/anunciar/')}">Criar anúncio padrão →</a>
+  </div>
+  <div class="anuncie-plano destaque">
+    <span class="anuncie-tag ouro">★ Máxima visibilidade</span>
+    <h3>Classificado em Destaque</h3>
+    <p class="anuncie-preco">R$ 14,90 <small>/ 15 dias</small></p>
+    <ul>
+      <li><strong>Aparece no topo</strong> das buscas e da página do seu estado</li>
+      <li>Card com borda e selo dourado de destaque</li>
+      <li>Até 5 fotos, descrição completa e contato direto</li>
+    </ul>
+    <a class="btn-cta" href="${CTX.u('classificados/anunciar/')}">Criar anúncio em destaque →</a>
+  </div>
+</div>
+
+<h2>2. Banners Exclusivos nas Páginas do Guia (Sob Consulta)</h2>
+<p>Diferente dos classificados, os banners aparecem fixos dentro do conteúdo principal do portal. Os valores são personalizados conforme o <strong>alcance</strong> (página de uma casa, zona, estado inteiro ou site todo) e o <strong>período</strong> (semanal para festas pontuais, quinzena ou pacote mensal):</p>
+
+<div class="anuncie-mockup" aria-label="Mapa visual dos espaços de banner no site">
+  <div class="mk-nav">Cabeçalho e Menu do ${esc(cfg.nome)}</div>
+  <div class="mk-slot mk-topo">
+    <strong>Banner Topo (Faixa Larga)</strong>
+    <span>${esc(banners.topo.tamanho)} px · Alto impacto no topo das páginas</span>
+  </div>
+  <div class="mk-corpo">
+    <div class="mk-lista">
+      <div class="mk-slot mk-destaque">
+        <strong>Carrossel Destaque</strong>
+        <span>Até 10 casas/eventos no topo da lista do estado</span>
+      </div>
+      <div class="mk-item-fake">Listagem de casas e baladas da região…</div>
+      <div class="mk-item-fake">Listagem de casas e baladas da região…</div>
+    </div>
+    <aside class="mk-lado">
+      <div class="mk-slot mk-lat">
+        <strong>Lateral 1</strong>
+        <span>${esc(banners.lateral1.tamanho)} px</span>
+      </div>
+      <div class="mk-slot mk-lat">
+        <strong>Lateral 2</strong>
+        <span>${esc(banners.lateral1.tamanho)} px</span>
+      </div>
+    </aside>
+  </div>
+  <div class="mk-rodape-grid">
+    <div class="mk-slot mk-rod"><strong>Rodapé 1</strong><span>${esc(banners.rodape1.tamanho)} px</span></div>
+    <div class="mk-slot mk-rod"><strong>Rodapé 2</strong><span>${esc(banners.rodape1.tamanho)} px</span></div>
+    <div class="mk-slot mk-rod"><strong>Rodapé 3</strong><span>${esc(banners.rodape1.tamanho)} px</span></div>
+  </div>
+</div>
+
+<table><thead><tr><th>Espaço</th><th>Onde aparece</th><th>Tamanho da arte</th></tr></thead><tbody>
+<tr><td><strong>Topo</strong></td><td>Faixa larga no alto das páginas de região e de tipo (fixo ou carrossel).</td><td>${esc(banners.topo.tamanho)} px</td></tr>
+<tr><td><strong>Lateral (2 espaços)</strong></td><td>Um abaixo do outro, ao lado da lista e da página de cada lugar.</td><td>${esc(banners.lateral1.tamanho)} px</td></tr>
+<tr><td><strong>Rodapé (3 espaços)</strong></td><td>Lado a lado, antes do rodapé, em todas as páginas do site.</td><td>${esc(banners.rodape1.tamanho)} px</td></tr>
+<tr><td><strong>Destaque</strong></td><td>Carrossel de até 10 baladas, festas e eventos no topo da lista do estado.</td><td>Imagem a combinar</td></tr>
 </tbody></table>
-<h2>Como funciona</h2>
-<ol><li>Você escolhe o espaço e a região (estado ou zona).</li><li>Envia a imagem no tamanho indicado e o link de destino.</li><li>Publicamos e você acompanha o período combinado.</li></ol>
-<h2>Regras para os anúncios</h2>
-<p>O site é para maiores de 18 anos, mas não aceitamos imagens explícitas, nudez ou conteúdo que exponha pessoas sem autorização. Anúncios que não seguirem essa regra serão recusados.</p>
-<p>Estamos em fase de testes: os primeiros anunciantes têm condições especiais. Fale conosco para conhecer os valores.</p>
-<p><a class="btn" style="display:inline-block" href="${esc(wa('Olá! Quero anunciar no Guia de Swing.'))}" target="_blank" rel="noopener">Falar pelo WhatsApp</a></p>`, '/anuncie/');
+
+<h2>Como contratar banners e regras</h2>
+<ol><li>Escolha o espaço, a região desejada (casa específica, zona, estado ou site inteiro) e o período (semanal ou mensal).</li><li>Envie a imagem no tamanho indicado e o link de destino.</li><li>Publicamos e você acompanha os cliques durante o período combinado.</li></ol>
+<p>O site é para maiores de 18 anos, mas <strong>não aceitamos imagens explícitas, nudez ou conteúdo que exponha pessoas sem autorização</strong>. Anúncios fora das regras são recusados.</p>
+<p><strong>Como funciona o orçamento de banners:</strong> Clique no botão abaixo e informe qual espaço deseja, a região e o período para receber nossa tabela de lançamento.</p>
+<p><a class="btn-cta" style="display:inline-block" href="${esc(wa('Olá! Gostaria de receber um orçamento para anunciar um banner nas páginas do Guia de Swing.'))}" target="_blank" rel="noopener">Solicitar orçamento de banner no WhatsApp</a></p>`, '/anuncie/');
+
 
   const destinoCadastro = cfg.formularioCadastro
     ? `<a class="btn" style="display:inline-block" href="${esc(cfg.formularioCadastro)}" target="_blank" rel="noopener">Preencher o formulário</a>`
