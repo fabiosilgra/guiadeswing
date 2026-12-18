@@ -768,7 +768,7 @@ emitir('classificados/anuncio/index.html', layout({
  <div class="cls-an-texto" data-cls="an-descricao"></div>
  <section class="cls-an-contato" aria-label="Contato">
    <button type="button" class="btn" data-cls="an-contato-btn">Ver contato</button>
-   <div data-cls="an-contato" hidden></div>
+   <div class="cls-saida" data-cls="an-contato" hidden></div>
    <p class="cls-an-dica">Dica de segurança: converse com calma, nunca envie dinheiro e combine o primeiro encontro em local público. Conteúdo para maiores de 18 anos.</p>
  </section>
  <p class="cls-an-meta" data-cls="an-validade"></p>
