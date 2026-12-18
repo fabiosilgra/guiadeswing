@@ -1064,3 +1064,44 @@ p.cls-dest{margin:0 0 8px}
 .mk-leg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 14px;margin:12px 0 0;padding:0;list-style:none;font-size:13px}
 .mk-leg li{display:flex;gap:8px;align-items:baseline}
 .mk-leg b{color:var(--vermelho-esc)}
+
+/* ===== Ajustes v6 · Banner horizontal na grade de 3 colunas e Simulações Visuais ===== */
+[data-cls="lista"] .cls-grid > .cls-promo { grid-column: 1 / -1; flex-direction: row; align-items: stretch; }
+[data-cls="lista"] .cls-grid > .cls-promo .cls-thumb-promo { flex: 0 0 280px; width: 280px; aspect-ratio: 436 / 326; }
+[data-cls="lista"] .cls-grid > .cls-promo .cls-corpo { justify-content: center; padding: 18px 22px; }
+@media (max-width: 640px) {
+  [data-cls="lista"] .cls-grid > .cls-promo { flex-direction: column; }
+  [data-cls="lista"] .cls-grid > .cls-promo .cls-thumb-promo { flex: none; width: 100%; }
+}
+
+.cls-abrir { width: 100%; text-align: center; justify-content: center; }
+
+/* Planos lado a lado na página /anuncie/ */
+.anuncie-planos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 16px 0 24px; }
+.anuncie-plano { background: #fff; border: 1.5px solid var(--borda); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 14px rgba(28, 20, 20, .06); }
+.anuncie-tag { align-self: flex-start; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--fundo2); color: var(--tinta); }
+.anuncie-plano h3 { margin: 0; font-size: 20px; }
+.anuncie-preco { margin: 0; font-size: 28px; font-weight: 800; color: var(--vermelho-esc); }
+.anuncie-preco small { font-size: 14px; font-weight: 400; color: var(--suave); }
+.anuncie-plano ul { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 6px; font-size: 14.5px; }
+.anuncie-plano .btn, .anuncie-plano .btn-cta { margin-top: auto; text-align: center; }
+@media (max-width: 640px) { .anuncie-planos { grid-template-columns: minmax(0, 1fr); } }
+
+/* Simulações visuais reais nos mockups */
+.mk-foto-festa { background: linear-gradient(135deg, #2b142c, #6b1426); }
+.mk-foto-festa-vip { background: linear-gradient(135deg, #422006, #9a3412); }
+.mk-foto-tag { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; border-radius: 99px; background: rgba(0, 0, 0, .75); color: #fff; font-size: 10px; font-weight: 600; }
+.mk-prev-txt { margin: 2px 0 6px; font-size: 12px; line-height: 1.4; color: var(--suave); }
+.mk-sim-banner { background: radial-gradient(circle at 85% 20%, rgba(240, 3, 12, .45), transparent 55%), linear-gradient(135deg, #141418 0%, #261429 100%); border: 1.5px solid #3F2344; color: #fff; padding: 10px; }
+.mk-sim-banner strong { color: #fff; }
+.mk-sim-banner small { color: #E2D9F3; }
+.mk-sim-vip { background: linear-gradient(135deg, #FFF7D6, #FDE68A); border: 1.5px solid var(--ouro); }
+.mk-sim-lat, .mk-sim-rod { background: linear-gradient(135deg, #1C1C20, #2E151B); border: 1.5px solid #4A1D24; color: #fff; }
+.mk-sim-lat strong, .mk-sim-rod strong { color: #fff; }
+.mk-sim-lat small, .mk-sim-rod small { color: #F9D5D8; }
+.mk-casa-sim { background: var(--fundo); border: 1px solid var(--borda); border-radius: 8px; padding: 6px 10px; display: flex; flex-direction: column; font-size: 11px; }
+.mk-casa-sim b { color: var(--preto); }
+.mk-casa-sim span { color: var(--suave); font-size: 10px; }
+.mk-bloco-txt { background: var(--fundo); border: 1px solid var(--borda); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; }
+.mk-bloco-txt strong { color: var(--preto); }
+.mk-bloco-txt span { color: var(--suave); }
