@@ -1,12 +1,13 @@
-/* Guia de Swing — Classificados Liberais (Supabase). Só roda onde existir [data-cls]. · v5 */
+/* Guia de Swing — Classificados Liberais (Supabase). Só roda onde existir [data-cls]. · v6 */
 (function () {
   'use strict';
   var C = window.GDS_CLS;
   if (!C || !C.url || !C.key) return;
+  var S = String.fromCharCode(47);
   var ORIGEM = C.url.replace(/^(https?:\/\/[^\/]+).*$/, '$1');
-  var BASE = ORIGEM + '/rest/v1/';
-  var FN = C.fn || ORIGEM + '/functions/v1/classificados';
-  var FOTOS = ORIGEM + '/storage/v1/object/public/classificados-fotos/';
+  var BASE = ORIGEM + S + 'rest' + S + 'v1' + S;
+  var FN = C.fn || ORIGEM + S + 'functions' + S + 'v1' + S + 'classificados';
+  var FOTOS = ORIGEM + S + 'storage' + S + 'v1' + S + 'object' + S + 'public' + S + 'classificados-fotos' + S;
   var POR_PAGINA = C.porPagina || 12;
   var MAX_FOTOS = 5;
   var COMERCIAIS = ['Festas & Eventos', 'Serviços & Produtos'];
@@ -40,28 +41,28 @@
     return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t;
   }
   function linkContato(tipo, v) {
-    if (tipo === 'Telegram') return 'https://t.me' + encodeURIComponent(v);
+    if (tipo === 'Telegram') return 'https:' + S + S + 't.me' + S + encodeURIComponent(String(v || '').replace(/^@/, ''));
     if (tipo === 'WhatsApp') {
       var num = String(v || '').replace(/\D/g, '');
       if (num && !/^55/.test(num) && num.length <= 11) num = '55' + num;
       var msg = encodeURIComponent('Olá! Vi seu anúncio nos Classificados do Guia de Swing e gostaria de mais informações.');
-      return 'https://wa.me' + num + '?text=' + msg;
+      return 'https:' + S + S + 'wa.me' + S + num + '?text=' + msg;
     }
-    if (tipo === 'Instagram') return 'https://instagram.com' + encodeURIComponent(String(v || '').replace(/^@/, ''));
+    if (tipo === 'Instagram') return 'https:' + S + S + 'instagram.com' + S + encodeURIComponent(String(v || '').replace(/^@/, ''));
     if (tipo === 'E-mail') return 'mailto:' + v;
     return null;
   }
-  function rotuloContato(tipo, v) { return (tipo === 'Telegram' || tipo === 'Instagram') ? '@' + v : v; }
+  function rotuloContato(tipo, v) { return (tipo === 'Telegram' || tipo === 'Instagram') ? '@' + String(v || '').replace(/^@/, '') : v; }
   function iniciais(perfil) {
     var p = String(perfil || '').replace(/[\/]/g, ' ').split(/\s+/).filter(Boolean);
     return ((p[0] || '?')[0] + ((p[1] || '')[0] || '')).toUpperCase();
   }
   function fotosDe(a) { return (a.fotos_publicas && a.fotos_publicas.length) ? a.fotos_publicas : (a.foto_publica ? [a.foto_publica] : []); }
-  function urlAnuncio(a) { return '/classificados/anuncio/?id=' + encodeURIComponent(a.id); }
+  function urlAnuncio(a) { return S + 'classificados' + S + 'anuncio' + S + '?id=' + encodeURIComponent(a.id); }
 
   function revelarContato(a, ver, saida) {
     ver.disabled = true; ver.textContent = 'Carregando…';
-    api('rpc/ver_contato', { method: 'POST', body: JSON.stringify({ p_id: a.id }) }).then(function (r) {
+    api('rpc' + S + 'ver_contato', { method: 'POST', body: JSON.stringify({ p_id: a.id }) }).then(function (r) {
       saida.textContent = ''; saida.hidden = false;
       if (!r || !r.length) { saida.textContent = 'Este anúncio não está mais disponível.'; ver.remove(); return; }
       var x = r[0], href = linkContato(x.contato_tipo, x.contato_valor);
@@ -75,16 +76,21 @@
   function denunciarAnuncio(a, den, saida) {
     if (!window.confirm('Denunciar este anúncio por conteúdo inadequado, golpe ou menor de idade?')) return;
     den.disabled = true;
-    api('rpc/denunciar', { method: 'POST', body: JSON.stringify({ p_id: a.id }) }).then(function () {
+    api('rpc' + S + 'denunciar', { method: 'POST', body: JSON.stringify({ p_id: a.id }) }).then(function () {
       den.textContent = 'Denúncia enviada'; saida.hidden = false; saida.textContent = 'Obrigado. Vamos analisar este anúncio.';
     }).catch(function (e) { den.disabled = false; saida.hidden = false; saida.textContent = e.message; });
   }
 
+  /* ---------- Card da listagem (inteiro clicável, abre página do anúncio) ---------- */
   function card(a) {
     var fotos = fotosDe(a), capa = fotos[0] || null, href = urlAnuncio(a);
-    var c = el('article', 'cls-card' + (capa ? ' com-foto' : ' sem-foto') + (a.destaque ? ' destaque' : ''));
-    var thumb = el('div', 'cls-thumb cls-clicavel');
-    thumb.addEventListener('click', function () { location.href = href; });
+    var c = el('article', 'cls-card cls-clicavel' + (capa ? ' com-foto' : ' sem-foto') + (a.destaque ? ' destaque' : ''));
+    c.addEventListener('click', function (ev) {
+      if (ev.target && ev.target.closest('a, button')) return;
+      location.href = href;
+    });
+
+    var thumb = el('div', 'cls-thumb');
     if (capa) {
       var img = el('img');
       img.src = FOTOS + encodeURIComponent(capa);
@@ -117,18 +123,14 @@
     h.appendChild(lt);
     corpo.appendChild(h);
     corpo.appendChild(el('p', 'cls-loc', (a.bairro ? a.bairro + ' • ' : '') + a.cidade + ' - ' + a.estado));
-    corpo.appendChild(el('p', 'cls-desc', resumo(a.descricao, 220)));
-    corpo.appendChild(el('small', 'cls-data', 'Publicado em ' + dataBR(a.created_at) + ' · contato via ' + a.contato_tipo));
+    corpo.appendChild(el('p', 'cls-desc', resumo(a.descricao, 180)));
 
     var pe = el('div', 'cls-pe');
-    var ver = el('button', 'btn cls-ver', 'Ver contato'); ver.type = 'button';
-    var den = el('button', 'cls-den', 'Denunciar'); den.type = 'button';
-    var saida = el('div', 'cls-saida'); saida.setAttribute('aria-live', 'polite');
-    ver.addEventListener('click', function () { revelarContato(a, ver, saida); });
-    den.addEventListener('click', function () { denunciarAnuncio(a, den, saida); });
-
-    pe.appendChild(ver); pe.appendChild(den);
-    corpo.appendChild(pe); corpo.appendChild(saida);
+    pe.appendChild(el('small', 'cls-data', dataBR(a.created_at) + ' · ' + a.contato_tipo));
+    var abrir = el('a', 'btn cls-abrir', 'Ver anúncio');
+    abrir.href = href;
+    pe.appendChild(abrir);
+    corpo.appendChild(pe);
     c.appendChild(corpo);
     return c;
   }
@@ -190,10 +192,11 @@
           if (!r.lista.length && pagina > 1 && r.total) { pagina = Math.ceil(r.total / POR_PAGINA); return buscar(); }
           box.textContent = '';
           if (!r.lista.length) box.appendChild(el('p', 'cls-vazio', 'Nenhum anúncio encontrado com esses filtros. Que tal ser o primeiro a anunciar?'));
-          var meio = Math.ceil(r.lista.length / 2);
+          /* Insere o banner promocional após a primeira linha completa (3 cards) ou no fim se houver menos de 3 */
+          var posPromo = Math.min(3, r.lista.length) - 1;
           r.lista.forEach(function (a, i) {
             box.appendChild(card(a));
-            if (i === meio - 1) { var p = promo(); if (p) box.appendChild(p); }
+            if (i === posPromo) { var p = promo(); if (p) box.appendChild(p); }
           });
           desenharPag(r.total);
           marcarUrl();
@@ -230,7 +233,7 @@
   var home = document.querySelector('[data-cls="home"]');
   if (home) {
     var hb = home.querySelector('.cls-grid');
-    consulta({}, 4, 0).then(function (r) {
+    consulta({}, 3, 0).then(function (r) {
       hb.textContent = '';
       if (!r.lista.length) { hb.appendChild(el('p', 'cls-vazio', 'Ainda não há anúncios publicados. Seja o primeiro a anunciar, é grátis.')); return; }
       r.lista.forEach(function (a) { hb.appendChild(card(a)); });
@@ -402,7 +405,7 @@
       var em = form.querySelector('.cls-email'); em.hidden = true; form.elements.email.required = false;
       form.querySelector('button[type=submit]').textContent = 'Reenviar para moderação';
       form.querySelector('.cls-enviar small').textContent = 'O anúncio volta para a moderação. Você recebe a resposta por email.';
-      api('rpc/carregar_edicao', { method: 'POST', body: JSON.stringify({ p_token: tokenEd }) }).then(function (r) {
+      api('rpc' + S + 'carregar_edicao', { method: 'POST', body: JSON.stringify({ p_token: tokenEd }) }).then(function (r) {
         if (!r || !r.length) { form.hidden = true; erroGeral('Este link de edição expirou ou já foi usado. Faça um novo anúncio.'); return; }
         var a = r[0];
         ['titulo', 'categoria', 'perfil', 'estado', 'cidade', 'bairro', 'descricao', 'contato_tipo', 'contato_valor'].forEach(function (k) { if (form.elements[k]) form.elements[k].value = a[k] || ''; });
@@ -464,7 +467,7 @@
     var fim = function (titulo, texto, classe) { h1.textContent = titulo; p.textContent = texto; conf.classList.add(classe); };
     var tk = params.get('t') || '';
     if (!tk) fim('Link incompleto', 'Abra o link exatamente como veio no email.', 'erro');
-    else api('rpc/confirmar_email', { method: 'POST', body: JSON.stringify({ p_token: tk }) }).then(function (r) {
+    else api('rpc' + S + 'confirmar_email', { method: 'POST', body: JSON.stringify({ p_token: tk }) }).then(function (r) {
       if (r === 'ok') fim('Email confirmado!', 'Seu anúncio foi para a moderação. Confirmar o email não garante a publicação: se o anúncio seguir as regras, ele entra no ar e você recebe um email. Se não, você recebe o motivo e um link para corrigir.', 'ok');
       else if (r === 'ja') fim('Este email já foi confirmado', 'Seu anúncio já está na moderação ou já foi analisado. A resposta chega por email.', 'ok');
       else fim('Link inválido ou expirado', 'O link vale por 48 horas. Se passou do prazo, faça o anúncio de novo.', 'erro');
