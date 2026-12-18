@@ -27,6 +27,7 @@ button{cursor:pointer;background:#fff}button:disabled{opacity:.5;cursor:wait}
 <div class="row"><input id="email" type="email" placeholder="seu e-mail de moderador"><input id="senha" type="password" placeholder="senha"><button id="entrar" class="ok">Entrar</button></div><p id="msg"></p></div></div>
 <div id="painel" hidden>
 <div class="row"><select id="filtro"><option value="pendente">Para moderar (email confirmado)</option><option value="aguardando_pagamento">Aguardando pagamento (Pix)</option><option value="denunciados">Denunciados</option><option value="ativo">No ar</option><option value="rejeitado">Recusados</option><option value="aguardando">Aguardando o anunciante confirmar o email</option></select><button id="recarregar">Atualizar</button><button id="sair">Sair</button><span id="total" class="aviso"></span></div>
+<div id="box-novo"></div>
 <div id="lista"></div></div>
 <script>
 var $=function(i){return document.getElementById(i)},tok=null,U,K;
@@ -114,4 +115,152 @@ function recusa(a,saida){var box=t('div',null,'recusa'),sel=t('select'),ta=t('te
   fn({id:a.id,decisao:'recusar',motivo:ta.value.trim(),remover_fotos:cb.checked}).then(function(x){if(x&&x.email===false)alert('Recusado, mas o email não foi enviado (confira o Resend).');listar()}).catch(function(e){saida.textContent=e.message;ir.disabled=false})};
  box.appendChild(sel);box.appendChild(ta);if(temFoto)box.appendChild(rm);box.appendChild(ir);
  if(!a.email)box.appendChild(t('div','Este anúncio é antigo e não tem email: a pessoa não será avisada.','aviso'));return box}
+(function () {
+  var topo = document.querySelector('#painel .row');
+  if (!topo) return;
+  var btNovo = t('button', '+ Criar Anúncio Direto', 'ok');
+  btNovo.type = 'button';
+  topo.insertBefore(btNovo, $('recarregar'));
+
+  var box = $('box-novo');
+  var aberto = false;
+
+  btNovo.onclick = function () {
+    aberto = !aberto;
+    box.textContent = '';
+    $('lista').hidden = aberto;
+    btNovo.textContent = aberto ? '← Voltar para Lista' : '+ Criar Anúncio Direto';
+    if (!aberto) return;
+
+    var f = t('form', null, 'card sem');
+    f.appendChild(t('h3', 'Publicar Anúncio Direto (Sem E-mail e Sem Fila)'));
+
+    function campo(rotulo, el) {
+      var w = t('div', null, 'row');
+      var lb = t('label', rotulo + ': ');
+      lb.style.minWidth = '130px';
+      lb.style.fontWeight = '600';
+      el.style.flex = '1';
+      w.appendChild(lb);
+      w.appendChild(el);
+      f.appendChild(w);
+      return el;
+    }
+
+    var selCat = t('select');
+    ['Casais Procuram', 'Singles Procuram', 'Festas & Eventos', 'Serviços & Produtos'].forEach(function (c) { selCat.appendChild(t('option', c)); });
+    campo('Categoria', selCat);
+
+    var selPerf = t('select');
+    ['Casal Ele/Ela', 'Casal Ela/Ela', 'Casal Ele/Ele', 'Single Feminina', 'Single Masculino', 'Organizador / Empresa'].forEach(function (p) { selPerf.appendChild(t('option', p)); });
+    campo('Perfil', selPerf);
+
+    var cbDest = t('input'); cbDest.type = 'checkbox';
+    campo('★ Destaque (Topo)', cbDest);
+
+    var inTit = t('input'); inTit.required = true; inTit.maxLength = 80; inTit.placeholder = 'Título do anúncio';
+    campo('Título', inTit);
+
+    var taDesc = t('textarea'); taDesc.required = true; taDesc.maxLength = 3000; taDesc.rows = 6; taDesc.placeholder = 'Descrição completa (até 3.000 caracteres)';
+    campo('Descrição', taDesc);
+
+    var selUf = t('select');
+    ['SP','RJ','MG','PR','SC','RS','DF','GO','BA','PE','CE','ES','MT','MS','PA','AM','RN','PB','AL','SE','PI','MA','RO','TO','AC','AP','RR'].forEach(function (u) { selUf.appendChild(t('option', u)); });
+    campo('Estado', selUf);
+
+    var inCid = t('input'); inCid.required = true; inCid.placeholder = 'Ex.: São Paulo';
+    campo('Cidade', inCid);
+
+    var inBai = t('input'); inBai.placeholder = 'Opcional';
+    campo('Bairro', inBai);
+
+    var inDias = t('input'); inDias.type = 'number'; inDias.value = '30'; inDias.min = '1'; inDias.max = '365';
+    campo('Validade (dias)', inDias);
+
+    var selTipo = t('select');
+    ['WhatsApp', 'Telegram', 'Instagram', 'E-mail'].forEach(function (tp) { selTipo.appendChild(t('option', tp)); });
+    campo('Contato por', selTipo);
+
+    var inCont = t('input'); inCont.required = true; inCont.placeholder = 'Ex.: 11999999999 ou @usuario';
+    campo('Seu contato', inCont);
+
+    var inFotos = t('input'); inFotos.type = 'file'; inFotos.accept = 'image/jpeg,image/png,image/webp'; inFotos.multiple = true;
+    campo('Fotos (até 5)', inFotos);
+
+    var st = t('p', null, 'aviso');
+    var btSub = t('button', 'Publicar Agora no Ar', 'ok'); btSub.type = 'submit';
+    f.appendChild(btSub);
+    f.appendChild(st);
+
+    function redim(file) {
+      return new Promise(function (ok, err) {
+        var u = URL.createObjectURL(file), im = new Image();
+        im.onload = function () {
+          var m = 1280, w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, m / Math.max(w, h));
+          var cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+          var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+          cx.drawImage(im, 0, 0, cv.width, cv.height);
+          URL.revokeObjectURL(u);
+          cv.toBlob(function (b) { ok(b); }, 'image/jpeg', 0.82);
+        };
+        im.onerror = function () { URL.revokeObjectURL(u); err(new Error('Erro na foto')); };
+        im.src = u;
+      });
+    }
+
+    f.onsubmit = function (ev) {
+      ev.preventDefault();
+      btSub.disabled = true; st.textContent = 'Enviando fotos e publicando…';
+      var arqs = Array.prototype.slice.call(inFotos.files || []).slice(0, 5);
+
+      Promise.all(arqs.map(function (arq, idx) {
+        return redim(arq).then(function (blob) {
+          var nome = 'admin-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).slice(2, 7) + '.jpg';
+          return fetch(U + '/storage/v1/object/classificados-fotos/' + nome, {
+            method: 'POST',
+            headers: { apikey: K, Authorization: 'Bearer ' + tok, 'Content-Type': 'image/jpeg' },
+            body: blob
+          }).then(function (r) { if (!r.ok) throw new Error('Falha no upload da foto ' + (idx + 1)); return nome; });
+        });
+      })).then(function (nomes) {
+        var dias = parseInt(inDias.value, 10) || 30;
+        var fim = new Date(Date.now() + dias * 86400000).toISOString();
+        var ct = selTipo.value, cv = inCont.value.trim();
+        if (ct === 'WhatsApp') cv = cv.replace(/\D/g, '');
+        if (ct === 'Telegram' || ct === 'Instagram') cv = cv.replace(/^@/, '');
+
+        return api('/rest/v1/classificados', {
+          method: 'POST',
+          body: JSON.stringify({
+            status: 'ativo',
+            titulo: inTit.value.trim(),
+            categoria: selCat.value,
+            perfil: selPerf.value,
+            estado: selUf.value,
+            cidade: inCid.value.trim(),
+            bairro: inBai.value.trim() || null,
+            descricao: taDesc.value.trim(),
+            contato_tipo: ct,
+            contato_valor: cv,
+            destaque: cbDest.checked,
+            fotos_publicas: nomes,
+            foto_publica: nomes[0] || null,
+            expira_em: fim,
+            expires_at: fim,
+            moderado_em: new Date().toISOString()
+          })
+        });
+      }).then(function () {
+        st.textContent = 'Publicado com sucesso! Já está no ar.';
+        f.reset();
+        btSub.disabled = false;
+      }).catch(function (e) {
+        st.textContent = 'Erro: ' + e.message;
+        btSub.disabled = false;
+      });
+    };
+
+    box.appendChild(f);
+  };
+})();
 </script></main></body></html>
