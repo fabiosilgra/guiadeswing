@@ -1,0 +1,1143 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Gerador de Posts para Instagram — Guia de Swing</title>
+<link rel="preconnect" href="https://googleapis.com">
+<link rel="preconnect" href="https://gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://googleapis.com">
+<script src="https://cloudflare.com"></script>
+<script src="https://cloudflare.com"></script>
+<style>
+  :root {
+    --bg-app: #0f1014;
+    --panel-bg: #181920;
+    --border: #2a2c37;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --red: #e60000;
+    --red-hover: #c40000;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Figtree', system-ui, -apple-system, sans-serif;
+    background: var(--bg-app);
+    color: var(--text);
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    min-height: 100vh;
+  }
+  @media (max-width: 980px) {
+    body { grid-template-columns: 1fr; }
+  }
+
+  /* Painel Lateral */
+  .sidebar {
+    background: var(--panel-bg);
+    border-right: 1px solid var(--border);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    max-height: 100vh;
+    overflow-y: auto;
+    position: sticky;
+    top: 0;
+  }
+  @media (max-width: 980px) {
+    .sidebar { position: static; max-height: none; }
+  }
+  .brand-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 14px;
+  }
+  .brand-top h1 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 18px;
+    margin: 0;
+  }
+  .badge-tool {
+    background: rgba(230, 0, 0, 0.15);
+    color: #ff4d4d;
+    border: 1px solid rgba(230, 0, 0, 0.35);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 99px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #d1d5db;
+  }
+  input[type="date"], select, textarea {
+    background: #101116;
+    border: 1px solid var(--border);
+    color: #fff;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    width: 100%;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+    cursor: pointer;
+  }
+  .seg-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .seg-btn {
+    background: #101116;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 10px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .seg-btn.active {
+    background: rgba(230, 0, 0, 0.15);
+    border-color: var(--red);
+    color: #fff;
+  }
+  .btn-primary {
+    background: var(--red);
+    color: #fff;
+    border: none;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    width: 100%;
+    transition: background 0.15s;
+  }
+  .btn-primary:hover { background: var(--red-hover); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-sec {
+    background: #232530;
+    color: #fff;
+    border: 1px solid var(--border);
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    width: 100%;
+  }
+  .btn-sec:hover { background: #2d303e; }
+
+  .alert-box {
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    color: #fcd34d;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  .status-dados {
+    font-size: 12px;
+    color: var(--muted);
+    background: #101116;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px dashed var(--border);
+  }
+  .file-label {
+    display: inline-block;
+    margin-top: 6px;
+    color: #60a5fa;
+    text-decoration: underline;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  textarea.legenda-box {
+    min-height: 170px;
+    resize: vertical;
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+
+  /* Área Principal de Preview */
+  .workspace {
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .ws-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .ws-header h2 {
+    font-family: 'Outfit', sans-serif;
+    margin: 0;
+    font-size: 20px;
+  }
+  .slides-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 28px;
+    align-items: flex-start;
+  }
+  .slide-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: #16171d;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+  .slide-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .viewport-box {
+    overflow: hidden;
+    position: relative;
+    border-radius: 6px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+  }
+
+  /* =====================================================================
+     ARTE REAL DOS SLIDES (1080x1440 e 1080x1920)
+     ===================================================================== */
+  .artboard {
+    width: 1080px;
+    height: 1440px;
+    transform-origin: top left;
+    position: relative;
+    overflow: hidden;
+    background-color: #110a0c;
+    background-image: repeating-linear-gradient(
+      -26deg,
+      #110a0c 0px,
+      #110a0c 70px,
+      #22090e 70px,
+      #22090e 140px
+    );
+    color: #ffffff;
+    font-family: 'Figtree', sans-serif;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 64px 72px;
+  }
+  .artboard.story {
+    height: 1920px;
+    padding: 210px 72px 230px 72px;
+  }
+  /* Vinheta sutil nas bordas para profundidade */
+  .artboard::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 45%, transparent 35%, rgba(8, 4, 5, 0.65) 100%);
+    pointer-events: none;
+  }
+  .artboard > * { position: relative; z-index: 1; }
+
+  /* Topo Fixo (+18 e @guiadeswing_) */
+  .ab-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .badge-18 {
+    background: #e60000;
+    color: #ffffff;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    font-size: 36px;
+    padding: 10px 24px;
+    border-radius: 16px;
+    letter-spacing: -0.5px;
+  }
+  .handle-ig {
+    font-size: 32px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  /* Rodapé Fixo (Logo Guia de Swing) */
+  .ab-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  .ab-sub-url {
+    font-size: 27px;
+    color: rgba(255, 255, 255, 0.85);
+    font-weight: 500;
+  }
+  .logo-lockup {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .logo-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 0.92;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+  }
+  .logo-text .l1 {
+    font-size: 46px;
+    color: #ffffff;
+  }
+  .logo-text .l1 small {
+    font-size: 32px;
+    font-weight: 700;
+  }
+  .logo-text .l2 {
+    font-size: 56px;
+    color: #e60000;
+  }
+  .story-link-hint {
+    margin-top: 8px;
+    border: 2px dashed rgba(255, 255, 255, 0.35);
+    padding: 12px 28px;
+    border-radius: 99px;
+    font-size: 24px;
+    color: rgba(255, 255, 255, 0.75);
+  }
+
+  /* SLIDE 1: CAPA */
+  .capa-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 44px;
+    margin: auto 0;
+  }
+  .pill-agenda {
+    background: #e60000;
+    color: #ffffff;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 700;
+    font-size: 30px;
+    letter-spacing: 1px;
+    padding: 16px 38px;
+    border-radius: 99px;
+    text-transform: uppercase;
+  }
+  .capa-title {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    font-size: 92px;
+    line-height: 1.04;
+    margin: 0;
+    text-transform: uppercase;
+  }
+  .capa-title span {
+    display: block;
+    color: #e60000;
+    border-bottom: 8px solid #e60000;
+    padding-bottom: 10px;
+    margin-top: 6px;
+  }
+  .capa-card {
+    background: #ffffff;
+    color: #111111;
+    width: 100%;
+    border-radius: 32px;
+    padding: 44px 40px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .capa-count {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    font-size: 48px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    color: #111111;
+  }
+  .capa-estados {
+    font-size: 30px;
+    font-weight: 600;
+    color: #374151;
+    line-height: 1.35;
+  }
+  .swipe-pill {
+    border: 3px solid #e60000;
+    background: rgba(230, 0, 0, 0.12);
+    color: #ffffff;
+    font-size: 30px;
+    font-weight: 600;
+    padding: 18px 42px;
+    border-radius: 99px;
+  }
+
+  /* SLIDES INTERMEDIÁRIOS: AGENDA */
+  .agenda-body {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+    margin: auto 0;
+  }
+  .regiao-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+  }
+  .regiao-titles h2 {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    font-size: 64px;
+    line-height: 1.05;
+    margin: 0;
+    text-transform: uppercase;
+  }
+  .regiao-sub {
+    font-size: 31px;
+    color: #d1d5db;
+    font-weight: 600;
+    margin-top: 10px;
+    text-transform: uppercase;
+  }
+  .pill-festas-count {
+    background: #e60000;
+    color: #ffffff;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    font-size: 32px;
+    padding: 16px 32px;
+    border-radius: 99px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .festas-list {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .festa-row {
+    background: #ffffff;
+    color: #111111;
+    border-radius: 26px;
+    padding: 22px 28px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+  }
+  .date-box {
+    background: #e60000;
+    color: #ffffff;
+    width: 104px;
+    height: 104px;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .date-box small {
+    font-size: 22px;
+    font-weight: 700;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+  .date-box strong {
+    font-family: 'Outfit', sans-serif;
+    font-size: 48px;
+    font-weight: 800;
+    line-height: 1.05;
+  }
+  .festa-texts {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .festa-casa {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    font-size: 36px;
+    color: #111111;
+    line-height: 1.15;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .festa-nome {
+    font-size: 29px;
+    font-weight: 500;
+    color: #374151;
+    line-height: 1.2;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .time-badge {
+    background: #111111;
+    color: #ffffff;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 700;
+    font-size: 32px;
+    padding: 14px 26px;
+    border-radius: 16px;
+    flex-shrink: 0;
+  }
+
+  /* SLIDE FINAL: CTA */
+  .cta-card {
+    background: #ffffff;
+    color: #111111;
+    border-radius: 36px;
+    padding: 64px 58px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    gap: 44px;
+    margin: auto 0;
+  }
+  .cta-head {
+    text-align: center;
+    border-bottom: 2px solid #e5e7eb;
+    padding-bottom: 36px;
+  }
+  .cta-head h2 {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    font-size: 68px;
+    line-height: 1.05;
+    margin: 0;
+    color: #111111;
+  }
+  .cta-head span {
+    display: block;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    font-size: 54px;
+    color: #e60000;
+    margin-top: 8px;
+  }
+  .cta-list {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+  .cta-item {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+    font-size: 36px;
+    font-weight: 700;
+    color: #1f2937;
+    line-height: 1.25;
+  }
+  .cta-check {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: #e60000;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .cta-btn-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    margin-top: 10px;
+  }
+  .cta-btn-visual {
+    background: #e60000;
+    color: #ffffff;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    font-size: 38px;
+    padding: 28px 48px;
+    border-radius: 99px;
+    width: 100%;
+    text-align: center;
+    letter-spacing: 0.5px;
+  }
+  .cta-bio {
+    font-size: 28px;
+    color: #4b5563;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand-top">
+    <h1>Gerador de Posts</h1>
+    <span class="badge-tool">Guia de Swing</span>
+  </div>
+
+  <div class="status-dados" id="status-dados">
+    Carregando base de festas…
+    <br>
+    <label class="file-label">
+      Ou selecione arquivos .json de dados/festas/
+      <input type="file" id="input-json" accept=".json" multiple hidden>
+    </label>
+  </div>
+
+  <div class="field">
+    <label for="filtro-data">Data da programação</label>
+    <input type="date" id="filtro-data">
+  </div>
+
+  <div class="field">
+    <label>Formato do criativo</label>
+    <div class="seg-btns">
+      <button type="button" class="seg-btn active" data-fmt="feed">Feed (1080×1440)</button>
+      <button type="button" class="seg-btn" data-fmt="story">Story (1080×1920)</button>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="filtro-regiao">Região / Estado</label>
+    <select id="filtro-regiao">
+      <option value="todas">Todas as regiões com festas no dia</option>
+    </select>
+  </div>
+
+  <div id="aviso-limite" class="alert-box" hidden></div>
+
+  <button type="button" class="btn-primary" id="btn-baixar-todos">Baixar todos os slides (ZIP)</button>
+
+  <div class="field">
+    <label for="legenda-output">Legenda automática (pronta para copiar)</label>
+    <textarea id="legenda-output" class="legenda-box" readonly></textarea>
+    <button type="button" class="btn-sec" id="btn-copiar-legenda">Copiar legenda</button>
+  </div>
+</aside>
+
+<main class="workspace">
+  <div class="ws-header">
+    <h2 id="ws-titulo">Pré-visualização dos slides</h2>
+  </div>
+  <div class="slides-grid" id="slides-grid"></div>
+</main>
+
+<!-- Tenta carregar os dados gerados pelo build.mjs (online ou local) -->
+<script src="https://guiadeswing.com.br" onerror="this.remove()"></script>
+<script src="../dist/data/festas.js" onerror="this.remove()"></script>
+<script src="../dist-preview/data/festas.js" onerror="this.remove()"></script>
+
+
+<script>
+(function () {
+  const ESTADOS_NOMES = {
+    AC: 'Acre', AL: 'Alagoas', AP: 'Amapá', AM: 'Amazonas', BA: 'Bahia', CE: 'Ceará',
+    DF: 'Distrito Federal', ES: 'Espírito Santo', GO: 'Goiás', MA: 'Maranhão',
+    MT: 'Mato Grosso', MS: 'Mato Grosso do Sul', MG: 'Minas Gerais', PA: 'Pará',
+    PB: 'Paraíba', PR: 'Paraná', PE: 'Pernambuco', PI: 'Piauí', RJ: 'Rio de Janeiro',
+    RN: 'Rio Grande do Norte', RS: 'Rio Grande do Sul', RO: 'Rondônia', RR: 'Roraima',
+    SC: 'Santa Catarina', SP: 'São Paulo', SE: 'Sergipe', TO: 'Tocantins'
+  };
+  const DIAS_CURTOS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+  const DIAS_LONGOS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+  const MESES_CURTOS = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+  const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+  let todasFestas = Array.isArray(window.GDS_FESTAS) ? window.GDS_FESTAS : [];
+  let formatoAtual = 'feed';
+
+  const elData = document.getElementById('filtro-data');
+  const elRegiao = document.getElementById('filtro-regiao');
+  const elGrid = document.getElementById('slides-grid');
+  const elLegenda = document.getElementById('legenda-output');
+  const elStatus = document.getElementById('status-dados');
+  const elAviso = document.getElementById('aviso-limite');
+  const elWsTitulo = document.getElementById('ws-titulo');
+
+  // Data de hoje no fuso de São Paulo (UTC-3)
+  function hojeSP() {
+    const agoraSP = new Date(Date.now() - 3 * 3600000);
+    return agoraSP.toISOString().slice(0, 10);
+  }
+  elData.value = hojeSP();
+
+  function parseData(iso) {
+    const [ano, mes, dia] = iso.split('-').map(Number);
+    const dt = new Date(Date.UTC(ano, mes - 1, dia, 12, 0, 0));
+    const dow = dt.getUTCDay();
+    return {
+      ano, mes, dia,
+      diaPad: String(dia).padStart(2, '0'),
+      mesPad: String(mes).padStart(2, '0'),
+      dowCurto: DIAS_CURTOS[dow],
+      dowLongo: DIAS_LONGOS[dow],
+      mesCurto: MESES_CURTOS[mes - 1],
+      mesLongo: MESES_LONGOS[mes - 1]
+    };
+  }
+
+  function atualizarStatus() {
+    if (todasFestas.length) {
+      elStatus.innerHTML = `<strong>${todasFestas.length} festas</strong> carregadas da base.<br><label class="file-label">Substituir carregando arquivos .json<input type="file" id="input-json" accept=".json" multiple hidden></label>`;
+    } else {
+      elStatus.innerHTML = `Nenhuma base compilada encontrada (rode <code>node build.mjs</code>) ou:<br><label class="file-label">Selecione os arquivos .json de dados/festas/<input type="file" id="input-json" accept=".json" multiple hidden></label>`;
+    }
+    document.getElementById('input-json').addEventListener('change', lerArquivosJsonManuais);
+  }
+
+  // Fallback para carregar arquivos JSON manualmente de dados/festas/
+  async function lerArquivosJsonManuais(e) {
+    const files = [...e.target.files];
+    if (!files.length) return;
+    const carregadas = [];
+    for (const f of files) {
+      try {
+        const j = JSON.parse(await f.text());
+        if (j.publicar === false || !j.nome) continue;
+        const uf = ((j.local && j.local.uf) || 'SP').toUpperCase();
+        const datas = expandirDatasLocal(j);
+        if (!datas.length) continue;
+        carregadas.push({
+          id: j.id || f.name.replace('.json', ''),
+          nome: j.nome,
+          uf,
+          estadoNome: ESTADOS_NOMES[uf] || uf,
+          regiaoNome: (j.local && j.local.regiao) || '',
+          local: {
+            nome: (j.local && j.local.nome) || j.id_local || 'Casa Parceira',
+            bairro: (j.local && j.local.bairro) || '',
+            cidade: (j.local && j.local.cidade) || ''
+          },
+          tematica: j.tematica || '',
+          destaque: j.destaque === true,
+          datas
+        });
+      } catch (_) {}
+    }
+    todasFestas = carregadas;
+    atualizarStatus();
+    renderizar();
+  }
+
+  function expandirDatasLocal(j) {
+    const base = Array.isArray(j.datas) ? j.datas.filter(d => d.data) : [];
+    const todas = [...base];
+    const r = j.repetir || {};
+    if (base.length && r.a_cada && r.ate) {
+      const p = base[0];
+      const passo = r.a_cada === 'semana' ? 7 : r.a_cada === '15dias' ? 14 : 0;
+      if (passo > 0) {
+        let cur = new Date(p.data + 'T12:00:00Z').getTime();
+        const lim = new Date(r.ate + 'T12:00:00Z').getTime();
+        for (let i = 1; i <= 60; i++) {
+          cur += passo * 86400000;
+          if (cur > lim) break;
+          todas.push({ ...p, data: new Date(cur).toISOString().slice(0, 10) });
+        }
+      }
+    }
+    return todas;
+  }
+
+  // Divide lista de festas de forma equilibrada (ex: 7 -> [4, 3])
+  function dividirEquilibrado(lista, maxPorSlide) {
+    if (lista.length <= maxPorSlide) return [lista];
+    const numSlides = Math.ceil(lista.length / maxPorSlide);
+    const base = Math.floor(lista.length / numSlides);
+    const sobra = lista.length % numSlides;
+    const partes = [];
+    let idx = 0;
+    for (let i = 0; i < numSlides; i++) {
+      const tam = base + (i < sobra ? 1 : 0);
+      partes.push(lista.slice(idx, idx + tam));
+      idx += tam;
+    }
+    return partes;
+  }
+
+  function svgLogoHtml() {
+    return `
+      <div class="logo-lockup">
+        <svg viewBox="0 0 64 64" width="84" height="84" aria-hidden="true">
+          <path d="M32 3C18.7 3 8 13.4 8 26.4C8 43 27 57.5 32 62C37 57.5 56 43 56 26.4C56 13.4 45.3 3 32 3Z" fill="#E60000"/>
+          <circle cx="32" cy="26" r="10.5" fill="#110A0C"/>
+        </svg>
+        <div class="logo-text">
+          <span class="l1">guia <small>de</small></span>
+          <span class="l2">swing</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function slugArquivo(txt) {
+    return txt.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+
+  function renderizar() {
+    const dataSel = elData.value || hojeSP();
+    const infoData = parseData(dataSel);
+
+    // Filtra todas as festas que ocorrem na data escolhida
+    const ocorrencias = [];
+    for (const f of todasFestas) {
+      const match = (f.datas || []).find(d => d.data === dataSel);
+      if (match) {
+        ocorrencias.push({
+          ...f,
+          horario: match.inicio || 'Consulte'
+        });
+      }
+    }
+
+    // Ordena por horário e nome da casa
+    ocorrencias.sort((a, b) => a.horario.localeCompare(b.horario) || a.local.nome.localeCompare(b.local.nome, 'pt-BR'));
+
+    // Agrupa por Região (ou Estado se não houver região definida)
+    const gruposMap = new Map();
+    for (const item of ocorrencias) {
+      const chave = item.regiaoNome ? `${item.uf}::${item.regiaoNome}` : `${item.uf}::${item.estadoNome}`;
+      if (!gruposMap.has(chave)) {
+        gruposMap.set(chave, {
+          chave,
+          titulo: item.regiaoNome || item.estadoNome,
+          uf: item.uf,
+          estadoNome: item.estadoNome,
+          itens: []
+        });
+      }
+      gruposMap.get(chave).itens.push(item);
+    }
+
+    // Ordena grupos por relevância: mais festas primeiro, desempate SP -> RJ -> alfabético
+    const prioUF = { SP: 1, RJ: 2 };
+    const gruposTodos = [...gruposMap.values()].sort((a, b) => {
+      if (b.itens.length !== a.itens.length) return b.itens.length - a.itens.length;
+      const pa = prioUF[a.uf] || 99;
+      const pb = prioUF[b.uf] || 99;
+      if (pa !== pb) return pa - pb;
+      return a.titulo.localeCompare(b.titulo, 'pt-BR');
+    });
+
+    // Atualiza dropdown de regiões
+    const valAtualRegiao = elRegiao.value;
+    elRegiao.innerHTML = `<option value="todas">Todas as regiões com festas no dia (${gruposTodos.length})</option>` +
+      gruposTodos.map(g => `<option value="${g.chave}">${g.titulo} (${g.itens.length} ${g.itens.length === 1 ? 'festa' : 'festas'})</option>`).join('');
+    if ([...elRegiao.options].some(o => o.value === valAtualRegiao)) {
+      elRegiao.value = valAtualRegiao;
+    }
+
+    const gruposFiltrados = elRegiao.value === 'todas'
+      ? gruposTodos
+      : gruposTodos.filter(g => g.chave === elRegiao.value);
+
+    const festasConsideradas = gruposFiltrados.reduce((acc, g) => acc + g.itens.length, 0);
+    const estadosUnicos = [...new Set(gruposFiltrados.map(g => g.estadoNome))];
+    const ufsUnicas = [...new Set(gruposFiltrados.map(g => g.uf))];
+
+    elGrid.innerHTML = '';
+    const slides = [];
+    const maxPorSlide = formatoAtual === 'story' ? 7 : 6;
+    const isStory = formatoAtual === 'story';
+    const larguraReal = 1080;
+    const alturaReal = isStory ? 1920 : 1440;
+    const escala = isStory ? 0.28 : 0.34;
+
+    if (!ocorrencias.length) {
+      elWsTitulo.textContent = `Nenhuma festa cadastrada para ${infoData.diaPad}/${infoData.mesPad}/${infoData.ano}`;
+      elLegenda.value = `Nenhuma festa encontrada na base para ${infoData.dowLongo}, ${infoData.diaPad}/${infoData.mesPad}. Escolha outra data no calendário ao lado.`;
+      elAviso.hidden = true;
+      return;
+    }
+
+    // 1. SLIDE CAPA
+    slides.push({
+      nomeArquivo: `01-capa-${dataSel}.png`,
+      tituloPainel: 'Slide 01 · Capa',
+      html: `
+        <div class="ab-top">
+          <span class="badge-18">+18</span>
+          <span class="handle-ig">@guiadeswing_</span>
+        </div>
+        <div class="capa-center">
+          <span class="pill-agenda">AGENDA LIBERAL • ${infoData.dowCurto}, ${infoData.diaPad} DE ${infoData.mesCurto}</span>
+          <h2 class="capa-title">ONDE CURTIR HOJE<span>NO MEIO LIBERAL?</span></h2>
+          <div class="capa-card">
+            <div class="capa-count">
+              <svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="#E60000" stroke-width="2.4"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+              <span>${festasConsideradas} ${festasConsideradas === 1 ? 'FESTA CONFIRMADA' : 'FESTAS CONFIRMADAS'}</span>
+            </div>
+            <div class="capa-estados">${estadosUnicos.join(' • ')}</div>
+          </div>
+          <div class="swipe-pill">Deslize para ver a programação →</div>
+        </div>
+        <div class="ab-footer">
+          ${svgLogoHtml()}
+        </div>
+      `
+    });
+
+    // 2. SLIDES DE PROGRAMAÇÃO POR REGIÃO
+    let seq = 2;
+    for (const g of gruposFiltrados) {
+      const partes = dividirEquilibrado(g.itens, maxPorSlide);
+      partes.forEach((listaParte, idxParte) => {
+        const num = String(seq++).padStart(2, '0');
+        const sufixoParte = partes.length > 1 ? ` • PARTE ${idxParte + 1}/${partes.length}` : '';
+        const sufixoArq = partes.length > 1 ? `-parte-${idxParte + 1}` : '';
+        const linhasHtml = listaParte.map(f => `
+          <div class="festa-row">
+            <div class="date-box">
+              <small>${infoData.dowCurto}</small>
+              <strong>${infoData.diaPad}</strong>
+            </div>
+            <div class="festa-texts">
+              <div class="festa-casa">${f.local.nome}</div>
+              <div class="festa-nome">${f.nome}</div>
+            </div>
+            <div class="time-badge">${f.horario}</div>
+          </div>
+        `).join('');
+
+        slides.push({
+          nomeArquivo: `${num}-${slugArquivo(g.titulo)}${sufixoArq}.png`,
+          tituloPainel: `Slide ${num} · ${g.titulo}${partes.length > 1 ? ` (${idxParte + 1}/${partes.length})` : ''}`,
+          html: `
+            <div class="ab-top">
+              <span class="badge-18">+18</span>
+              <span class="handle-ig">@guiadeswing_</span>
+            </div>
+            <div class="agenda-body">
+              <div class="regiao-header">
+                <div class="regiao-titles">
+                  <h2>${g.titulo}</h2>
+                  <div class="regiao-sub">${g.uf} • ${infoData.dowCurto}, ${infoData.diaPad} DE ${infoData.mesLONGO || infoData.mesLongo}${sufixoParte}</div>
+                </div>
+                <span class="pill-festas-count">${g.itens.length} ${g.itens.length === 1 ? 'FESTA' : 'FESTAS'}</span>
+              </div>
+              <div class="festas-list">
+                ${linhasHtml}
+              </div>
+            </div>
+            <div class="ab-footer">
+              <span class="ab-sub-url">Horários, valores e regras em guiadeswing.com.br</span>
+              ${svgLogoHtml()}
+            </div>
+          `
+        });
+      });
+    }
+
+    // 3. SLIDE FINAL: CTA
+    const numFinal = String(seq).padStart(2, '0');
+    slides.push({
+      nomeArquivo: `${numFinal}-cta-guiadeswing.png`,
+      tituloPainel: `Slide ${numFinal} · CTA Final`,
+      html: `
+        <div class="ab-top">
+          <span class="badge-18">+18</span>
+          <span class="handle-ig">@guiadeswing_</span>
+        </div>
+        <div class="cta-card">
+          <div class="cta-head">
+            <h2>VAI SAIR HOJE?</h2>
+            <span>CONFIRA ANTES DE IR.</span>
+          </div>
+          <div class="cta-list">
+            <div class="cta-item">
+              <span class="cta-check"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#fff" stroke-width="3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+              <span>Valores atualizados para casais e singles</span>
+            </div>
+            <div class="cta-item">
+              <span class="cta-check"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#fff" stroke-width="3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+              <span>Regras de entrada e dress code de cada casa</span>
+            </div>
+            <div class="cta-item">
+              <span class="cta-check"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#fff" stroke-width="3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+              <span>Endereço exato e localização no mapa</span>
+            </div>
+          </div>
+          <div class="cta-btn-box">
+            <div class="cta-btn-visual">ACESSE GUIADESWING.COM.BR</div>
+            <span class="cta-bio">Link direto na bio do @guiadeswing_</span>
+          </div>
+        </div>
+        <div class="ab-footer">
+          ${isStory ? '<span class="story-link-hint">Cole aqui a figurinha de link: guiadeswing.com.br</span>' : ''}
+          ${svgLogoHtml()}
+        </div>
+      `
+    });
+
+    // Aviso de limite de 20 slides do Instagram
+    if (slides.length > 20) {
+      elAviso.hidden = false;
+      elAviso.textContent = `Atenção: este carrossel gerou ${slides.length} slides, mas o limite atual do Instagram é de 20 slides por postagem. Filtre uma região específica ou publique em dois carrosséis.`;
+    } else {
+      elAviso.hidden = true;
+    }
+
+    elWsTitulo.textContent = `Pré-visualização (${slides.length} slides · ${larguraReal}×${alturaReal} px)`;
+
+    // Renderiza os cards na tela
+    slides.forEach((s, index) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'slide-wrapper';
+
+      const meta = document.createElement('div');
+      meta.className = 'slide-meta';
+      meta.innerHTML = `<span>${s.tituloPainel}</span><button type="button" class="btn-sec" style="width:auto;padding:4px 10px;font-size:12px" data-idx="${index}">Baixar PNG</button>`;
+
+      const vp = document.createElement('div');
+      vp.className = 'viewport-box';
+      vp.style.width = `${Math.round(larguraReal * escala)}px`;
+      vp.style.height = `${Math.round(alturaReal * escala)}px`;
+
+      const board = document.createElement('div');
+      board.className = `artboard${isStory ? ' story' : ''}`;
+      board.id = `artboard-${index}`;
+      board.style.transform = `scale(${escala})`;
+      board.innerHTML = s.html;
+
+      vp.appendChild(board);
+      wrap.appendChild(meta);
+      wrap.appendChild(vp);
+      elGrid.appendChild(wrap);
+
+      meta.querySelector('button').addEventListener('click', () => exportarSlideUnico(board, s.nomeArquivo));
+    });
+
+    // Gera Legenda (sem travessões, sem menção à Swingr)
+    const listaRegioesLegenda = gruposFiltrados
+      .map(g => `📍 ${g.titulo} (${g.itens.length} ${g.itens.length === 1 ? 'festa' : 'festas'})`)
+      .join('\n');
+    const tagsEstados = ufsUnicas.map(uf => `#swing${uf.toLowerCase()}`).join(' ');
+
+    elLegenda.value = [
+      `🔥 ${festasConsideradas} ${festasConsideradas === 1 ? 'festa liberal confirmada' : 'festas liberais confirmadas'} para hoje (${infoData.dowLongo}, ${infoData.diaPad}/${infoData.mesPad})!`,
+      ``,
+      `Confira a programação completa deslizando para o lado e escolha onde curtir a noite:`,
+      ``,
+      listaRegioesLegenda,
+      ``,
+      `Antes de sair de casa, acesse o Guia de Swing para conferir os valores atualizados para casais e singles, regras de entrada, dress code e endereço exato de cada casa.`,
+      ``,
+      `🔗 Acesse pelo link na bio ou direto em guiadeswing.com.br`,
+      ``,
+      `#guiadeswing #casadeswing #baladaliberal #meioliberal #swingbrasil #festaliberal ${tagsEstados}`
+    ].join('\n');
+  }
+
+  async function capturarPng(boardEl) {
+    const prevTransform = boardEl.style.transform;
+    boardEl.style.transform = 'none';
+    try {
+      return await htmlToImage.toPng(boardEl, {
+        width: 1080,
+        height: formatoAtual === 'story' ? 1920 : 1440,
+        pixelRatio: 1
+      });
+    } finally {
+      boardEl.style.transform = prevTransform;
+    }
+  }
+
+  async function exportarSlideUnico(boardEl, nomeArquivo) {
+    const dataUrl = await capturarPng(boardEl);
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = nomeArquivo;
+    a.click();
+  }
+
+  document.getElementById('btn-baixar-todos').addEventListener('click', async function () {
+    const boards = [...document.querySelectorAll('.artboard')];
+    if (!boards.length) return;
+    this.disabled = true;
+    const textoOrig = this.textContent;
+    this.textContent = 'Gerando imagens…';
+
+    try {
+      const zip = new JSZip();
+      const btns = [...document.querySelectorAll('.slide-meta button')];
+      for (let i = 0; i < boards.length; i++) {
+        const dataUrl = await capturarPng(boards[i]);
+        const base64 = dataUrl.split(',')[1];
+        const nome = `${String(i + 1).padStart(2, '0')}-slide-${formatoAtual}.png`;
+        zip.file(nome, base64, { base64: true });
+      }
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `guiadeswing-${formatoAtual}-${elData.value}.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      this.disabled = false;
+      this.textContent = textoOrig;
+    }
+  });
+
+  document.getElementById('btn-copiar-legenda').addEventListener('click', function () {
+    elLegenda.select();
+    navigator.clipboard.writeText(elLegenda.value);
+    const orig = this.textContent;
+    this.textContent = 'Legenda copiada!';
+    setTimeout(() => { this.textContent = orig; }, 2000);
+  });
+
+  document.querySelectorAll('.seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      formatoAtual = btn.dataset.fmt;
+      renderizar();
+    });
+  });
+
+  elData.addEventListener('change', renderizar);
+  elRegiao.addEventListener('change', renderizar);
+
+  atualizarStatus();
+  renderizar();
+})();
+</script>
+</body>
+</html>
