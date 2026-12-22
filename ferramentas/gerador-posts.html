@@ -253,7 +253,6 @@
     height: 1920px;
     padding: 210px 72px 230px 72px;
   }
-  /* Vinheta sutil nas bordas para profundidade */
   .artboard::before {
     content: '';
     position: absolute;
@@ -508,6 +507,12 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+  .festa-local-tag {
+    font-size: 23px;
+    font-weight: 700;
+    color: #e60000;
+    margin-top: 2px;
+  }
   .time-badge {
     background: #111111;
     color: #ffffff;
@@ -634,9 +639,9 @@
   </div>
 
   <div class="field">
-    <label for="filtro-regiao">Região / Estado</label>
+    <label for="filtro-regiao">Estado</label>
     <select id="filtro-regiao">
-      <option value="todas">Todas as regiões com festas no dia</option>
+      <option value="todas">Todos os estados com festas no dia</option>
     </select>
   </div>
 
@@ -658,8 +663,7 @@
   <div class="slides-grid" id="slides-grid"></div>
 </main>
 
-<!-- Tenta carregar os dados gerados pelo build.mjs (online ou local) -->
-<script src="https://guiadeswing.com.br/data/festas.js" onerror="this.remove()"></script>
+<script id="script-online"></script>
 <script src="../dist/data/festas.js" onerror="this.remove()"></script>
 <script src="../dist-preview/data/festas.js" onerror="this.remove()"></script>
 
@@ -714,9 +718,23 @@
     if (todasFestas.length) {
       elStatus.innerHTML = `<strong>${todasFestas.length} festas</strong> carregadas da base.<br><label class="file-label">Substituir carregando arquivos .json<input type="file" id="input-json" accept=".json" multiple hidden></label>`;
     } else {
-      elStatus.innerHTML = `Nenhuma base compilada encontrada ou:<br><label class="file-label">Selecione os arquivos .json de dados/festas/<input type="file" id="input-json" accept=".json" multiple hidden></label>`;
+      elStatus.innerHTML = `Buscando festas online ou:<br><label class="file-label">Selecione os arquivos .json de dados/festas/<input type="file" id="input-json" accept=".json" multiple hidden></label>`;
     }
     document.getElementById('input-json').addEventListener('change', lerArquivosJsonManuais);
+  }
+
+  // Carrega dinamicamente do site online caso não tenha achado localmente
+  if (!todasFestas.length) {
+    const sOnline = document.createElement('script');
+    sOnline.src = 'https://' + 'www.guiadeswing.com.br/data/festas.js?t=' + Date.now();
+    sOnline.onload = () => {
+      if (Array.isArray(window.GDS_FESTAS)) {
+        todasFestas = window.GDS_FESTAS;
+        atualizarStatus();
+        renderizar();
+      }
+    };
+    document.body.appendChild(sOnline);
   }
 
   async function lerArquivosJsonManuais(e) {
@@ -834,7 +852,7 @@
 
     ocorrencias.sort((a, b) => a.horario.localeCompare(b.horario) || a.local.nome.localeCompare(b.local.nome, 'pt-BR'));
 
-    // Agrupa por ESTADO (UF), mantendo todas as regiões do estado juntas
+    // Agrupa por ESTADO (UF), reunindo todas as regiões do estado no mesmo bloco
     const gruposMap = new Map();
     for (const item of ocorrencias) {
       const chave = item.uf;
@@ -850,7 +868,6 @@
       gruposMap.get(chave).itens.push(item);
     }
 
-    // Ordena Estados: mais festas primeiro, desempate SP -> RJ -> alfabético
     const prioUF = { SP: 1, RJ: 2 };
     const gruposTodos = [...gruposMap.values()].sort((a, b) => {
       if (b.itens.length !== a.itens.length) return b.itens.length - a.itens.length;
@@ -917,7 +934,7 @@
       `
     });
 
-    // 2. SLIDES DE PROGRAMAÇÃO POR ESTADO (com região dentro de cada card)
+    // 2. SLIDES DE PROGRAMAÇÃO POR ESTADO
     let seq = 2;
     for (const g of gruposFiltrados) {
       const partes = dividirEquilibrado(g.itens, maxPorSlide);
@@ -936,7 +953,7 @@
               <div class="festa-texts">
                 <div class="festa-casa">${f.local.nome}</div>
                 <div class="festa-nome">${f.nome}</div>
-                ${localTag ? `<div style="font-size:23px;font-weight:700;color:#e60000;margin-top:2px">📍 ${localTag}</div>` : ''}
+                ${localTag ? `<div class="festa-local-tag">📍 ${localTag}</div>` : ''}
               </div>
               <div class="time-badge">${f.horario}</div>
             </div>
@@ -1049,7 +1066,6 @@
       meta.querySelector('button').addEventListener('click', () => exportarSlideUnico(board, s.nomeArquivo));
     });
 
-    // Legenda agrupada por Estado
     const listaEstadosLegenda = gruposFiltrados
       .map(g => `📍 ${g.titulo} (${g.itens.length} ${g.itens.length === 1 ? 'festa' : 'festas'})`)
       .join('\n');
@@ -1071,25 +1087,50 @@
   }
 
   async function capturarPng(boardEl) {
-    const prevTransform = boardEl.style.transform;
-    boardEl.style.transform = 'none';
+    const largura = 1080;
+    const altura = formatoAtual === 'story' ? 1920 : 1440;
+
+    const palco = document.createElement('div');
+    palco.style.cssText = `position:fixed;left:-9999px;top:0;width:${largura}px;height:${altura}px;z-index:-1;overflow:hidden;`;
+    const clone = boardEl.cloneNode(true);
+    clone.style.transform = 'none';
+    clone.style.width = `${largura}px`;
+    clone.style.height = `${altura}px`;
+    palco.appendChild(clone);
+    document.body.appendChild(palco);
+
     try {
-      return await htmlToImage.toPng(boardEl, {
-        width: 1080,
-        height: formatoAtual === 'story' ? 1920 : 1440,
-        pixelRatio: 1
+      if (typeof htmlToImage === 'undefined') {
+        throw new Error('Biblioteca html-to-image não carregou. Verifique sua internet.');
+      }
+      return await htmlToImage.toPng(clone, {
+        width: largura,
+        height: altura,
+        pixelRatio: 1,
+        cacheBust: true,
+        fontEmbedCSS: ''
       });
     } finally {
-      boardEl.style.transform = prevTransform;
+      document.body.removeChild(palco);
     }
   }
 
-  async function exportarSlideUnico(boardEl, nomeArquivo) {
-    const dataUrl = await capturarPng(boardEl);
+  function dispararDownload(href, nomeArquivo) {
     const a = document.createElement('a');
-    a.href = dataUrl;
+    a.href = href;
     a.download = nomeArquivo;
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
+  }
+
+  async function exportarSlideUnico(boardEl, nomeArquivo) {
+    try {
+      const dataUrl = await capturarPng(boardEl);
+      dispararDownload(dataUrl, nomeArquivo);
+    } catch (err) {
+      alert('Erro ao gerar a imagem: ' + err.message);
+    }
   }
 
   document.getElementById('btn-baixar-todos').addEventListener('click', async function () {
@@ -1097,23 +1138,34 @@
     if (!boards.length) return;
     this.disabled = true;
     const textoOrig = this.textContent;
-    this.textContent = 'Gerando imagens…';
 
     try {
+      if (typeof JSZip === 'undefined') {
+        for (let i = 0; i < boards.length; i++) {
+          this.textContent = `Baixando ${i + 1} de ${boards.length}…`;
+          const dataUrl = await capturarPng(boards[i]);
+          const nome = `${String(i + 1).padStart(2, '0')}-slide-${formatoAtual}.png`;
+          dispararDownload(dataUrl, nome);
+          await new Promise(r => setTimeout(r, 350));
+        }
+        return;
+      }
+
       const zip = new JSZip();
       for (let i = 0; i < boards.length; i++) {
+        this.textContent = `Gerando slide ${i + 1} de ${boards.length}…`;
         const dataUrl = await capturarPng(boards[i]);
         const base64 = dataUrl.split(',')[1];
         const nome = `${String(i + 1).padStart(2, '0')}-slide-${formatoAtual}.png`;
         zip.file(nome, base64, { base64: true });
       }
+      this.textContent = 'Compactando ZIP…';
       const blob = await zip.generateAsync({ type: 'blob' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `guiadeswing-${formatoAtual}-${elData.value}.zip`;
-      a.click();
-      URL.revokeObjectURL(url);
+      dispararDownload(url, `guiadeswing-${formatoAtual}-${elData.value}.zip`);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (err) {
+      alert('Não foi possível gerar o pacote: ' + err.message);
     } finally {
       this.disabled = false;
       this.textContent = textoOrig;
@@ -1146,6 +1198,3 @@
 </script>
 </body>
 </html>
-
-
- 
