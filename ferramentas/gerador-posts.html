@@ -663,7 +663,6 @@
 <script src="../dist/data/festas.js" onerror="this.remove()"></script>
 <script src="../dist-preview/data/festas.js" onerror="this.remove()"></script>
 
-
 <script>
 (function () {
   const ESTADOS_NOMES = {
@@ -690,7 +689,6 @@
   const elAviso = document.getElementById('aviso-limite');
   const elWsTitulo = document.getElementById('ws-titulo');
 
-  // Data de hoje no fuso de São Paulo (UTC-3)
   function hojeSP() {
     const agoraSP = new Date(Date.now() - 3 * 3600000);
     return agoraSP.toISOString().slice(0, 10);
@@ -716,12 +714,11 @@
     if (todasFestas.length) {
       elStatus.innerHTML = `<strong>${todasFestas.length} festas</strong> carregadas da base.<br><label class="file-label">Substituir carregando arquivos .json<input type="file" id="input-json" accept=".json" multiple hidden></label>`;
     } else {
-      elStatus.innerHTML = `Nenhuma base compilada encontrada (rode <code>node build.mjs</code>) ou:<br><label class="file-label">Selecione os arquivos .json de dados/festas/<input type="file" id="input-json" accept=".json" multiple hidden></label>`;
+      elStatus.innerHTML = `Nenhuma base compilada encontrada ou:<br><label class="file-label">Selecione os arquivos .json de dados/festas/<input type="file" id="input-json" accept=".json" multiple hidden></label>`;
     }
     document.getElementById('input-json').addEventListener('change', lerArquivosJsonManuais);
   }
 
-  // Fallback para carregar arquivos JSON manualmente de dados/festas/
   async function lerArquivosJsonManuais(e) {
     const files = [...e.target.files];
     if (!files.length) return;
@@ -775,7 +772,6 @@
     return todas;
   }
 
-  // Divide lista de festas de forma equilibrada (ex: 7 -> [4, 3])
   function dividirEquilibrado(lista, maxPorSlide) {
     if (lista.length <= maxPorSlide) return [lista];
     const numSlides = Math.ceil(lista.length / maxPorSlide);
@@ -810,33 +806,42 @@
     return txt.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   }
 
+  function textoLocalCard(f) {
+    const partes = [];
+    if (f.regiaoNome) partes.push(f.regiaoNome);
+    else if (f.local && f.local.cidade) partes.push(f.local.cidade);
+    if (f.local && f.local.bairro && !partes.includes(f.local.bairro)) {
+      partes.push(f.local.bairro);
+    }
+    return partes.join(' • ');
+  }
+
   function renderizar() {
     const dataSel = elData.value || hojeSP();
     const infoData = parseData(dataSel);
 
-    // Filtra todas as festas que ocorrem na data escolhida
     const ocorrencias = [];
     for (const f of todasFestas) {
       const match = (f.datas || []).find(d => d.data === dataSel);
       if (match) {
         ocorrencias.push({
           ...f,
+          estadoNome: f.estadoNome || ESTADOS_NOMES[f.uf] || f.uf,
           horario: match.inicio || 'Consulte'
         });
       }
     }
 
-    // Ordena por horário e nome da casa
     ocorrencias.sort((a, b) => a.horario.localeCompare(b.horario) || a.local.nome.localeCompare(b.local.nome, 'pt-BR'));
 
-    // Agrupa por Região (ou Estado se não houver região definida)
+    // Agrupa por ESTADO (UF), mantendo todas as regiões do estado juntas
     const gruposMap = new Map();
     for (const item of ocorrencias) {
-      const chave = item.regiaoNome ? `${item.uf}::${item.regiaoNome}` : `${item.uf}::${item.estadoNome}`;
+      const chave = item.uf;
       if (!gruposMap.has(chave)) {
         gruposMap.set(chave, {
           chave,
-          titulo: item.regiaoNome || item.estadoNome,
+          titulo: item.estadoNome,
           uf: item.uf,
           estadoNome: item.estadoNome,
           itens: []
@@ -845,7 +850,7 @@
       gruposMap.get(chave).itens.push(item);
     }
 
-    // Ordena grupos por relevância: mais festas primeiro, desempate SP -> RJ -> alfabético
+    // Ordena Estados: mais festas primeiro, desempate SP -> RJ -> alfabético
     const prioUF = { SP: 1, RJ: 2 };
     const gruposTodos = [...gruposMap.values()].sort((a, b) => {
       if (b.itens.length !== a.itens.length) return b.itens.length - a.itens.length;
@@ -855,9 +860,8 @@
       return a.titulo.localeCompare(b.titulo, 'pt-BR');
     });
 
-    // Atualiza dropdown de regiões
     const valAtualRegiao = elRegiao.value;
-    elRegiao.innerHTML = `<option value="todas">Todas as regiões com festas no dia (${gruposTodos.length})</option>` +
+    elRegiao.innerHTML = `<option value="todas">Todos os estados com festas no dia (${gruposTodos.length})</option>` +
       gruposTodos.map(g => `<option value="${g.chave}">${g.titulo} (${g.itens.length} ${g.itens.length === 1 ? 'festa' : 'festas'})</option>`).join('');
     if ([...elRegiao.options].some(o => o.value === valAtualRegiao)) {
       elRegiao.value = valAtualRegiao;
@@ -913,7 +917,7 @@
       `
     });
 
-    // 2. SLIDES DE PROGRAMAÇÃO POR REGIÃO
+    // 2. SLIDES DE PROGRAMAÇÃO POR ESTADO (com região dentro de cada card)
     let seq = 2;
     for (const g of gruposFiltrados) {
       const partes = dividirEquilibrado(g.itens, maxPorSlide);
@@ -921,19 +925,23 @@
         const num = String(seq++).padStart(2, '0');
         const sufixoParte = partes.length > 1 ? ` • PARTE ${idxParte + 1}/${partes.length}` : '';
         const sufixoArq = partes.length > 1 ? `-parte-${idxParte + 1}` : '';
-        const linhasHtml = listaParte.map(f => `
-          <div class="festa-row">
-            <div class="date-box">
-              <small>${infoData.dowCurto}</small>
-              <strong>${infoData.diaPad}</strong>
+        const linhasHtml = listaParte.map(f => {
+          const localTag = textoLocalCard(f);
+          return `
+            <div class="festa-row">
+              <div class="date-box">
+                <small>${infoData.dowCurto}</small>
+                <strong>${infoData.diaPad}</strong>
+              </div>
+              <div class="festa-texts">
+                <div class="festa-casa">${f.local.nome}</div>
+                <div class="festa-nome">${f.nome}</div>
+                ${localTag ? `<div style="font-size:23px;font-weight:700;color:#e60000;margin-top:2px">📍 ${localTag}</div>` : ''}
+              </div>
+              <div class="time-badge">${f.horario}</div>
             </div>
-            <div class="festa-texts">
-              <div class="festa-casa">${f.local.nome}</div>
-              <div class="festa-nome">${f.nome}</div>
-            </div>
-            <div class="time-badge">${f.horario}</div>
-          </div>
-        `).join('');
+          `;
+        }).join('');
 
         slides.push({
           nomeArquivo: `${num}-${slugArquivo(g.titulo)}${sufixoArq}.png`,
@@ -947,7 +955,7 @@
               <div class="regiao-header">
                 <div class="regiao-titles">
                   <h2>${g.titulo}</h2>
-                  <div class="regiao-sub">${g.uf} • ${infoData.dowCurto}, ${infoData.diaPad} DE ${infoData.mesLONGO || infoData.mesLongo}${sufixoParte}</div>
+                  <div class="regiao-sub">${g.uf} • ${infoData.dowCurto}, ${infoData.diaPad} DE ${infoData.mesLongo}${sufixoParte}</div>
                 </div>
                 <span class="pill-festas-count">${g.itens.length} ${g.itens.length === 1 ? 'FESTA' : 'FESTAS'}</span>
               </div>
@@ -1005,17 +1013,15 @@
       `
     });
 
-    // Aviso de limite de 20 slides do Instagram
     if (slides.length > 20) {
       elAviso.hidden = false;
-      elAviso.textContent = `Atenção: este carrossel gerou ${slides.length} slides, mas o limite atual do Instagram é de 20 slides por postagem. Filtre uma região específica ou publique em dois carrosséis.`;
+      elAviso.textContent = `Atenção: este carrossel gerou ${slides.length} slides, mas o limite atual do Instagram é de 20 slides por postagem. Filtre um estado específico ou publique em dois carrosséis.`;
     } else {
       elAviso.hidden = true;
     }
 
     elWsTitulo.textContent = `Pré-visualização (${slides.length} slides · ${larguraReal}×${alturaReal} px)`;
 
-    // Renderiza os cards na tela
     slides.forEach((s, index) => {
       const wrap = document.createElement('div');
       wrap.className = 'slide-wrapper';
@@ -1043,8 +1049,8 @@
       meta.querySelector('button').addEventListener('click', () => exportarSlideUnico(board, s.nomeArquivo));
     });
 
-    // Gera Legenda (sem travessões, sem menção à Swingr)
-    const listaRegioesLegenda = gruposFiltrados
+    // Legenda agrupada por Estado
+    const listaEstadosLegenda = gruposFiltrados
       .map(g => `📍 ${g.titulo} (${g.itens.length} ${g.itens.length === 1 ? 'festa' : 'festas'})`)
       .join('\n');
     const tagsEstados = ufsUnicas.map(uf => `#swing${uf.toLowerCase()}`).join(' ');
@@ -1054,7 +1060,7 @@
       ``,
       `Confira a programação completa deslizando para o lado e escolha onde curtir a noite:`,
       ``,
-      listaRegioesLegenda,
+      listaEstadosLegenda,
       ``,
       `Antes de sair de casa, acesse o Guia de Swing para conferir os valores atualizados para casais e singles, regras de entrada, dress code e endereço exato de cada casa.`,
       ``,
@@ -1095,7 +1101,6 @@
 
     try {
       const zip = new JSZip();
-      const btns = [...document.querySelectorAll('.slide-meta button')];
       for (let i = 0; i < boards.length; i++) {
         const dataUrl = await capturarPng(boards[i]);
         const base64 = dataUrl.split(',')[1];
@@ -1141,3 +1146,6 @@
 </script>
 </body>
 </html>
+
+
+ 
