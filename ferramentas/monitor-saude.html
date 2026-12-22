@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Monitor de Saúde das Casas — Guia de Swing</title>
+<style>
+  :root {
+    --bg: #0f1014;
+    --card: #181920;
+    --border: #2a2c37;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --red: #e60000;
+    --green: #10b981;
+    --amber: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 28px;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+    border-bottom: 1px solid var(--border); padding-bottom: 20px;
+  }
+  .topbar h1 { margin: 0; font-size: 24px; display: flex; align-items: center; gap: 12px; }
+  .badge-admin { background: rgba(230,0,0,0.18); color: #ff5555; border: 1px solid rgba(230,0,0,0.4); font-size: 11px; padding: 3px 9px; border-radius: 99px; }
+  .topbar p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    background: #232530; color: #fff; border: 1px solid var(--border); padding: 10px 16px;
+    border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: none;
+  }
+  .btn:hover { background: #2e3140; }
+  .btn-red { background: var(--red); border-color: var(--red); }
+  .btn-red:hover { background: #c50000; }
+
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+  .m-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .m-card strong { font-size: 26px; }
+  .m-card span { font-size: 13px; color: var(--muted); }
+  .c-green { color: var(--green); }
+  .c-amber { color: var(--amber); }
+  .c-red { color: #ff4d4d; }
+
+  .toolbar {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+  }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tab {
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    padding: 8px 14px; border-radius: 99px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .tab.active { background: var(--red); border-color: var(--red); color: #fff; }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; }
+  input, select {
+    background: var(--card); border: 1px solid var(--border); color: #fff;
+    padding: 9px 12px; border-radius: 8px; font-size: 13px;
+  }
+
+  .table-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow-x: auto;
+  }
+  table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13.5px; }
+  th { padding: 14px 16px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 12px; text-transform: uppercase; }
+  td { padding: 16px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  .casa-nome { font-weight: 700; font-size: 15px; color: #fff; }
+  .casa-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .pill {
+    display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap;
+  }
+  .pill-ok { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+  .pill-mudanca { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
+  .pill-erro { background: rgba(230,0,0,0.18); color: #ff6b6b; border: 1px solid rgba(230,0,0,0.4); }
+  .pill-sem { background: rgba(156,163,175,0.15); color: #d1d5db; border: 1px solid rgba(156,163,175,0.3); }
+
+  .novidades-list {
+    margin: 8px 0 0; padding: 10px 12px; background: rgba(245,158,11,0.08);
+    border-left: 3px solid var(--amber); border-radius: 6px; list-style: none;
+    display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: #fde68a;
+  }
+  .empty { padding: 40px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="topbar">
+    <div>
+      <h1>Monitor de Saúde das Casas <span class="badge-admin">ADMIN</span></h1>
+      <p>Varredura automática de sites fora do ar, encerramentos e novas festas ou preços publicados.</p>
+    </div>
+    <div class="actions">
+      <label class="btn">
+        Carregar dados/saude-casas.json
+        <input type="file" id="file-json" accept=".json" hidden>
+      </label>
+      <a class="btn btn-red" href="https://github.com" target="_blank" rel="noopener">Rodar no GitHub Actions ↗</a>
+    </div>
+  </header>
+
+  <section class="metrics">
+    <div class="m-card">
+      <strong class="c-green" id="m-ok">0</strong>
+      <span>Casas Saudáveis e Ativas</span>
+    </div>
+    <div class="m-card">
+      <strong class="c-amber" id="m-mudanca">0</strong>
+      <span>Alertas de Mudança / Novas Festas</span>
+    </div>
+    <div class="m-card">
+      <strong class="c-red" id="m-erro">0</strong>
+      <span>Sites Fora do Ar ou Suspeitos</span>
+    </div>
+    <div class="m-card">
+      <strong id="m-data" style="font-size:18px;padding-top:6px">Aguardando 1ª varredura</strong>
+      <span>Última verificação automática</span>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <div class="tabs">
+      <button type="button" class="tab active" data-st="todos">Todas (<span id="c-todos">0</span>)</button>
+      <button type="button" class="tab" data-st="erro">Fora do Ar (<span id="c-erro">0</span>)</button>
+      <button type="button" class="tab" data-st="mudanca">Mudanças Detectadas (<span id="c-mudanca">0</span>)</button>
+      <button type="button" class="tab" data-st="ok">Saudáveis (<span id="c-ok">0</span>)</button>
+    </div>
+    <div class="filters">
+      <input type="search" id="busca" placeholder="Buscar casa ou cidade...">
+      <select id="filtro-uf"><option value="">Todos os estados</option></select>
+    </div>
+  </div>
+
+  <div class="table-box">
+    <table>
+      <thead>
+        <tr>
+          <th>Casa / Localidade</th>
+          <th>Status</th>
+          <th>Detalhes e Alterações Detectadas</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="tbody">
+        <tr><td colspan="4" class="empty">Carregando relatório de saúde…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(function () {
+  let dados = null;
+  let statusFiltro = 'todos';
+
+  const elTbody = document.getElementById('tbody');
+  const elBusca = document.getElementById('busca');
+  const elUf = document.getElementById('filtro-uf');
+
+  function formatarData(iso) {
+    if (!iso) return 'Nunca';
+    const d = new Date(iso);
+    return d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function carregarDados(json) {
+    dados = json;
+    const lista = Object.values(json.casas || {});
+    const ok = lista.filter(c => c.status === 'ok' || c.status === 'sem_site').length;
+    const mudanca = lista.filter(c => c.status === 'mudanca').length;
+    const erro = lista.filter(c => c.status === 'erro').length;
+
+    document.getElementById('m-ok').textContent = ok;
+    document.getElementById('m-mudanca').textContent = mudanca;
+    document.getElementById('m-erro').textContent = erro;
+    document.getElementById('m-data').textContent = formatarData(json.atualizado_em);
+
+    document.getElementById('c-todos').textContent = lista.length;
+    document.getElementById('c-erro').textContent = erro;
+    document.getElementById('c-mudanca').textContent = mudanca;
+    document.getElementById('c-ok').textContent = ok;
+
+    const ufs = [...new Set(lista.map(c => c.uf).filter(Boolean))].sort();
+    elUf.innerHTML = '<option value="">Todos os estados</option>' + ufs.map(u => `<option value="${u}">${u}</option>`).join('');
+
+    renderizar();
+  }
+
+  function renderizar() {
+    if (!dados) return;
+    const q = elBusca.value.trim().toLowerCase();
+    const uf = elUf.value;
+
+    const ordemStatus = { erro: 1, mudanca: 2, ok: 3, sem_site: 4 };
+    const lista = Object.values(dados.casas || {})
+      .filter(c => {
+        if (statusFiltro === 'ok' && c.status !== 'ok' && c.status !== 'sem_site') return false;
+        if (statusFiltro !== 'todos' && statusFiltro !== 'ok' && c.status !== statusFiltro) return false;
+        if (uf && c.uf !== uf) return false;
+        if (q && !`${c.nome} ${c.cidade} ${c.bairro}`.toLowerCase().includes(q)) return false;
+        return true;
+      })
+      .sort((a, b) => (ordemStatus[a.status] || 9) - (ordemStatus[b.status] || 9) || a.nome.localeCompare(b.nome, 'pt-BR'));
+
+    if (!lista.length) {
+      elTbody.innerHTML = '<tr><td colspan="4" class="empty">Nenhuma casa encontrada neste filtro.</td></tr>';
+      return;
+    }
+
+    elTbody.innerHTML = lista.map(c => {
+      const badge = c.status === 'erro'
+        ? '<span class="pill pill-erro">Fora do Ar / Alerta</span>'
+        : c.status === 'mudanca'
+        ? '<span class="pill pill-mudanca">Novidade Detectada</span>'
+        : c.status === 'sem_site'
+        ? '<span class="pill pill-sem">Sem Site Próprio</span>'
+        : '<span class="pill pill-ok">Online e Estável</span>';
+
+      const novidadesHtml = (c.novidades && c.novidades.length)
+        ? `<ul class="novidades-list">${c.novidades.map(n => `<li>• ${n.replace(/</g, '&lt;')}</li>`).join('')}</ul>`
+        : '';
+
+      const siteLink = c.site
+        ? `<a class="btn" href="${c.site.startsWith('http') ? c.site : 'https://' + c.site}" target="_blank" rel="noopener">Abrir Site ↗</a>`
+        : (c.instagram ? `<a class="btn" href="${c.instagram}" target="_blank" rel="noopener">Instagram ↗</a>` : '');
+
+      return `
+        <tr>
+          <td>
+            <div class="casa-nome">${c.nome}</div>
+            <div class="casa-sub">${[c.bairro, c.cidade, c.uf].filter(Boolean).join(' · ')}</div>
+          </td>
+          <td>${badge}</td>
+          <td>
+            <div>${c.detalhe}</div>
+            ${novidadesHtml}
+          </td>
+          <td>${siteLink}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  // Tenta carregar automaticamente do diretório ../dados/saude-casas.json
+  fetch('../dados/saude-casas.json?t=' + Date.now())
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(carregarDados)
+    .catch(() => {
+      elTbody.innerHTML = '<tr><td colspan="4" class="empty">Nenhum relatório encontrado ainda. Rode a Action "Monitor de Saúde das Casas" no GitHub ou carregue o arquivo <code>dados/saude-casas.json</code> pelo botão acima.</td></tr>';
+    });
+
+  document.getElementById('file-json').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    carregarDados(JSON.parse(await f.text()));
+  });
+
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      statusFiltro = btn.dataset.st;
+      renderizar();
+    });
+  });
+
+  elBusca.addEventListener('input', renderizar);
+  elUf.addEventListener('change', renderizar);
+})();
+</script>
+</body>
+</html>
