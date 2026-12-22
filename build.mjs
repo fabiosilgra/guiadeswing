@@ -1547,6 +1547,20 @@ const dadosJs = locais.map((c) => ({
 }));
 gravar('data/locais.js', `window.GDS_DATA=${JSON.stringify(dadosJs)};\n`);
 
+const festasJs = FESTAS.festas.map((f) => ({
+  id: f.id,
+  nome: f.nome,
+  uf: f.uf,
+  estadoNome: estados[f.uf] ? estados[f.uf].nome : f.uf,
+  regiaoNome: f.regiaoNome || '',
+  regiaoSlug: f.regiaoSlug || '',
+  local: { nome: f.local.nome, bairro: f.local.bairro, cidade: f.local.cidade },
+  tematica: f.tematica || '',
+  destaque: f.destaque,
+  datas: f.datas.map((d) => ({ data: d.data, inicio: d.inicio, fim: d.fim }))
+}));
+gravar('data/festas.js', `window.GDS_FESTAS=${JSON.stringify(festasJs)};\n`);
+
 // robots.txt e sitemap.xml
 const indexaveis = paginas.filter((p) => p.indexar && p.url);
 gravar('robots.txt', cfg.lancado
