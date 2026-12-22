@@ -1,0 +1,33 @@
+name: Monitor de Saúde das Casas
+
+on:
+  schedule:
+    # Roda automaticamente toda segunda e quinta às 07:00 (horário de Brasília = 10:00 UTC)
+    - cron: '0 10 * * 1,4'
+  workflow_dispatch: # Permite rodar manualmente clicando em "Run workflow" no GitHub
+
+permissions:
+  contents: write
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Executar varredura nos sites das casas
+        run: node scripts/monitor-saude.mjs
+
+      - name: Salvar relatório atualizado no repositório
+        run: |
+          git config user.name "Monitor Guia de Swing"
+          git config user.email "bot@guiadeswing.com.br"
+          git add dados/saude-casas.json
+          git diff --staged --quiet || git commit -m "chore: atualiza relatório de saúde das casas"
+          git push
