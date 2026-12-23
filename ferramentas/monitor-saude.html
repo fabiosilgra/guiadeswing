@@ -251,16 +251,16 @@
     }).join('');
   }
 
-  // Tenta carregar automaticamente do diretório ../dados/saude-casas.json
-    // Puxa automaticamente o relatório atualizado direto do repositório no GitHub
-    const urlRelatorio = ['https://raw', 'githubusercontent.com', 'fabiosilgra/guiadeswing/main/dados/saude-casas.json'].join('.');
-  fetch(urlRelatorio.replace('.fabiosilgra', '/fabiosilgra') + '?t=' + Date.now())
+    const sSaude = document.createElement('script');
+  sSaude.src = 'https://' + 'guiadeswing.com.br/data/saude-casas.js?t=' + Date.now();
+  sSaude.onload = () => {
+    if (window.GDS_SAUDE) carregarDados(window.GDS_SAUDE);
+  };
+  sSaude.onerror = () => {
+    elTbody.innerHTML = '<tr><td colspan="4" class="empty">Aguardando primeira publicação dos dados. Use o botão "Carregar dados/saude-casas.json" acima ou aguarde 1 minuto após o commit.</td></tr>';
+  };
+  document.body.appendChild(sSaude);
 
-    .then(r => r.ok ? r.json() : Promise.reject())
-    .then(carregarDados)
-    .catch(() => {
-      elTbody.innerHTML = '<tr><td colspan="4" class="empty">Nenhum relatório encontrado ainda. Rode a Action "Monitor de Saúde das Casas" no GitHub ou carregue o arquivo <code>dados/saude-casas.json</code> pelo botão acima.</td></tr>';
-    });
 
   document.getElementById('file-json').addEventListener('change', async (e) => {
     const f = e.target.files[0];
