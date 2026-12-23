@@ -1,11 +1,9 @@
-// Monitor de Saúde das Casas + Detector de Mudanças e Novas Festas (v2 - Anti-Bloqueio)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lerXlsx } from '../build/xlsx.mjs';
 import { lerCasas } from '../build/casas.mjs';
 
-// Aceita cadeias de certificado SSL intermediárias comuns em hospedagens brasileiras
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -74,7 +72,7 @@ function extrairLinhasTexto(html) {
 
 async function tentarFetch(url) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 25000); // 25 segundos de tolerância
+  const timer = setTimeout(() => ctrl.abort(), 25000);
   try {
     const res = await fetch(url, {
       signal: ctrl.signal,
@@ -102,7 +100,6 @@ async function verificarUrl(urlRaw) {
   try {
     res = await tentarFetch(url);
   } catch (err1) {
-    // Tenta alternar www / sem www caso o primeiro dê timeout
     const altUrl = url.includes('://www.') ? url.replace('://www.', '://') : url.replace('://', '://www.');
     try {
       res = await tentarFetch(altUrl);
@@ -115,7 +112,6 @@ async function verificarUrl(urlRaw) {
     }
   }
 
-  // Status 403 ou 406 com servidor ativo geralmente é firewall (Cloudflare/WAF) barrando IP dos EUA
   if (res.status === 403 || res.status === 406 || res.status === 429) {
     return { ok: false, tipo: 'bloqueio', http: res.status, motivo: `Site no ar, mas protegido por firewall (HTTP ${res.status})` };
   }
@@ -181,7 +177,6 @@ async function main() {
     const check = await verificarUrl(c.site);
 
     if (!check.ok) {
-      // Se for bloqueio de firewall/IP estrangeiro, conta como saudável com aviso discreto (não como site fora do ar)
       if (check.tipo === 'bloqueio') {
         resultado.resumo.saudaveis++;
         resultado.casas[c.id] = {
