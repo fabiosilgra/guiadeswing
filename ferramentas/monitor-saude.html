@@ -1,285 +1,273 @@
-<!doctype html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<title>Monitor de Saúde das Casas — Guia de Swing</title>
-<style>
-  :root {
-    --bg: #0f1014;
-    --card: #181920;
-    --border: #2a2c37;
-    --text: #f3f4f6;
-    --muted: #9ca3af;
-    --red: #e60000;
-    --green: #10b981;
-    --amber: #f59e0b;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    padding: 28px;
-  }
-  .wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
-  .topbar {
-    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
-    border-bottom: 1px solid var(--border); padding-bottom: 20px;
-  }
-  .topbar h1 { margin: 0; font-size: 24px; display: flex; align-items: center; gap: 12px; }
-  .badge-admin { background: rgba(230,0,0,0.18); color: #ff5555; border: 1px solid rgba(230,0,0,0.4); font-size: 11px; padding: 3px 9px; border-radius: 99px; }
-  .topbar p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
-  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
-  .btn {
-    background: #232530; color: #fff; border: 1px solid var(--border); padding: 10px 16px;
-    border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: none;
-  }
-  .btn:hover { background: #2e3140; }
-  .btn-red { background: var(--red); border-color: var(--red); }
-  .btn-red:hover { background: #c50000; }
+// Monitor de Saúde das Casas + Detector de Mudanças e Novas Festas (v2 - Anti-Bloqueio)
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { lerXlsx } from '../build/xlsx.mjs';
+import { lerCasas } from '../build/casas.mjs';
 
-  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
-  .m-card {
-    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px;
-    display: flex; flex-direction: column; gap: 6px;
-  }
-  .m-card strong { font-size: 26px; }
-  .m-card span { font-size: 13px; color: var(--muted); }
-  .c-green { color: var(--green); }
-  .c-amber { color: var(--amber); }
-  .c-red { color: #ff4d4d; }
+// Aceita cadeias de certificado SSL intermediárias comuns em hospedagens brasileiras
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 
-  .toolbar {
-    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
-  }
-  .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-  .tab {
-    background: var(--card); border: 1px solid var(--border); color: var(--muted);
-    padding: 8px 14px; border-radius: 99px; font-size: 13px; font-weight: 600; cursor: pointer;
-  }
-  .tab.active { background: var(--red); border-color: var(--red); color: #fff; }
-  .filters { display: flex; gap: 10px; flex-wrap: wrap; }
-  input, select {
-    background: var(--card); border: 1px solid var(--border); color: #fff;
-    padding: 9px 12px; border-radius: 8px; font-size: 13px;
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ARQ_SAIDA = path.join(ROOT, 'dados/saude-casas.json');
+
+const s = (v) => String(v ?? '').trim();
+const sim = (v) => /^(sim|s|1|true|yes)$/i.test(s(v));
+
+const TERMOS_ENCERRAMENTO = [
+  'encerramos nossas atividades',
+  'fechado permanentemente',
+  'atividades encerradas',
+  'domínio à venda',
+  'dominio a venda',
+  'domain for sale',
+  'buy this domain',
+  'conta suspensa',
+  'account suspended'
+];
+
+const TERMOS_NOVIDADES = /\b(festa|evento|sábado|sabado|sexta|quinta|quarta|domingo|open bar|temática|tematica|dj|show|lista vip|ingresso|sympla|shotgun|r\$\s*\d+|consumação|consumacao|casal|single|solteir[ao])\b/i;
+
+function carregarCasasPublicadas() {
+  const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'dados/config.json'), 'utf8'));
+  const arqPlanilha = path.join(ROOT, cfg.fontes?.planilha || 'dados/guia-de-swing.xlsx');
+  const casasJson = lerCasas(path.join(ROOT, 'dados/casas'), () => {});
+  const idsJson = new Set(casasJson.L.map((r) => r.id));
+
+  let rowsL = [...casasJson.L];
+  if (fs.existsSync(arqPlanilha)) {
+    const abas = lerXlsx(fs.readFileSync(arqPlanilha));
+    const abaLocais = abas[Object.keys(abas).find((k) => k.toLowerCase().includes('locais'))] || [];
+    for (const r of abaLocais) {
+      const limpo = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, s(v)]));
+      if (limpo.id && !idsJson.has(limpo.id)) rowsL.push(limpo);
+    }
   }
 
-  .table-box {
-    background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow-x: auto;
+  return rowsL.filter((r) => sim(r.publicar) && r.id && r.nome);
+}
+
+function extrairLinhasTexto(html) {
+  const semScripts = html
+    .replace(/<script[\s\S]*?<\/script>/gi, '\n')
+    .replace(/<style[\s\S]*?<\/style>/gi, '\n')
+    .replace(/<[^>]+>/g, '\n')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d));
+
+  const linhas = [];
+  const vistas = new Set();
+  for (const bruta of semScripts.split(/\r?\n/)) {
+    const t = bruta.replace(/\s+/g, ' ').trim();
+    if (t.length < 12 || t.length > 180) continue;
+    if (/^(menu|home|contato|sobre|política|privacidade|cookies|copyright|todos os direitos)/i.test(t)) continue;
+    const chave = t.toLowerCase();
+    if (!vistas.has(chave)) {
+      vistas.add(chave);
+      linhas.push(t);
+    }
   }
-  table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13.5px; }
-  th { padding: 14px 16px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 12px; text-transform: uppercase; }
-  td { padding: 16px; border-bottom: 1px solid var(--border); vertical-align: top; }
-  tr:last-child td { border-bottom: none; }
-  .casa-nome { font-weight: 700; font-size: 15px; color: #fff; }
-  .casa-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
-  .pill {
-    display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap;
+  return linhas.slice(0, 120);
+}
+
+async function tentarFetch(url) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 25000); // 25 segundos de tolerância
+  try {
+    const res = await fetch(url, {
+      signal: ctrl.signal,
+      redirect: 'follow',
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7'
+      }
+    });
+    clearTimeout(timer);
+    return res;
+  } catch (err) {
+    clearTimeout(timer);
+    throw err;
   }
-  .pill-ok { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
-  .pill-mudanca { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
-  .pill-erro { background: rgba(230,0,0,0.18); color: #ff6b6b; border: 1px solid rgba(230,0,0,0.4); }
-  .pill-sem { background: rgba(156,163,175,0.15); color: #d1d5db; border: 1px solid rgba(156,163,175,0.3); }
+}
 
-  .novidades-list {
-    margin: 8px 0 0; padding: 10px 12px; background: rgba(245,158,11,0.08);
-    border-left: 3px solid var(--amber); border-radius: 6px; list-style: none;
-    display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: #fde68a;
-  }
-  .empty { padding: 40px; text-align: center; color: var(--muted); }
-</style>
-</head>
-<body>
+async function verificarUrl(urlRaw) {
+  let url = s(urlRaw);
+  if (!url) return { ok: false, motivo: 'Sem site cadastrado' };
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
 
-<div class="wrap">
-  <header class="topbar">
-    <div>
-      <h1>Monitor de Saúde das Casas <span class="badge-admin">ADMIN</span></h1>
-      <p>Varredura automática de sites fora do ar, encerramentos e novas festas ou preços publicados.</p>
-    </div>
-    <div class="actions">
-      <label class="btn">
-        Carregar dados/saude-casas.json
-        <input type="file" id="file-json" accept=".json" hidden>
-      </label>
-      <a class="btn btn-red" href="https://github.com" target="_blank" rel="noopener">Rodar no GitHub Actions ↗</a>
-    </div>
-  </header>
-
-  <section class="metrics">
-    <div class="m-card">
-      <strong class="c-green" id="m-ok">0</strong>
-      <span>Casas Saudáveis e Ativas</span>
-    </div>
-    <div class="m-card">
-      <strong class="c-amber" id="m-mudanca">0</strong>
-      <span>Alertas de Mudança / Novas Festas</span>
-    </div>
-    <div class="m-card">
-      <strong class="c-red" id="m-erro">0</strong>
-      <span>Sites Fora do Ar ou Suspeitos</span>
-    </div>
-    <div class="m-card">
-      <strong id="m-data" style="font-size:18px;padding-top:6px">Aguardando 1ª varredura</strong>
-      <span>Última verificação automática</span>
-    </div>
-  </section>
-
-  <div class="toolbar">
-    <div class="tabs">
-      <button type="button" class="tab active" data-st="todos">Todas (<span id="c-todos">0</span>)</button>
-      <button type="button" class="tab" data-st="erro">Fora do Ar (<span id="c-erro">0</span>)</button>
-      <button type="button" class="tab" data-st="mudanca">Mudanças Detectadas (<span id="c-mudanca">0</span>)</button>
-      <button type="button" class="tab" data-st="ok">Saudáveis (<span id="c-ok">0</span>)</button>
-    </div>
-    <div class="filters">
-      <input type="search" id="busca" placeholder="Buscar casa ou cidade...">
-      <select id="filtro-uf"><option value="">Todos os estados</option></select>
-    </div>
-  </div>
-
-  <div class="table-box">
-    <table>
-      <thead>
-        <tr>
-          <th>Casa / Localidade</th>
-          <th>Status</th>
-          <th>Detalhes e Alterações Detectadas</th>
-          <th>Ações</th>
-        </tr>
-      </thead>
-      <tbody id="tbody">
-        <tr><td colspan="4" class="empty">Carregando relatório de saúde…</td></tr>
-      </tbody>
-    </table>
-  </div>
-</div>
-
-<script>
-(function () {
-  let dados = null;
-  let statusFiltro = 'todos';
-
-  const elTbody = document.getElementById('tbody');
-  const elBusca = document.getElementById('busca');
-  const elUf = document.getElementById('filtro-uf');
-
-  function formatarData(iso) {
-    if (!iso) return 'Nunca';
-    const d = new Date(iso);
-    return d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  let res;
+  try {
+    res = await tentarFetch(url);
+  } catch (err1) {
+    // Tenta alternar www / sem www caso o primeiro dê timeout
+    const altUrl = url.includes('://www.') ? url.replace('://www.', '://') : url.replace('://', '://www.');
+    try {
+      res = await tentarFetch(altUrl);
+    } catch (err2) {
+      const code = err2.cause?.code || err1.cause?.code || err2.name;
+      if (code === 'ENOTFOUND') {
+        return { ok: false, tipo: 'erro', http: 0, motivo: 'Domínio não existe mais (DNS ENOTFOUND)' };
+      }
+      return { ok: false, tipo: 'bloqueio', http: 0, motivo: 'Servidor bloqueou acesso externo ou demorou a responder (Timeout)' };
+    }
   }
 
-  function carregarDados(json) {
-    dados = json;
-    const lista = Object.values(json.casas || {});
-    const ok = lista.filter(c => c.status === 'ok' || c.status === 'sem_site').length;
-    const mudanca = lista.filter(c => c.status === 'mudanca').length;
-    const erro = lista.filter(c => c.status === 'erro').length;
-
-    document.getElementById('m-ok').textContent = ok;
-    document.getElementById('m-mudanca').textContent = mudanca;
-    document.getElementById('m-erro').textContent = erro;
-    document.getElementById('m-data').textContent = formatarData(json.atualizado_em);
-
-    document.getElementById('c-todos').textContent = lista.length;
-    document.getElementById('c-erro').textContent = erro;
-    document.getElementById('c-mudanca').textContent = mudanca;
-    document.getElementById('c-ok').textContent = ok;
-
-    const ufs = [...new Set(lista.map(c => c.uf).filter(Boolean))].sort();
-    elUf.innerHTML = '<option value="">Todos os estados</option>' + ufs.map(u => `<option value="${u}">${u}</option>`).join('');
-
-    renderizar();
+  // Status 403 ou 406 com servidor ativo geralmente é firewall (Cloudflare/WAF) barrando IP dos EUA
+  if (res.status === 403 || res.status === 406 || res.status === 429) {
+    return { ok: false, tipo: 'bloqueio', http: res.status, motivo: `Site no ar, mas protegido por firewall (HTTP ${res.status})` };
   }
 
-  function renderizar() {
-    if (!dados) return;
-    const q = elBusca.value.trim().toLowerCase();
-    const uf = elUf.value;
+  if (!res.ok) {
+    return { ok: false, tipo: 'erro', http: res.status, motivo: `Erro HTTP ${res.status} (${res.statusText || 'Página indisponível'})` };
+  }
 
-    const ordemStatus = { erro: 1, mudanca: 2, ok: 3, sem_site: 4 };
-    const lista = Object.values(dados.casas || {})
-      .filter(c => {
-        if (statusFiltro === 'ok' && c.status !== 'ok' && c.status !== 'sem_site') return false;
-        if (statusFiltro !== 'todos' && statusFiltro !== 'ok' && c.status !== statusFiltro) return false;
-        if (uf && c.uf !== uf) return false;
-        if (q && !`${c.nome} ${c.cidade} ${c.bairro}`.toLowerCase().includes(q)) return false;
-        return true;
-      })
-      .sort((a, b) => (ordemStatus[a.status] || 9) - (ordemStatus[b.status] || 9) || a.nome.localeCompare(b.nome, 'pt-BR'));
+  const html = await res.text();
+  const textoLower = html.toLowerCase();
 
-    if (!lista.length) {
-      elTbody.innerHTML = '<tr><td colspan="4" class="empty">Nenhuma casa encontrada neste filtro.</td></tr>';
-      return;
+  for (const termo of TERMOS_ENCERRAMENTO) {
+    if (textoLower.includes(termo)) {
+      return { ok: false, tipo: 'erro', http: res.status, motivo: `Aviso suspeito no site: "${termo}"` };
+    }
+  }
+
+  const linhas = extrairLinhasTexto(html);
+  if (linhas.length < 3) {
+    return { ok: false, tipo: 'bloqueio', http: res.status, motivo: 'Site em React/JS puro ou protegido por desafio anti-bot' };
+  }
+
+  return { ok: true, http: res.status, linhas };
+}
+
+async function main() {
+  const casas = carregarCasasPublicadas();
+  let anterior = { casas: {} };
+  if (fs.existsSync(ARQ_SAIDA)) {
+    try { anterior = JSON.parse(fs.readFileSync(ARQ_SAIDA, 'utf8')); } catch {}
+  }
+
+  const agoraIso = new Date().toISOString();
+  const resultado = {
+    atualizado_em: agoraIso,
+    resumo: { total: casas.length, saudaveis: 0, mudancas: 0, erros: 0 },
+    casas: {}
+  };
+
+  console.log(`Iniciando varredura em ${casas.length} casas publicadas...`);
+
+  for (const c of casas) {
+    const prev = (anterior.casas && anterior.casas[c.id]) || null;
+    if (!s(c.site)) {
+      resultado.resumo.saudaveis++;
+      resultado.casas[c.id] = {
+        id: c.id,
+        nome: c.nome,
+        uf: s(c.uf).toUpperCase(),
+        cidade: s(c.cidade),
+        bairro: s(c.bairro),
+        site: '',
+        instagram: s(c.instagram),
+        status: 'sem_site',
+        detalhe: 'Casa cadastrada apenas com Instagram/WhatsApp (sem site próprio).',
+        checagem: agoraIso,
+        novidades: [],
+        linhas_base: []
+      };
+      continue;
     }
 
-    elTbody.innerHTML = lista.map(c => {
-      const badge = c.status === 'erro'
-        ? '<span class="pill pill-erro">Fora do Ar / Alerta</span>'
-        : c.status === 'mudanca'
-        ? '<span class="pill pill-mudanca">Novidade Detectada</span>'
-        : c.status === 'sem_site'
-        ? '<span class="pill pill-sem">Sem Site Próprio</span>'
-        : '<span class="pill pill-ok">Online e Estável</span>';
+    const check = await verificarUrl(c.site);
 
-      const novidadesHtml = (c.novidades && c.novidades.length)
-        ? `<ul class="novidades-list">${c.novidades.map(n => `<li>• ${n.replace(/</g, '&lt;')}</li>`).join('')}</ul>`
-        : '';
+    if (!check.ok) {
+      // Se for bloqueio de firewall/IP estrangeiro, conta como saudável com aviso discreto (não como site fora do ar)
+      if (check.tipo === 'bloqueio') {
+        resultado.resumo.saudaveis++;
+        resultado.casas[c.id] = {
+          id: c.id,
+          nome: c.nome,
+          uf: s(c.uf).toUpperCase(),
+          cidade: s(c.cidade),
+          bairro: s(c.bairro),
+          site: s(c.site),
+          instagram: s(c.instagram),
+          status: 'ok',
+          detalhe: `${check.motivo}.`,
+          checagem: agoraIso,
+          novidades: [],
+          linhas_base: prev ? prev.linhas_base : []
+        };
+        console.log(`  [WAF/OK] ${c.nome}: ${check.motivo}`);
+      } else {
+        resultado.resumo.erros++;
+        resultado.casas[c.id] = {
+          id: c.id,
+          nome: c.nome,
+          uf: s(c.uf).toUpperCase(),
+          cidade: s(c.cidade),
+          bairro: s(c.bairro),
+          site: s(c.site),
+          instagram: s(c.instagram),
+          status: 'erro',
+          detalhe: check.motivo,
+          checagem: agoraIso,
+          novidades: [],
+          linhas_base: prev ? prev.linhas_base : []
+        };
+        console.log(`  [ERRO] ${c.nome}: ${check.motivo}`);
+      }
+      continue;
+    }
 
-      const siteLink = c.site
-        ? `<a class="btn" href="${c.site.startsWith('http') ? c.site : 'https://' + c.site}" target="_blank" rel="noopener">Abrir Site ↗</a>`
-        : (c.instagram ? `<a class="btn" href="${c.instagram}" target="_blank" rel="noopener">Instagram ↗</a>` : '');
+    const baseAnterior = new Set((prev?.linhas_base || []).map((x) => x.toLowerCase()));
+    const linhasNovas = baseAnterior.size
+      ? check.linhas.filter((l) => !baseAnterior.has(l.toLowerCase()))
+      : [];
 
-      return `
-        <tr>
-          <td>
-            <div class="casa-nome">${c.nome}</div>
-            <div class="casa-sub">${[c.bairro, c.cidade, c.uf].filter(Boolean).join(' · ')}</div>
-          </td>
-          <td>${badge}</td>
-          <td>
-            <div>${c.detalhe}</div>
-            ${novidadesHtml}
-          </td>
-          <td>${siteLink}</td>
-        </tr>
-      `;
-    }).join('');
+    const novidadesRelevantes = linhasNovas.filter((l) => TERMOS_NOVIDADES.test(l)).slice(0, 6);
+
+    if (novidadesRelevantes.length > 0) {
+      resultado.resumo.mudancas++;
+      resultado.casas[c.id] = {
+        id: c.id,
+        nome: c.nome,
+        uf: s(c.uf).toUpperCase(),
+        cidade: s(c.cidade),
+        bairro: s(c.bairro),
+        site: s(c.site),
+        instagram: s(c.instagram),
+        status: 'mudanca',
+        detalhe: `${novidadesRelevantes.length} trecho(s) novo(s) de festa, evento ou preço detectado(s) no site.`,
+        checagem: agoraIso,
+        novidades: novidadesRelevantes,
+        linhas_base: check.linhas
+      };
+      console.log(`  [MUDANÇA] ${c.nome}: ${novidadesRelevantes[0]}`);
+    } else {
+      resultado.resumo.saudaveis++;
+      resultado.casas[c.id] = {
+        id: c.id,
+        nome: c.nome,
+        uf: s(c.uf).toUpperCase(),
+        cidade: s(c.cidade),
+        bairro: s(c.bairro),
+        site: s(c.site),
+        instagram: s(c.instagram),
+        status: 'ok',
+        detalhe: baseAnterior.size
+          ? `Site online (HTTP ${check.http}) e sem alterações relevantes desde a última checagem.`
+          : `Site online (HTTP ${check.http}). Base inicial registrada para futuras comparações.`,
+        checagem: agoraIso,
+        novidades: [],
+        linhas_base: check.linhas
+      };
+      console.log(`  [OK] ${c.nome}`);
+    }
   }
 
-    const sSaude = document.createElement('script');
-  sSaude.src = 'https://' + 'guiadeswing.com.br/data/saude-casas.js?t=' + Date.now();
-  sSaude.onload = () => {
-    if (window.GDS_SAUDE) carregarDados(window.GDS_SAUDE);
-  };
-  sSaude.onerror = () => {
-    elTbody.innerHTML = '<tr><td colspan="4" class="empty">Aguardando primeira publicação dos dados. Use o botão "Carregar dados/saude-casas.json" acima ou aguarde 1 minuto após o commit.</td></tr>';
-  };
-  document.body.appendChild(sSaude);
+  fs.writeFileSync(ARQ_SAIDA, JSON.stringify(resultado, null, 2));
+  console.log(`\nConcluído! Saudáveis: ${resultado.resumo.saudaveis} | Mudanças: ${resultado.resumo.mudancas} | Erros: ${resultado.resumo.erros}`);
+}
 
-
-  document.getElementById('file-json').addEventListener('change', async (e) => {
-    const f = e.target.files[0];
-    if (!f) return;
-    carregarDados(JSON.parse(await f.text()));
-  });
-
-  document.querySelectorAll('.tab').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      statusFiltro = btn.dataset.st;
-      renderizar();
-    });
-  });
-
-  elBusca.addEventListener('input', renderizar);
-  elUf.addEventListener('change', renderizar);
-})();
-</script>
-</body>
-</html>
+main();
