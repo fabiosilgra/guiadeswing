@@ -252,7 +252,9 @@
   }
 
   // Tenta carregar automaticamente do diretório ../dados/saude-casas.json
-  fetch('../dados/saude-casas.json?t=' + Date.now())
+    // Puxa automaticamente o relatório atualizado direto do repositório no GitHub
+  fetch('https://' + 'githubusercontent.com' + Date.now())
+
     .then(r => r.ok ? r.json() : Promise.reject())
     .then(carregarDados)
     .catch(() => {
