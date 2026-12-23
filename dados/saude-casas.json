@@ -1,10 +1,10 @@
 {
-  "atualizado_em": "2026-12-23T00:30:42.609Z",
+  "atualizado_em": "2026-12-23T00:44:44.754Z",
   "resumo": {
     "total": 48,
-    "saudaveis": 46,
+    "saudaveis": 48,
     "mudancas": 0,
-    "erros": 2
+    "erros": 0
   },
   "casas": {
     "sauna-hamam-pajucara": {
@@ -17,7 +17,7 @@
       "instagram": "https://www.instagram.com/sauna_hamammoficial?bqrl=aTE5c3A1cnBzNTd6",
       "status": "sem_site",
       "detalhe": "Casa cadastrada apenas com Instagram/WhatsApp (sem site próprio).",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": []
     },
@@ -30,8 +30,8 @@
       "site": "https://app.greenhousemanaus.com.br",
       "instagram": "",
       "status": "ok",
-      "detalhe": "Site online (HTTP 200). Base inicial registrada para futuras comparações.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Início - Green House Manaus | CASA DE SWING EM MANAUS É NA GREEN HOUSE MANAUS!",
@@ -78,7 +78,7 @@
       "instagram": "@_ashaclub/",
       "status": "sem_site",
       "detalhe": "Casa cadastrada apenas com Instagram/WhatsApp (sem site próprio).",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": []
     },
@@ -91,8 +91,8 @@
       "site": "https://www.atiradouros.com.br",
       "instagram": "https://www.instagram.com/atiradouros/?hl=pt-br",
       "status": "ok",
-      "detalhe": "Site online (HTTP 200). Base inicial registrada para futuras comparações.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Atiradouro&apos;s Club — Casa de Swing e Club Liberal em Salvador, Bahia | Desde 1999",
@@ -226,8 +226,8 @@
       "site": "https://www.inoffclub.com.br",
       "instagram": "https://www.instagram.com/inofffreedomclub1/",
       "status": "ok",
-      "detalhe": "Site online (HTTP 200). Base inicial registrada para futuras comparações.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "In Off Freedom Club | Balada Liberal & Club de Swing em Salvador",
@@ -362,7 +362,7 @@
       "instagram": "",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Bar Bacantes - Rua Cardoso de Almeida, 1.369 – Perdizes - São Paulo/SP",
@@ -391,9 +391,9 @@
         "últimas mensagens no mural",
         "Se tiver alguma mulher solteira só me chama",
         "Sergio Caetano da Silva",
-        "2 dias, 3 horas atrás",
+        "2 dias, 4 horas atrás",
         "quero ir,,,vamos",
-        "4 dias, 4 horas atrás",
+        "4 dias, 5 horas atrás",
         "Primeira Vez no Bar",
         "2 semanas, 2 dias atrás",
         "Bi masculino",
@@ -429,8 +429,8 @@
       "site": "https://www.beachclube.com.br/",
       "instagram": "",
       "status": "ok",
-      "detalhe": "Site online (HTTP 200). Base inicial registrada para futuras comparações.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Beach Clube | Privé & Sublime",
@@ -463,7 +463,7 @@
       "instagram": "https://www.instagram.com/blackhouse.club.rp/",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Black House Club - A balada liberal de Rio Preto e Região",
@@ -485,11 +485,38 @@
       "bairro": "Aldeota",
       "site": "https://househot.com.br",
       "instagram": "https://www.instagram.com/oficial_househotclub.ce/",
-      "status": "erro",
-      "detalhe": "Fora do ar: UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "status": "ok",
+      "detalhe": "Site online (HTTP 200). Base inicial registrada para futuras comparações.",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
-      "linhas_base": []
+      "linhas_base": [
+        "HOUSEHOT SWING CLUB - PÁGINA INICIAL",
+        "Ícone para exibir Menu",
+        "Ícone para fechar o menu",
+        "REGRAS DE CONDUTA",
+        "O QUE TEMOS A OFERECER",
+        "VALORES E HORÁRIOS",
+        "FOTOS e VIDEOS",
+        "PARCEIROS E ANUNCIANTES",
+        "O QUE SOMOS?",
+        "Somos uma op&ccedil;&atilde;o de Ambiente Liberal em Fortaleza/CE.",
+        "Aqui, todos s&atilde;o bem vindos:",
+        "CASAIS, SOLTEIRAS, SOLTEIROS, GAYS, L&Eacute;SBICAS, BISSEXUAIS e todos que buscam realizar suas Fantasias.",
+        "Oferecemos um ambiente seguro, discreto, sigiloso e agrad&aacute;vel para uma curti&ccedil;&atilde;o prazerosa, por&eacute;m, sem explora&ccedil;&atilde;o.",
+        "Aqui as pessoas se encontram para curtir um momento, uma tarde ou uma noite cheia de tes&atilde;o e sedu&ccedil;&atilde;o em um clima de pura amizade e muita divers&atilde;o.",
+        "Aqui, tudo pode&hellip; por&eacute;m, nada &eacute; obrigat&oacute;rio e todos os participantes tem a certeza das",
+        "duas regras principais da casa:",
+        "EDUCA&Ccedil;&Atilde;O e RESPEITO!!!",
+        "ABAIXO, UMA PEQUENA AMOSTRA DO QUE ACONTECE... VEJAM AS FOTOS!!!",
+        "COMO FA&Ccedil;O PARA PARTICIPAR?",
+        "&Eacute; muito simples! Anote o endere&ccedil;o e venha... N&atilde;o precisa agendamento!",
+        "Chamem seus amigos e amigas e compartilhem desse tradicional conceito de ambiente onde todos s&atilde;o bem vindos para curtir suas fantasias sem frescuras ou preconceitos.",
+        "Prontinho... Agora &eacute; sua vez... venha e se divirta.",
+        "SEJAM BEM VINDOS!!!",
+        "Navegue por todo o site e, se ainda tem d&uacute;vidas,",
+        "entre em contato.",
+        "MUITAS PESSOAS ACESSAM O SITE DA HOUSEHOT"
+      ]
     },
     "revolution-club-edson-queiroz": {
       "id": "revolution-club-edson-queiroz",
@@ -501,7 +528,7 @@
       "instagram": "https://www.instagram.com/revolutionclub.ce/",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Revolution – Swing Club",
@@ -524,7 +551,7 @@
       "instagram": "",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Skip to content",
@@ -561,8 +588,8 @@
       "site": "https://zeusnightclub.com",
       "instagram": "",
       "status": "ok",
-      "detalhe": "Site online (HTTP 200). Base inicial registrada para futuras comparações.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Zeus Night Club - A Melhor Casa de Swing de Brasília",
@@ -607,7 +634,7 @@
       "instagram": "https://www.instagram.com/edenclubribeiraopreto/",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Eden Club Swing | Ribeirão Preto | A Casa de Swing mais Charmosa",
@@ -742,7 +769,7 @@
       "instagram": "",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Enigma Club | A melhor Casa de Swing e Balada Liberal | São Paulo",
@@ -762,10 +789,10 @@
         "ter., 22 de dez.",
         "Enigma Club - Moema",
         "Mais informações",
-        "COMPRA / RESERVA",
         "23/12 QUARTA-FEIRA - NOITE HOTWIFE NIGHT | Das 22h às 6h",
         "qua., 23 de dez.",
         "Enigma Club Moema - SP",
+        "COMPRA / RESERVA",
         "26/12- SÁBADO | FESTA DOS DJS — RED PARTY | DAS 22H ÀS 6H",
         "sáb., 26 de dez.",
         "27/12 - DOMINGO TEM FESTA CUCKOLD PARTY | Das 22h às 5h",
@@ -808,8 +835,8 @@
       "site": "https://www.ilhadafantasiaes.com",
       "instagram": "",
       "status": "ok",
-      "detalhe": "Site online (HTTP 200). Base inicial registrada para futuras comparações.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Ilha da Fantasia",
@@ -837,7 +864,7 @@
       "instagram": "https://www.instagram.com/sinner.club.vix",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Sinner Club — Balada Liberal no Espírito Santo | Vitória, ES",
@@ -972,7 +999,7 @@
       "instagram": "",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "GA10 - SEU CLUBE PARA SEGUNDAS INTENÇÕES",
@@ -994,7 +1021,7 @@
       "instagram": "",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Venha se divertir com a gente! - +18 SWING CLUB",
@@ -1026,7 +1053,7 @@
       "instagram": "",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "O verdadeiro Club de SWING.",
@@ -1121,8 +1148,8 @@
       "site": "https://luxuryclub.com.br",
       "instagram": "",
       "status": "ok",
-      "detalhe": "Site online (HTTP 200). Base inicial registrada para futuras comparações.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Luxury Club – A sua Balada Liberal",
@@ -1162,7 +1189,7 @@
       "instagram": "@hbbar_sp",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "HOT BAR | Melhor Casa de Swing e Balada Liberal de São Paulo",
@@ -1293,8 +1320,8 @@
       "site": "https://www.infinitynight.com.br",
       "instagram": "",
       "status": "ok",
-      "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "detalhe": "Site no ar, mas protegido por firewall (HTTP 403).",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Infinity Night - A Maior Balada Liberal do Interior Paulista",
@@ -1429,7 +1456,7 @@
       "instagram": "",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "INNER CLUB – 27 anos – O Melhor Clube de Swing de São Paulo",
@@ -1543,8 +1570,8 @@
       "site": "https://casadeswingsorocaba.com.br/",
       "instagram": "https://www.instagram.com/liv_club_oficial",
       "status": "ok",
-      "detalhe": "Site online (HTTP 200). Base inicial registrada para futuras comparações.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "LIV Club - casa de Swing em Sorocaba",
@@ -1570,8 +1597,8 @@
       "site": "https://luxnight.com.br",
       "instagram": "https://www.instagram.com/rpluxnight/",
       "status": "ok",
-      "detalhe": "Site online (HTTP 200). Base inicial registrada para futuras comparações.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Casa de Swing em Ribeirão Preto | Lux Night – Boate Liberal",
@@ -1706,7 +1733,7 @@
       "instagram": "https://www.instagram.com/casa_de_suwing_erotica_house/",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Início - Erotica House Club",
@@ -1767,8 +1794,8 @@
       "site": "https://seducaohotclub.com.br/",
       "instagram": "",
       "status": "ok",
-      "detalhe": "Site online (HTTP 200). Base inicial registrada para futuras comparações.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Sedução Hot Club · Casa Liberal em São Luís/MA · Desde 2024",
@@ -1903,7 +1930,7 @@
       "instagram": "",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Maffa Club Swing Liberal · Campinas/SP · 18+",
@@ -2010,8 +2037,8 @@
       "site": "https://marrakesh.com.br/",
       "instagram": "@marraclub/",
       "status": "ok",
-      "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "detalhe": "Site no ar, mas protegido por firewall (HTTP 403).",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Marrakesh Club – A melhor casa de Swing de São Paulo",
@@ -2055,7 +2082,7 @@
       "instagram": "",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Matahari cabines -",
@@ -2099,7 +2126,7 @@
       "instagram": "https://www.instagram.com/fireliberal/",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Fire Club – Swing e Balada Liberal – Onde tudo é permitido mas nada obrigatório. Cuiabá-MT",
@@ -2149,7 +2176,7 @@
       "instagram": "https://www.instagram.com/scblswing/",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Skip to content",
@@ -2194,7 +2221,7 @@
       "instagram": "https://www.instagram.com/clubopiumsp/",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Casa de Swing em São Paulo | Opium Club SP",
@@ -2309,7 +2336,7 @@
       "instagram": "https://www.instagram.com/clubepalacesorocaba?gwpx=Z2dob2NyMzZ1ZmM",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Palace Lounge Club",
@@ -2342,7 +2369,7 @@
       "instagram": "@_ashaclub/",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Asha Club Rio - Liberdade, respeito e experiências fora do comum.",
@@ -2426,7 +2453,7 @@
       "instagram": "",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Club Mix Bar – Balada Liberal e Swing no Centro do Rio de Janeiro",
@@ -2474,8 +2501,8 @@
       "site": "https://clube2a2.com.br",
       "instagram": "https://www.instagram.com/2a2club",
       "status": "ok",
-      "detalhe": "Site online (HTTP 200). Base inicial registrada para futuras comparações.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "2A2 – Espaço para casais, pessoas liberais e suas fantasias no Rio de Janeiro",
@@ -2495,7 +2522,7 @@
       "instagram": "@jrdoideraoficiall",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Festa de Swing no Rio de Janeiro",
@@ -2563,7 +2590,7 @@
       "instagram": "@espacoduplosentidorj",
       "status": "sem_site",
       "detalhe": "Casa cadastrada apenas com Instagram/WhatsApp (sem site próprio).",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": []
     },
@@ -2576,8 +2603,8 @@
       "site": "https://misturacerta.com/",
       "instagram": "@misturacclub",
       "status": "ok",
-      "detalhe": "Site online (HTTP 200). Base inicial registrada para futuras comparações.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Mistura Certa Club · Casa de swing no Rio de Janeiro",
@@ -2712,7 +2739,7 @@
       "instagram": "",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Swing Club - Paris Café",
@@ -2761,9 +2788,9 @@
       "bairro": "Barra da Tijuca",
       "site": "https://www.riozin.com.br/",
       "instagram": "@riozin.com.br",
-      "status": "erro",
-      "detalhe": "Página abriu em branco ou bloqueada por firewall",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "status": "ok",
+      "detalhe": "Site em React/JS puro ou protegido por desafio anti-bot.",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": []
     },
@@ -2777,7 +2804,7 @@
       "instagram": "",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Liberal | SClub Swing | Brasil",
@@ -2804,7 +2831,7 @@
       "instagram": "@secretguarulhosoficial/",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Seu aniversário",
@@ -2851,7 +2878,7 @@
       "instagram": "@instaspicyoficial",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Spicy Club | Curta um novo Estilo de Vida | Balada Liberal | Moema, São Paulo",
@@ -2936,7 +2963,7 @@
       "instagram": "",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Casa de Swing em Americana | Tropical Club Liberal",
@@ -3051,7 +3078,7 @@
       "instagram": "@villa.imperiumbr",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Villa Imperium Eventos | Música ao Vivo, Gastronomia e Entretenimento em Moema",
@@ -3102,7 +3129,7 @@
       "instagram": "https://www.instagram.com/casalalmanegraofc/",
       "status": "ok",
       "detalhe": "Site online (HTTP 200) e sem alterações relevantes desde a última checagem.",
-      "checagem": "2026-12-23T00:30:42.609Z",
+      "checagem": "2026-12-23T00:44:44.754Z",
       "novidades": [],
       "linhas_base": [
         "Casa de Swing e Balada Liberal em Piracicaba | Village Club",
