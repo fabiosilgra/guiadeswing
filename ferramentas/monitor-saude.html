@@ -10,7 +10,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ARQ_SAIDA = path.join(ROOT, 'dados/saude-casas.json');
 
 const s = (v) => String(v ?? '').trim();
-const sim = (v) => /^(sim|s|1|true|yes)$/i.test(s(v));
+const sim = (v) => new RegExp('^(sim|s|1|true|yes)$', 'i').test(s(v));
 
 const TERMOS_ENCERRAMENTO = [
   'encerramos nossas atividades',
@@ -24,7 +24,7 @@ const TERMOS_ENCERRAMENTO = [
   'account suspended'
 ];
 
-const TERMOS_NOVIDADES = /\b(festa|evento|sábado|sabado|sexta|quinta|quarta|domingo|open bar|temática|tematica|dj|show|lista vip|ingresso|sympla|shotgun|r\$\s*\d+|consumação|consumacao|casal|single|solteir[ao])\b/i;
+const TERMOS_NOVIDADES = new RegExp('\\b(festa|evento|sábado|sabado|sexta|quinta|quarta|domingo|open bar|temática|tematica|dj|show|lista vip|ingresso|sympla|shotgun|r\\$\\s*\\d+|consumação|consumacao|casal|single|solteir[ao])\\b', 'i');
 
 function carregarCasasPublicadas() {
   const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'dados/config.json'), 'utf8'));
@@ -47,20 +47,20 @@ function carregarCasasPublicadas() {
 
 function extrairLinhasTexto(html) {
   const semScripts = html
-    .replace(/<script[\s\S]*?<\/script>/gi, '\n')
-    .replace(/<style[\s\S]*?<\/style>/gi, '\n')
-    .replace(/<[^>]+>/g, '\n')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d));
+    .replace(new RegExp('<script[\\s\\S]*?<\\/script>', 'gi'), '\n')
+    .replace(new RegExp('<style[\\s\\S]*?<\\/style>', 'gi'), '\n')
+    .replace(new RegExp('<[^>]+>', 'g'), '\n')
+    .replace(new RegExp('&nbsp;', 'gi'), ' ')
+    .replace(new RegExp('&amp;', 'gi'), '&')
+    .replace(new RegExp('&quot;', 'gi'), '"')
+    .replace(new RegExp('&#(\\d+);', 'g'), (_, d) => String.fromCodePoint(+d));
 
   const linhas = [];
   const vistas = new Set();
-  for (const bruta of semScripts.split(/\r?\n/)) {
-    const t = bruta.replace(/\s+/g, ' ').trim();
+  for (const bruta of semScripts.split(new RegExp('\\r?\\n'))) {
+    const t = bruta.replace(new RegExp('\\s+', 'g'), ' ').trim();
     if (t.length < 12 || t.length > 180) continue;
-    if (/^(menu|home|contato|sobre|política|privacidade|cookies|copyright|todos os direitos)/i.test(t)) continue;
+    if (new RegExp('^(menu|home|contato|sobre|política|privacidade|cookies|copyright|todos os direitos)', 'i').test(t)) continue;
     const chave = t.toLowerCase();
     if (!vistas.has(chave)) {
       vistas.add(chave);
@@ -94,7 +94,7 @@ async function tentarFetch(url) {
 async function verificarUrl(urlRaw) {
   let url = s(urlRaw);
   if (!url) return { ok: false, motivo: 'Sem site cadastrado' };
-  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  if (!new RegExp('^https?:\\/\\/', 'i').test(url)) url = 'https://' + url;
 
   let res;
   try {
