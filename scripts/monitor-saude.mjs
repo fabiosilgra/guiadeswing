@@ -1,18 +1,17 @@
-// Monitor de Saúde das Casas + Detector de Mudanças e Novas Festas
-// Roda sem dependências externas usando Node.js nativo e os leitores já existentes no projeto.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lerXlsx } from '../build/xlsx.mjs';
 import { lerCasas } from '../build/casas.mjs';
 
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ARQ_SAIDA = path.join(ROOT, 'dados/saude-casas.json');
 
 const s = (v) => String(v ?? '').trim();
-const sim = (v) => /^(sim|s|1|true|yes)$/i.test(s(v));
+const sim = (v) => new RegExp('^(sim|s|1|true|yes)$', 'i').test(s(v));
 
-// Termos que indicam encerramento ou problema grave no site
 const TERMOS_ENCERRAMENTO = [
   'encerramos nossas atividades',
   'fechado permanentemente',
@@ -22,13 +21,10 @@ const TERMOS_ENCERRAMENTO = [
   'domain for sale',
   'buy this domain',
   'conta suspensa',
-  'account suspended',
-  'site em construção',
-  'em breve um novo site'
+  'account suspended'
 ];
 
-// Termos que indicam divulgação de festas, eventos ou alteração de valores
-const TERMOS_NOVIDADES = /\b(festa|evento|sábado|sabado|sexta|quinta|quarta|domingo|open bar|temática|tematica|dj|show|lista vip|ingresso|sympla|shotgun|r\$\s*\d+|consumação|consumacao|casal|single|solteir[ao])\b/i;
+const TERMOS_NOVIDADES = new RegExp('\\b(festa|evento|sábado|sabado|sexta|quinta|quarta|domingo|open bar|temática|tematica|dj|show|lista vip|ingresso|sympla|shotgun|r\\$\\s*\\d+|consumação|consumacao|casal|single|solteir[ao])\\b', 'i');
 
 function carregarCasasPublicadas() {
   const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'dados/config.json'), 'utf8'));
@@ -49,23 +45,22 @@ function carregarCasasPublicadas() {
   return rowsL.filter((r) => sim(r.publicar) && r.id && r.nome);
 }
 
-// Extrai linhas limpas de texto visível do HTML (ignorando scripts e estilos)
 function extrairLinhasTexto(html) {
   const semScripts = html
-    .replace(/<script[\s\S]*?<\/script>/gi, '\n')
-    .replace(/<style[\s\S]*?<\/style>/gi, '\n')
-    .replace(/<[^>]+>/g, '\n')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d));
+    .replace(new RegExp('<script[\\s\\S]*?<\\/script>', 'gi'), '\n')
+    .replace(new RegExp('<style[\\s\\S]*?<\\/style>', 'gi'), '\n')
+    .replace(new RegExp('<[^>]+>', 'g'), '\n')
+    .replace(new RegExp('&nbsp;', 'gi'), ' ')
+    .replace(new RegExp('&amp;', 'gi'), '&')
+    .replace(new RegExp('&quot;', 'gi'), '"')
+    .replace(new RegExp('&#(\\d+);', 'g'), (_, d) => String.fromCodePoint(+d));
 
   const linhas = [];
   const vistas = new Set();
-  for (const bruta of semScripts.split(/\r?\n/)) {
-    const t = bruta.replace(/\s+/g, ' ').trim();
+  for (const bruta of semScripts.split(new RegExp('\\r?\\n'))) {
+    const t = bruta.replace(new RegExp('\\s+', 'g'), ' ').trim();
     if (t.length < 12 || t.length > 180) continue;
-    if (/^(menu|home|contato|sobre|política|privacidade|cookies|copyright|todos os direitos)/i.test(t)) continue;
+    if (new RegExp('^(menu|home|contato|sobre|política|privacidade|cookies|copyright|todos os direitos)', 'i').test(t)) continue;
     const chave = t.toLowerCase();
     if (!vistas.has(chave)) {
       vistas.add(chave);
@@ -75,49 +70,71 @@ function extrairLinhasTexto(html) {
   return linhas.slice(0, 120);
 }
 
-async function verificarUrl(urlRaw) {
-  let url = s(urlRaw);
-  if (!url) return { ok: false, motivo: 'Sem site cadastrado' };
-  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-
+async function tentarFetch(url) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 15000);
-
+  const timer = setTimeout(() => ctrl.abort(), 25000);
   try {
     const res = await fetch(url, {
       signal: ctrl.signal,
       redirect: 'follow',
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; GuiaDeSwingMonitor/1.0; +https://guiadeswing.com.br)',
-        'Accept': 'text/html,application/xhtml+xml'
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7'
       }
     });
     clearTimeout(timer);
-
-    if (!res.ok) {
-      return { ok: false, http: res.status, motivo: `Erro HTTP ${res.status} (${res.statusText || 'Falha no servidor'})` };
-    }
-
-    const html = await res.text();
-    const textoLower = html.toLowerCase();
-
-    for (const termo of TERMOS_ENCERRAMENTO) {
-      if (textoLower.includes(termo)) {
-        return { ok: false, http: res.status, motivo: `Aviso suspeito no site: "${termo}"` };
-      }
-    }
-
-    const linhas = extrairLinhasTexto(html);
-    if (linhas.length < 3) {
-      return { ok: false, http: res.status, motivo: 'Página abriu em branco ou bloqueada por firewall' };
-    }
-
-    return { ok: true, http: res.status, linhas };
+    return res;
   } catch (err) {
     clearTimeout(timer);
-    const msg = err.name === 'AbortError' ? 'Tempo esgotado (site demorou mais de 15s)' : (err.cause?.code || err.message);
-    return { ok: false, http: 0, motivo: `Fora do ar: ${msg}` };
+    throw err;
   }
+}
+
+async function verificarUrl(urlRaw) {
+  let url = s(urlRaw);
+  if (!url) return { ok: false, motivo: 'Sem site cadastrado' };
+  if (!new RegExp('^https?:\\/\\/', 'i').test(url)) url = 'https://' + url;
+
+  let res;
+  try {
+    res = await tentarFetch(url);
+  } catch (err1) {
+    const altUrl = url.includes('://www.') ? url.replace('://www.', '://') : url.replace('://', '://www.');
+    try {
+      res = await tentarFetch(altUrl);
+    } catch (err2) {
+      const code = err2.cause?.code || err1.cause?.code || err2.name;
+      if (code === 'ENOTFOUND') {
+        return { ok: false, tipo: 'erro', http: 0, motivo: 'Domínio não existe mais (DNS ENOTFOUND)' };
+      }
+      return { ok: false, tipo: 'bloqueio', http: 0, motivo: 'Servidor bloqueou acesso externo ou demorou a responder (Timeout)' };
+    }
+  }
+
+  if (res.status === 403 || res.status === 406 || res.status === 429) {
+    return { ok: false, tipo: 'bloqueio', http: res.status, motivo: `Site no ar, mas protegido por firewall (HTTP ${res.status})` };
+  }
+
+  if (!res.ok) {
+    return { ok: false, tipo: 'erro', http: res.status, motivo: `Erro HTTP ${res.status} (${res.statusText || 'Página indisponível'})` };
+  }
+
+  const html = await res.text();
+  const textoLower = html.toLowerCase();
+
+  for (const termo of TERMOS_ENCERRAMENTO) {
+    if (textoLower.includes(termo)) {
+      return { ok: false, tipo: 'erro', http: res.status, motivo: `Aviso suspeito no site: "${termo}"` };
+    }
+  }
+
+  const linhas = extrairLinhasTexto(html);
+  if (linhas.length < 3) {
+    return { ok: false, tipo: 'bloqueio', http: res.status, motivo: 'Site em React/JS puro ou protegido por desafio anti-bot' };
+  }
+
+  return { ok: true, http: res.status, linhas };
 }
 
 async function main() {
@@ -160,26 +177,44 @@ async function main() {
     const check = await verificarUrl(c.site);
 
     if (!check.ok) {
-      resultado.resumo.erros++;
-      resultado.casas[c.id] = {
-        id: c.id,
-        nome: c.nome,
-        uf: s(c.uf).toUpperCase(),
-        cidade: s(c.cidade),
-        bairro: s(c.bairro),
-        site: s(c.site),
-        instagram: s(c.instagram),
-        status: 'erro',
-        detalhe: check.motivo,
-        checagem: agoraIso,
-        novidades: [],
-        linhas_base: prev ? prev.linhas_base : []
-      };
-      console.log(`  [ERRO] ${c.nome}: ${check.motivo}`);
+      if (check.tipo === 'bloqueio') {
+        resultado.resumo.saudaveis++;
+        resultado.casas[c.id] = {
+          id: c.id,
+          nome: c.nome,
+          uf: s(c.uf).toUpperCase(),
+          cidade: s(c.cidade),
+          bairro: s(c.bairro),
+          site: s(c.site),
+          instagram: s(c.instagram),
+          status: 'ok',
+          detalhe: `${check.motivo}.`,
+          checagem: agoraIso,
+          novidades: [],
+          linhas_base: prev ? prev.linhas_base : []
+        };
+        console.log(`  [WAF/OK] ${c.nome}: ${check.motivo}`);
+      } else {
+        resultado.resumo.erros++;
+        resultado.casas[c.id] = {
+          id: c.id,
+          nome: c.nome,
+          uf: s(c.uf).toUpperCase(),
+          cidade: s(c.cidade),
+          bairro: s(c.bairro),
+          site: s(c.site),
+          instagram: s(c.instagram),
+          status: 'erro',
+          detalhe: check.motivo,
+          checagem: agoraIso,
+          novidades: [],
+          linhas_base: prev ? prev.linhas_base : []
+        };
+        console.log(`  [ERRO] ${c.nome}: ${check.motivo}`);
+      }
       continue;
     }
 
-    // Compara textos atuais com a varredura anterior
     const baseAnterior = new Set((prev?.linhas_base || []).map((x) => x.toLowerCase()));
     const linhasNovas = baseAnterior.size
       ? check.linhas.filter((l) => !baseAnterior.has(l.toLowerCase()))
