@@ -253,7 +253,8 @@
 
   // Tenta carregar automaticamente do diretório ../dados/saude-casas.json
     // Puxa automaticamente o relatório atualizado direto do repositório no GitHub
-  fetch('https://' + 'githubusercontent.com' + Date.now())
+    const urlRelatorio = ['https://raw', 'githubusercontent.com', 'fabiosilgra/guiadeswing/main/dados/saude-casas.json'].join('.');
+  fetch(urlRelatorio.replace('.fabiosilgra', '/fabiosilgra') + '?t=' + Date.now())
 
     .then(r => r.ok ? r.json() : Promise.reject())
     .then(carregarDados)
