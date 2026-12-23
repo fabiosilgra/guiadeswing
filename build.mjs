@@ -1561,6 +1561,11 @@ const festasJs = FESTAS.festas.map((f) => ({
 }));
 gravar('data/festas.js', `window.GDS_FESTAS=${JSON.stringify(festasJs)};\n`);
 
+if (fs.existsSync(path.join(ROOT, 'dados/saude-casas.json'))) {
+  const saudeTxt = fs.readFileSync(path.join(ROOT, 'dados/saude-casas.json'), 'utf8');
+  gravar('data/saude-casas.js', `window.GDS_SAUDE=${saudeTxt};\n`);
+}
+
 // robots.txt e sitemap.xml
 const indexaveis = paginas.filter((p) => p.indexar && p.url);
 gravar('robots.txt', cfg.lancado
