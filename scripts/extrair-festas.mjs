@@ -21,7 +21,7 @@ const slugify = (txt) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 48);
+    .slice(0, 52);
 
 function listarIdsFestasExistentes(dir) {
   const ids = new Set();
@@ -79,11 +79,29 @@ async function fetchHtml(url) {
 
 function resolverUrl(base, rel) {
   try {
-    if (!rel || rel.startsWith('data:')) return '';
+    if (!rel || rel.startsWith('data:') || rel.startsWith('javascript:')) return '';
     return new URL(rel, base).href;
   } catch {
     return '';
   }
+}
+
+function limparHtmlParaTexto(htmlBruto) {
+  return htmlBruto
+    .replace(new RegExp('<script[\\s\\S]*?<\\/script>', 'gi'), '\n')
+    .replace(new RegExp('<style[\\s\\S]*?<\\/style>', 'gi'), '\n')
+    .replace(new RegExp('<svg[\\s\\S]*?<\\/svg>', 'gi'), ' ')
+    .replace(new RegExp('<br\\s*\\/?>', 'gi'), '\n')
+    .replace(new RegExp('<\\/(p|div|li|h1|h2|h3|h4|tr|section|article)>', 'gi'), '\n')
+    .replace(new RegExp('<[^>]*>', 'g'), ' ')
+    .replace(new RegExp('&nbsp;', 'gi'), ' ')
+    .replace(new RegExp('&amp;', 'gi'), '&')
+    .replace(new RegExp('&quot;', 'gi'), '"')
+    .replace(new RegExp('&#(\\d+);', 'g'), (_, d) => String.fromCodePoint(+d))
+    .split('\n')
+    .map((l) => l.replace(new RegExp('\\s+', 'g'), ' ').trim())
+    .filter((l) => l.length > 1)
+    .join('\n');
 }
 
 function descobrirLinkAgenda(html, baseUrl) {
@@ -106,6 +124,7 @@ function detectarDataIso(texto) {
   const anoAtual = hoje.getUTCFullYear();
   const mesAtual = hoje.getUTCMonth() + 1;
 
+  // Formato DD/MM ou DD/MM/AAAA
   const mData = texto.match(new RegExp('\\b([0-3]?\\d)\\/([01]?\\d)(?:\\/(20\\d{2}))?\\b'));
   if (mData) {
     const dia = Number(mData[1]);
@@ -115,6 +134,20 @@ function detectarDataIso(texto) {
       if (!mData[3] && mes < mesAtual - 1) ano += 1;
       return `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
     }
+  }
+
+  // Formato por extenso: "26 de dezembro de 2026"
+  const meses = {
+    janeiro: 1, fevereiro: 2, marco: 3, março: 3, abril: 4, maio: 5, junho: 6,
+    julho: 7, agosto: 8, setembro: 9, outubro: 10, novembro: 11, dezembro: 12
+  };
+  const mExt = texto.toLowerCase().match(new RegExp('\\b([0-3]?\\d)\\s+de\\s+(janeiro|fevereiro|mar[cç]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:\\s+de\\s+(20\\d{2}))?\\b'));
+  if (mExt) {
+    const dia = Number(mExt[1]);
+    const mes = meses[mExt[2]];
+    let ano = mExt[3] ? Number(mExt[3]) : anoAtual;
+    if (!mExt[3] && mes < mesAtual - 1) ano += 1;
+    return `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
   }
 
   const diasMap = [
@@ -136,10 +169,29 @@ function detectarDataIso(texto) {
   return hoje.toISOString().slice(0, 10);
 }
 
-function detectarHorario(texto) {
-  const m = texto.match(new RegExp('\\b([01]?\\d|2[0-3])[:h]([0-5]\\d)\\b', 'i'));
-  if (m) return `${String(m[1]).padStart(2, '0')}:${m[2]}`;
-  return '22:00';
+function detectarHorarios(texto) {
+  // Captura intervalo como "22h às 3h", "22:00 - 03:00", "Abre às 22h · fecha às 3h"
+  const mIntervalo = texto.match(new RegExp('([01]?\\d|2[0-3])(?:[:h]([0-5]\\d)|h)\\s*(?:[aà]s|ate|até|-|–|·\\s*fecha\\s*[aà]s)\\s*([01]?\\d|2[0-3])(?:[:h]([0-5]\\d)|h)', 'i'));
+  if (mIntervalo) {
+    const ini = `${String(mIntervalo[1]).padStart(2, '0')}:${mIntervalo[2] || '00'}`;
+    const fim = `${String(mIntervalo[3]).padStart(2, '0')}:${mIntervalo[4] || '00'}`;
+    return { inicio: ini, fim };
+  }
+  const mUnico = texto.match(new RegExp('\\b([01]?\\d|2[0-3])(?:[:h]([0-5]\\d)|h)\\b', 'i'));
+  if (mUnico) {
+    return { inicio: `${String(mUnico[1]).padStart(2, '0')}:${mUnico[2] || '00'}`, fim: '' };
+  }
+  return { inicio: '22:00', fim: '' };
+}
+
+function extrairDetalhesPaginaFesta(htmlInterno) {
+  // Procura o bloco principal <main> ou <article> para evitar menus e rodapés
+  const mainMatch = htmlInterno.match(new RegExp('<(?:main|article)\\b[^>]*>([\\s\\S]*?)<\\/(?:main|article)>', 'i'));
+  const miolo = mainMatch ? mainMatch[1] : htmlInterno;
+  const h1Match = miolo.match(new RegExp('<h1\\b[^>]*>([\\s\\S]*?)<\\/h1>', 'i'));
+  const tituloH1 = h1Match ? limparHtmlParaTexto(h1Match[1]).replace(/\n+/g, ' ').trim() : '';
+  const textoLimpo = limparHtmlParaTexto(miolo);
+  return { tituloH1, textoLimpo };
 }
 
 function extrairCandidatos(html, pageUrl) {
@@ -160,43 +212,65 @@ function extrairCandidatos(html, pageUrl) {
 
     urlsVistas.add(imgUrl);
 
-    const ini = Math.max(0, m.index - 600);
-    const fim = Math.min(html.length, m.index + tag.length + 900);
-    const trechoHtml = html.slice(ini, fim)
-      .replace(new RegExp('<script[\\s\\S]*?<\\/script>', 'gi'), ' ')
-      .replace(new RegExp('<style[\\s\\S]*?<\\/style>', 'gi'), ' ')
-      .replace(new RegExp('<[^>]+>', 'g'), ' ')
-      .replace(new RegExp('&nbsp;', 'gi'), ' ')
-      .replace(new RegExp('\\s+', 'g'), ' ')
-      .trim();
+    // Recua até o início da tag '<' anterior e avança até o fechamento '>' seguinte para nunca cortar HTML no meio
+    let ini = Math.max(0, m.index - 450);
+    const prevLt = html.lastIndexOf('<', ini);
+    if (prevLt !== -1 && ini - prevLt < 200) ini = prevLt;
+
+    let fim = Math.min(html.length, m.index + tag.length + 750);
+    const nextGt = html.indexOf('>', fim);
+    if (nextGt !== -1 && nextGt - fim < 200) fim = nextGt + 1;
+
+    const trechoBruto = html.slice(ini, fim);
+    const trechoLimpo = limparHtmlParaTexto(trechoBruto);
 
     const alt = s(altMatch ? altMatch[1] : '');
-    const contexto = `${alt} ${trechoHtml}`.trim();
+    const contexto = `${alt}\n${trechoLimpo}`.trim();
+
+    // Ignora eventos encerrados ou avisos de casa fechada
+    if (new RegExp('\\b(encerrado|encerrada|n[aã]o estaremos funcionando|fechado nesta|comunicado de natal|recesso)\\b', 'i').test(contexto)) {
+      continue;
+    }
 
     const temSinalFesta = new RegExp('\\b(festa|evento|s[aá]bado|sexta|quinta|quarta|domingo|open bar|tem[aá]tica|dj|show|lista|ingresso|noite|especial|balada|[0-3]?\\d\\/[01]?\\d)\\b', 'i').test(contexto);
     const nomeArquivoFesta = new RegExp('(festa|evento|flyer|banner|sabado|sexta|programacao|agenda|202[5-9])', 'i').test(imgUrl);
-
     if (!temSinalFesta && !nomeArquivoFesta) continue;
+
+    // Verifica se a imagem está dentro de um link <a href="..."> que leva à página completa da festa
+    let linkDetalhes = '';
+    const antesImg = html.slice(Math.max(0, m.index - 350), m.index);
+    const depoisImg = html.slice(m.index, Math.min(html.length, m.index + tag.length + 350));
+    const openA = antesImg.match(new RegExp('<a\\b[^>]*href=["\']([^"\'#]+)["\'][^>]*>(?![\\s\\S]*<\\/a>)', 'i'));
+    if (openA && depoisImg.includes('</a>')) {
+      const possivelUrl = resolverUrl(pageUrl, openA[1]);
+      if (possivelUrl && possivelUrl.startsWith('http') && possivelUrl !== pageUrl && !/\.(jpg|jpeg|png|webp|gif)$/i.test(possivelUrl)) {
+        linkDetalhes = possivelUrl;
+      }
+    }
 
     let titulo = alt.length >= 5 && alt.length <= 90 ? alt : '';
     if (!titulo) {
-      const frases = trechoHtml
-        .split(new RegExp('[|•\\-–\\n]'))
+      const linhas = trechoLimpo
+        .split('\n')
         .map((x) => x.trim())
-        .filter((x) => x.length >= 6 && x.length <= 85 && !new RegExp('^(saiba mais|comprar|ver mais|clique|home|menu)', 'i').test(x));
-      titulo = frases[0] || '';
+        .filter((x) => x.length >= 5 && x.length <= 85 && !new RegExp('^(saiba mais|comprar|ver mais|clique|home|menu|\\d{1,2}\\s*(qua|qui|sex|sab|sáb|dom|seg|ter))', 'i').test(x));
+      titulo = linhas[0] || '';
     }
+
+    const horarios = detectarHorarios(contexto);
 
     candidatos.push({
       imgUrl,
+      linkDetalhes,
       titulo,
       dataIso: detectarDataIso(contexto),
-      horario: detectarHorario(contexto),
-      descricao: trechoHtml.slice(0, 260)
+      horarioInicio: horarios.inicio,
+      horarioFim: horarios.fim,
+      descricao: trechoLimpo.slice(0, 900)
     });
   }
 
-  return candidatos.slice(0, 6);
+  return candidatos.slice(0, 8);
 }
 
 async function baixarFlyer(imgUrl, prefixoNome) {
@@ -276,8 +350,34 @@ async function main() {
       if (hashesNestaRodada.has(flyer.hash)) continue;
       hashesNestaRodada.add(flyer.hash);
 
-      const tituloFinal = cand.titulo || `Festa Especial — ${c.nome}`;
-      const idSugerido = slugify(`${c.id}-${cand.dataIso}-${tituloFinal}`);
+      let tituloFinal = cand.titulo || `Festa Especial — ${c.nome}`;
+      let dataFinal = cand.dataIso;
+      let inicioFinal = cand.horarioInicio;
+      let fimFinal = cand.horarioFim;
+      let descFinal = cand.descricao;
+
+      // Se o flyer apontava para uma página própria da festa, busca os dados completos lá dentro
+      if (cand.linkDetalhes) {
+        const pagDet = await fetchHtml(cand.linkDetalhes);
+        if (pagDet) {
+          const det = extrairDetalhesPaginaFesta(pagDet.html);
+          if (det.textoLimpo && new RegExp('\\b(encerrado|encerrada|n[aã]o estaremos funcionando)\\b', 'i').test(det.textoLimpo)) {
+            continue;
+          }
+          if (det.tituloH1 && det.tituloH1.length >= 4 && det.tituloH1.length <= 90) {
+            tituloFinal = det.tituloH1;
+          }
+          if (det.textoLimpo.length > 40) {
+            dataFinal = detectarDataIso(det.textoLimpo);
+            const hrs = detectarHorarios(det.textoLimpo);
+            inicioFinal = hrs.inicio;
+            fimFinal = hrs.fim;
+            descFinal = det.textoLimpo.slice(0, 1200);
+          }
+        }
+      }
+
+      const idSugerido = slugify(`${c.id}-${dataFinal}-${tituloFinal}`);
       if (idsJaCadastrados.has(idSugerido)) continue;
 
       const jsonPronto = {
@@ -287,16 +387,16 @@ async function main() {
         tematica: '',
         datas: [
           {
-            data: cand.dataIso,
-            inicio: cand.horario,
-            fim: ''
+            data: dataFinal,
+            inicio: inicioFinal,
+            fim: fimFinal
           }
         ],
         repetir: { a_cada: '', ate: '' },
         valores: '',
-        descricao: cand.descricao,
+        descricao: descFinal,
         flyer: `assets/flyers/${flyer.arquivo}`,
-        link_ingresso: urlAgenda || url,
+        link_ingresso: cand.linkDetalhes || urlAgenda || url,
         destaque: false,
         publicar: true
       };
@@ -310,7 +410,7 @@ async function main() {
         uf: s(c.uf).toUpperCase(),
         cidade: s(c.cidade),
         regiao: s(c.regiao),
-        fonte_url: urlAgenda || url,
+        fonte_url: cand.linkDetalhes || urlAgenda || url,
         flyer_url_original: cand.imgUrl,
         flyer_arquivo: flyer.arquivo,
         flyer_caminho: flyer.caminhoRelativo,
@@ -319,7 +419,7 @@ async function main() {
         json_festa: jsonPronto
       });
 
-      console.log(`  [+] ${c.nome}: "${tituloFinal}" (${cand.dataIso}) -> ${flyer.arquivo}`);
+      console.log(`  [+] ${c.nome}: "${tituloFinal}" (${dataFinal} ${inicioFinal}-${fimFinal})`);
     }
   }
 
