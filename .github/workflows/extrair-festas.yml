@@ -2,7 +2,6 @@ name: Extrator Automático de Festas e Flyers
 
 on:
   schedule:
-    # Roda automaticamente toda quarta e sexta às 08:00 (horário de Brasília = 11:00 UTC)
     - cron: '0 11 * * 3,5'
   workflow_dispatch:
 
@@ -20,6 +19,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+
+      - name: Instalar navegador real para varredura
+        run: npx playwright install chromium
 
       - name: Varrer sites e baixar flyers de festas
         run: node scripts/extrair-festas.mjs
