@@ -4,7 +4,6 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { lerXlsx } from '../build/xlsx.mjs';
 import { lerCasas } from '../build/casas.mjs';
-import { lerFestas } from '../build/festas.mjs';
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 
@@ -23,6 +22,20 @@ const slugify = (txt) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 48);
+
+function listarIdsFestasExistentes(dir) {
+  const ids = new Set();
+  if (!fs.existsSync(dir)) return ids;
+  const percorrer = (d) => {
+    for (const ent of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, ent.name);
+      if (ent.isDirectory()) percorrer(p);
+      else if (ent.name.endsWith('.json')) ids.add(ent.name.replace(/\.json$/i, ''));
+    }
+  };
+  percorrer(dir);
+  return ids;
+}
 
 function carregarCasasPublicadas() {
   const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'dados/config.json'), 'utf8'));
@@ -73,7 +86,6 @@ function resolverUrl(base, rel) {
   }
 }
 
-// Procura links internos de agenda/festas/programação dentro da home
 function descobrirLinkAgenda(html, baseUrl) {
   const reLink = new RegExp('<a\\b[^>]*href=["\']([^"\'#]+)["\'][^>]*>([\\s\\S]*?)<\\/a>', 'gi');
   let m;
@@ -94,8 +106,7 @@ function detectarDataIso(texto) {
   const anoAtual = hoje.getUTCFullYear();
   const mesAtual = hoje.getUTCMonth() + 1;
 
-  // Formato DD/MM ou DD/MM/AAAA
-  const mData = texto.match(/\b([0-3]?\d)\/([01]?\d)(?:\/(20\d{2}))?\b/);
+  const mData = texto.match(new RegExp('\\b([0-3]?\\d)\\/([01]?\\d)(?:\\/(20\\d{2}))?\\b'));
   if (mData) {
     const dia = Number(mData[1]);
     const mes = Number(mData[2]);
@@ -106,15 +117,14 @@ function detectarDataIso(texto) {
     }
   }
 
-  // Próximo dia da semana mencionado
   const diasMap = [
-    { re: /\bdomingo\b/i, dow: 0 },
-    { re: /\bsegunda\b/i, dow: 1 },
-    { re: /\bter[cç]a\b/i, dow: 2 },
-    { re: /\bquarta\b/i, dow: 3 },
-    { re: /\bquinta\b/i, dow: 4 },
-    { re: /\bsexta\b/i, dow: 5 },
-    { re: /\bs[aá]bado\b/i, dow: 6 }
+    { re: new RegExp('\\bdomingo\\b', 'i'), dow: 0 },
+    { re: new RegExp('\\bsegunda\\b', 'i'), dow: 1 },
+    { re: new RegExp('\\bter[cç]a\\b', 'i'), dow: 2 },
+    { re: new RegExp('\\bquarta\\b', 'i'), dow: 3 },
+    { re: new RegExp('\\bquinta\\b', 'i'), dow: 4 },
+    { re: new RegExp('\\bsexta\\b', 'i'), dow: 5 },
+    { re: new RegExp('\\bs[aá]bado\\b', 'i'), dow: 6 }
   ];
   for (const d of diasMap) {
     if (d.re.test(texto)) {
@@ -127,7 +137,7 @@ function detectarDataIso(texto) {
 }
 
 function detectarHorario(texto) {
-  const m = texto.match(/\b([01]?\d|2[0-3])[:h]([0-5]\d)\b/i);
+  const m = texto.match(new RegExp('\\b([01]?\\d|2[0-3])[:h]([0-5]\\d)\\b', 'i'));
   if (m) return `${String(m[1]).padStart(2, '0')}:${m[2]}`;
   return '22:00';
 }
@@ -136,13 +146,12 @@ function extrairCandidatos(html, pageUrl) {
   const candidatos = [];
   const urlsVistas = new Set();
 
-  // Extrai imagens que parecem flyers (ignora ícones, logos e avatares pequenos)
   const reImg = new RegExp('<img\\b[^>]*>', 'gi');
   let m;
   while ((m = reImg.exec(html)) !== null) {
     const tag = m[0];
-    const srcMatch = tag.match(/\b(?:data-src|data-lazy-src|src)=["']([^"']+)["']/i);
-    const altMatch = tag.match(/\balt=["']([^"']*)["']/i);
+    const srcMatch = tag.match(new RegExp('\\b(?:data-src|data-lazy-src|src)=["\']([^"\']+)["\']', 'i'));
+    const altMatch = tag.match(new RegExp('\\balt=["\']([^"\']*)["\']', 'i'));
     if (!srcMatch) continue;
 
     const imgUrl = resolverUrl(pageUrl, srcMatch[1]);
@@ -151,15 +160,14 @@ function extrairCandidatos(html, pageUrl) {
 
     urlsVistas.add(imgUrl);
 
-    // Captura contexto de texto próximo da imagem no HTML (600 chars antes e 900 depois)
     const ini = Math.max(0, m.index - 600);
     const fim = Math.min(html.length, m.index + tag.length + 900);
     const trechoHtml = html.slice(ini, fim)
-      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/&nbsp;/gi, ' ')
-      .replace(/\s+/g, ' ')
+      .replace(new RegExp('<script[\\s\\S]*?<\\/script>', 'gi'), ' ')
+      .replace(new RegExp('<style[\\s\\S]*?<\\/style>', 'gi'), ' ')
+      .replace(new RegExp('<[^>]+>', 'g'), ' ')
+      .replace(new RegExp('&nbsp;', 'gi'), ' ')
+      .replace(new RegExp('\\s+', 'g'), ' ')
       .trim();
 
     const alt = s(altMatch ? altMatch[1] : '');
@@ -170,13 +178,12 @@ function extrairCandidatos(html, pageUrl) {
 
     if (!temSinalFesta && !nomeArquivoFesta) continue;
 
-    // Tenta extrair um título limpo do alt ou das primeiras frases do trecho
     let titulo = alt.length >= 5 && alt.length <= 90 ? alt : '';
     if (!titulo) {
       const frases = trechoHtml
-        .split(/[|•\-–\n]/)
+        .split(new RegExp('[|•\\-–\\n]'))
         .map((x) => x.trim())
-        .filter((x) => x.length >= 6 && x.length <= 85 && !/^(saiba mais|comprar|ver mais|clique|home|menu)/i.test(x));
+        .filter((x) => x.length >= 6 && x.length <= 85 && !new RegExp('^(saiba mais|comprar|ver mais|clique|home|menu)', 'i').test(x));
       titulo = frases[0] || '';
     }
 
@@ -209,7 +216,6 @@ async function baixarFlyer(imgUrl, prefixoNome) {
     if (!ctype.startsWith('image/')) return null;
 
     const buf = Buffer.from(await res.arrayBuffer());
-    // Ignora imagens minúsculas (< 18 KB) que costumam ser miniaturas ou ícones
     if (buf.length < 18000) return null;
 
     const ext = ctype.includes('png') ? 'png' : ctype.includes('webp') ? 'webp' : 'jpg';
@@ -233,10 +239,8 @@ async function baixarFlyer(imgUrl, prefixoNome) {
 async function main() {
   fs.mkdirSync(DIR_FLYERS, { recursive: true });
 
-    const ufsObj = Object.fromEntries(['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'].map(u => [u, { uf: u, nome: u }]));
-  const festasExistentes = lerFestas(path.join(ROOT, 'dados/festas'), ufsObj, () => {});
-
-  const idsJaCadastrados = new Set(festasExistentes.festas.map((f) => f.id));
+  const casas = carregarCasasPublicadas();
+  const idsJaCadastrados = listarIdsFestasExistentes(path.join(ROOT, 'dados/festas'));
 
   let anterior = { itens: [] };
   if (fs.existsSync(ARQ_SAIDA)) {
@@ -251,14 +255,13 @@ async function main() {
 
   for (const c of casas) {
     let url = s(c.site);
-    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    if (!new RegExp('^https?:\\/\\/', 'i').test(url)) url = 'https://' + url;
 
     const home = await fetchHtml(url);
     if (!home) continue;
 
     let candidatos = extrairCandidatos(home.html, home.finalUrl);
 
-    // Se existir página interna de agenda/festas, varre ela também
     const urlAgenda = descobrirLinkAgenda(home.html, home.finalUrl);
     if (urlAgenda) {
       const pagAgenda = await fetchHtml(urlAgenda);
