@@ -233,8 +233,9 @@ async function baixarFlyer(imgUrl, prefixoNome) {
 async function main() {
   fs.mkdirSync(DIR_FLYERS, { recursive: true });
 
-  const casas = carregarCasasPublicadas();
-  const festasExistentes = lerFestas(path.join(ROOT, 'dados/festas'), new Map(), () => {});
+    const ufsObj = Object.fromEntries(['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'].map(u => [u, { uf: u, nome: u }]));
+  const festasExistentes = lerFestas(path.join(ROOT, 'dados/festas'), ufsObj, () => {});
+
   const idsJaCadastrados = new Set(festasExistentes.festas.map((f) => f.id));
 
   let anterior = { itens: [] };
