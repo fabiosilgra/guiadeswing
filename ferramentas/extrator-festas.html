@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Extrator de Festas e Flyers — Guia de Swing</title>
+<style>
+  :root {
+    --bg: #0f1014;
+    --card: #181920;
+    --border: #2a2c37;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --red: #e60000;
+    --green: #10b981;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 28px;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+    border-bottom: 1px solid var(--border); padding-bottom: 20px;
+  }
+  .topbar h1 { margin: 0; font-size: 24px; display: flex; align-items: center; gap: 12px; }
+  .badge { background: rgba(230,0,0,0.18); color: #ff5555; border: 1px solid rgba(230,0,0,0.4); font-size: 11px; padding: 3px 9px; border-radius: 99px; }
+  .topbar p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    background: #232530; color: #fff; border: 1px solid var(--border); padding: 10px 16px;
+    border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { background: #2e3140; }
+  .btn-red { background: var(--red); border-color: var(--red); }
+  .btn-red:hover { background: #c50000; }
+  .btn-green { background: rgba(16,185,129,0.18); border-color: rgba(16,185,129,0.45); color: #34d399; }
+
+  .toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; }
+  input, select, textarea {
+    background: #101116; border: 1px solid var(--border); color: #fff;
+    padding: 9px 12px; border-radius: 8px; font-size: 13px; font-family: inherit;
+  }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 20px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .flyer-box {
+    background: #090a0d; height: 280px; display: flex; align-items: center; justify-content: center;
+    position: relative; border-bottom: 1px solid var(--border); overflow: hidden;
+  }
+  .flyer-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .tag-novo {
+    position: absolute; top: 12px; left: 12px; background: var(--green); color: #052e16;
+    font-weight: 800; font-size: 11px; padding: 4px 10px; border-radius: 99px;
+  }
+  .tag-size {
+    position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.75); color: #d1d5db;
+    font-size: 11px; padding: 3px 8px; border-radius: 6px;
+  }
+  .card-body { padding: 18px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+  .casa-tag { font-size: 12px; font-weight: 700; color: #ff5555; text-transform: uppercase; }
+  .row-2 { display: grid; grid-template-columns: 1fr 110px; gap: 8px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  .card-actions {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .empty {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 48px 24px; text-align: center; color: var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="topbar">
+    <div>
+      <h1>Extrator de Festas e Flyers <span class="badge">AUTOMAÇÃO</span></h1>
+      <p id="sub-info">Captura automática de eventos e lâminas direto dos sites das casas cadastradas.</p>
+    </div>
+    <div class="actions">
+      <label class="btn">
+        Carregar dados/festas-capturadas.json
+        <input type="file" id="file-json" accept=".json" hidden>
+      </label>
+      <a class="btn btn-red" href="https://github.com" target="_blank" rel="noopener">Rodar Extrator no GitHub ↗</a>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="filters">
+      <input type="search" id="busca" placeholder="Filtrar por casa ou festa...">
+      <select id="filtro-uf"><option value="">Todos os estados</option></select>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer">
+        <input type="checkbox" id="so-novos"> Mostrar apenas inéditos da última varredura
+      </label>
+    </div>
+    <div id="contador" style="font-size:13px;color:var(--muted);font-weight:600">0 festas</div>
+  </div>
+
+  <div id="grid" class="grid"></div>
+</div>
+
+<script>
+(function () {
+  let dados = null;
+  const elGrid = document.getElementById('grid');
+  const elBusca = document.getElementById('busca');
+  const elUf = document.getElementById('filtro-uf');
+  const elNovos = document.getElementById('so-novos');
+
+  function carregarDados(json) {
+    dados = json;
+    const dt = json.atualizado_em ? new Date(json.atualizado_em).toLocaleString('pt-BR') : 'Agora';
+    document.getElementById('sub-info').textContent = `Última varredura: ${dt} · ${json.total || 0} festas encontradas nos sites.`;
+
+    const ufs = [...new Set((json.itens || []).map(i => i.uf).filter(Boolean))].sort();
+    elUf.innerHTML = '<option value="">Todos os estados</option>' + ufs.map(u => `<option value="${u}">${u}</option>`).join('');
+    renderizar();
+  }
+
+  function baixarTexto(conteudo, nomeArquivo) {
+    const blob = new Blob([conteudo], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nomeArquivo;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+  }
+
+  function renderizar() {
+    if (!dados || !Array.isArray(dados.itens)) {
+      elGrid.className = '';
+      elGrid.innerHTML = '<div class="empty">Nenhuma captura carregada ainda. Rode a Action <strong>Extrator Automático de Festas e Flyers</strong> no GitHub e aguarde 1 minuto.</div>';
+      return;
+    }
+
+    const q = elBusca.value.trim().toLowerCase();
+    const uf = elUf.value;
+    const apenasNovos = elNovos.checked;
+
+    const lista = dados.itens.filter(item => {
+      if (uf && item.uf !== uf) return false;
+      if (apenasNovos && !item.novo_nesta_rodada) return false;
+      if (q && !`${item.casa_nome} ${item.json_festa.nome} ${item.cidade}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    document.getElementById('contador').textContent = `${lista.length} ${lista.length === 1 ? 'festa encontrada' : 'festas encontradas'}`;
+
+    if (!lista.length) {
+      elGrid.className = '';
+      elGrid.innerHTML = '<div class="empty">Nenhuma festa encontrada neste filtro.</div>';
+      return;
+    }
+
+    elGrid.className = 'grid';
+    elGrid.innerHTML = '';
+
+    lista.forEach((item) => {
+      const jf = item.json_festa;
+      const d0 = (jf.datas && jf.datas[0]) || { data: '', inicio: '22:00' };
+
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="flyer-box">
+          ${item.novo_nesta_rodada ? '<span class="tag-novo">NOVO</span>' : ''}
+          <img src="${item.flyer_url_original}" alt="Flyer ${jf.nome}" loading="lazy">
+          <span class="tag-size">${item.flyer_tamanho_kb} KB · ${item.flyer_arquivo}</span>
+        </div>
+        <div class="card-body">
+          <div class="casa-tag">${item.casa_nome} · ${item.cidade}/${item.uf}</div>
+          <div class="field">
+            <label>Nome da Festa (edite se necessário)</label>
+            <input type="text" class="inp-nome" value="${jf.nome.replace(/"/g, '&quot;')}">
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label>Data (AAAA-MM-DD)</label>
+              <input type="date" class="inp-data" value="${d0.data}">
+            </div>
+            <div class="field">
+              <label>Início</label>
+              <input type="text" class="inp-hora" value="${d0.inicio}">
+            </div>
+          </div>
+          <div class="field">
+            <label>Descrição extraída</label>
+            <textarea rows="2" class="inp-desc">${jf.descricao}</textarea>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="btn btn-red btn-json">Baixar .JSON</button>
+            <a class="btn btn-green" href="${item.flyer_url_original}" target="_blank" rel="noopener">Abrir Flyer ↗</a>
+            <button type="button" class="btn btn-copiar" style="grid-column:1/-1">Copiar JSON para colar no GitHub</button>
+          </div>
+        </div>
+      `;
+
+      const montarJsonAtualizado = () => {
+        const clone = JSON.parse(JSON.stringify(jf));
+        clone.nome = card.querySelector('.inp-nome').value.trim();
+        clone.datas[0].data = card.querySelector('.inp-data').value;
+        clone.datas[0].inicio = card.querySelector('.inp-hora').value.trim();
+        clone.descricao = card.querySelector('.inp-desc').value.trim();
+        return clone;
+      };
+
+      card.querySelector('.btn-json').addEventListener('click', () => {
+        const obj = montarJsonAtualizado();
+        baixarTexto(JSON.stringify(obj, null, 2), `${obj.id}.json`);
+      });
+
+      card.querySelector('.btn-copiar').addEventListener('click', function () {
+        const obj = montarJsonAtualizado();
+        navigator.clipboard.writeText(JSON.stringify(obj, null, 2));
+        const orig = this.textContent;
+        this.textContent = 'JSON copiado! Cole em dados/festas/' + obj.id + '.json';
+        setTimeout(() => { this.textContent = orig; }, 2800);
+      });
+
+      elGrid.appendChild(card);
+    });
+  }
+
+  const sCap = document.createElement('script');
+  sCap.src = 'https://' + 'guiadeswing.com.br/data/festas-capturadas.js?t=' + Date.now();
+  sCap.onload = () => {
+    if (window.GDS_CAPTURADAS) carregarDados(window.GDS_CAPTURADAS);
+  };
+  sCap.onerror = () => { renderizar(); };
+  document.body.appendChild(sCap);
+
+  document.getElementById('file-json').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    carregarDados(JSON.parse(await f.text()));
+  });
+
+  elBusca.addEventListener('input', renderizar);
+  elUf.addEventListener('change', renderizar);
+  elNovos.addEventListener('change', renderizar);
+})();
+</script>
+</body>
+</html>
