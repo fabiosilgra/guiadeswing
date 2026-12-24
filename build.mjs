@@ -1566,6 +1566,11 @@ if (fs.existsSync(path.join(ROOT, 'dados/saude-casas.json'))) {
   gravar('data/saude-casas.js', `window.GDS_SAUDE=${saudeTxt};\n`);
 }
 
+if (fs.existsSync(path.join(ROOT, 'dados/festas-capturadas.json'))) {
+  const capTxt = fs.readFileSync(path.join(ROOT, 'dados/festas-capturadas.json'), 'utf8');
+  gravar('data/festas-capturadas.js', `window.GDS_CAPTURADAS=${capTxt};\n`);
+}
+
 // robots.txt e sitemap.xml
 const indexaveis = paginas.filter((p) => p.indexar && p.url);
 gravar('robots.txt', cfg.lancado
