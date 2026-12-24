@@ -23,7 +23,7 @@
     color: var(--text);
     padding: 28px;
   }
-  .wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+  .wrap { max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 26px; }
   .topbar {
     display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
     border-bottom: 1px solid var(--border); padding-bottom: 20px;
@@ -40,6 +40,7 @@
   .btn-red { background: var(--red); border-color: var(--red); }
   .btn-red:hover { background: #c50000; }
   .btn-green { background: rgba(16,185,129,0.18); border-color: rgba(16,185,129,0.45); color: #34d399; }
+  .btn-green:hover { background: rgba(16,185,129,0.28); }
 
   .toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
   .filters { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -48,13 +49,25 @@
     padding: 9px 12px; border-radius: 8px; font-size: 13px; font-family: inherit;
   }
 
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(390px, 1fr)); gap: 20px; }
+  /* Bloco Agrupado por Casa */
+  .casa-group {
+    background: #13141a; border: 1px solid var(--border); border-radius: 16px; padding: 22px;
+    display: flex; flex-direction: column; gap: 18px;
+  }
+  .casa-group-head {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    border-bottom: 1px solid var(--border); padding-bottom: 14px;
+  }
+  .casa-group-title { font-size: 19px; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 10px; }
+  .casa-count { background: #232530; color: #d1d5db; font-size: 12px; padding: 3px 10px; border-radius: 99px; font-weight: 600; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 18px; }
   .card {
-    background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
     display: flex; flex-direction: column;
   }
   .flyer-box {
-    background: #090a0d; height: 270px; display: flex; align-items: center; justify-content: center;
+    background: #090a0d; height: 260px; display: flex; align-items: center; justify-content: center;
     position: relative; border-bottom: 1px solid var(--border); overflow: hidden;
   }
   .flyer-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
@@ -66,14 +79,10 @@
     position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.75); color: #d1d5db;
     font-size: 11px; padding: 3px 8px; border-radius: 6px;
   }
-  .card-body { padding: 18px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
-  .casa-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .casa-tag { font-size: 12px; font-weight: 700; color: #ff5555; text-transform: uppercase; }
-  .link-site { font-size: 12px; color: #60a5fa; text-decoration: none; font-weight: 600; white-space: nowrap; }
-  .link-site:hover { text-decoration: underline; }
-  .row-3 { display: grid; grid-template-columns: 1fr 92px 92px; gap: 8px; }
+  .card-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .row-3 { display: grid; grid-template-columns: 1fr 84px 84px; gap: 8px; }
   .field { display: flex; flex-direction: column; gap: 4px; }
-  .field label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  .field label { font-size: 11px; color: var(--muted); font-weight: 600; }
   .card-actions {
     display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; padding-top: 10px;
     border-top: 1px solid var(--border);
@@ -90,7 +99,7 @@
   <header class="topbar">
     <div>
       <h1>Extrator de Festas e Flyers <span class="badge">AUTOMAÇÃO</span></h1>
-      <p id="sub-info">Captura automática de eventos e lâminas direto dos sites das casas cadastradas.</p>
+      <p id="sub-info">Banners e eventos capturados diretamente dos sites das casas, agrupados por local.</p>
     </div>
     <div class="actions">
       <label class="btn">
@@ -109,16 +118,16 @@
         <input type="checkbox" id="so-novos"> Mostrar apenas inéditos da última varredura
       </label>
     </div>
-    <div id="contador" style="font-size:13px;color:var(--muted);font-weight:600">0 festas</div>
+    <div id="contador" style="font-size:13px;color:var(--muted);font-weight:600">0 flyers</div>
   </div>
 
-  <div id="grid" class="grid"></div>
+  <div id="container-casas" style="display:flex;flex-direction:column;gap:24px"></div>
 </div>
 
 <script>
 (function () {
   let dados = null;
-  const elGrid = document.getElementById('grid');
+  const elContainer = document.getElementById('container-casas');
   const elBusca = document.getElementById('busca');
   const elUf = document.getElementById('filtro-uf');
   const elNovos = document.getElementById('so-novos');
@@ -135,15 +144,14 @@
   function carregarDados(json) {
     dados = json;
     const dt = json.atualizado_em ? new Date(json.atualizado_em).toLocaleString('pt-BR') : 'Agora';
-    document.getElementById('sub-info').textContent = `Última varredura: ${dt} · ${json.total || 0} festas encontradas nos sites.`;
+    document.getElementById('sub-info').textContent = `Última varredura: ${dt} · ${json.total || 0} banners/festas encontrados.`;
 
     const ufs = [...new Set((json.itens || []).map(i => i.uf).filter(Boolean))].sort();
     elUf.innerHTML = '<option value="">Todos os estados</option>' + ufs.map(u => `<option value="${u}">${u}</option>`).join('');
     renderizar();
   }
 
-  function baixarTexto(conteudo, nomeArquivo) {
-    const blob = new Blob([conteudo], { type: 'application/json;charset=utf-8' });
+  function baixarBlob(blob, nomeArquivo) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -151,13 +159,40 @@
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 3000);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  // Baixa a imagem real para o PC (usando o canvas ou fetch) sem abrir outra aba
+  async function baixarImagemDireta(imgEl, urlOriginal, nomeArquivo, btnEl) {
+    const origTxt = btnEl.textContent;
+    btnEl.textContent = 'Baixando…';
+    try {
+      const res = await fetch(urlOriginal);
+      if (!res.ok) throw new Error();
+      const blob = await res.blob();
+      baixarBlob(blob, nomeArquivo);
+    } catch {
+      try {
+        // Fallback via Canvas caso o servidor externo bloqueie fetch direto
+        const canvas = document.createElement('canvas');
+        canvas.width = imgEl.naturalWidth || 1080;
+        canvas.height = imgEl.naturalHeight || 1080;
+        canvas.getContext('2d').drawImage(imgEl, 0, 0);
+        canvas.toBlob((blob) => {
+          if (blob) baixarBlob(blob, nomeArquivo);
+          else window.open(urlOriginal, '_blank');
+        }, 'image/jpeg', 0.92);
+      } catch {
+        window.open(urlOriginal, '_blank');
+      }
+    } finally {
+      setTimeout(() => { btnEl.textContent = origTxt; }, 1000);
+    }
   }
 
   function renderizar() {
     if (!dados || !Array.isArray(dados.itens)) {
-      elGrid.className = '';
-      elGrid.innerHTML = '<div class="empty">Nenhuma captura carregada ainda. Rode a Action <strong>Extrator Automático de Festas e Flyers</strong> no GitHub e aguarde 1 minuto.</div>';
+      elContainer.innerHTML = '<div class="empty">Nenhuma captura carregada ainda. Rode a Action <strong>Extrator Automático de Festas e Flyers</strong> no GitHub e aguarde 1 minuto.</div>';
       return;
     }
 
@@ -172,104 +207,137 @@
       return true;
     });
 
-    document.getElementById('contador').textContent = `${lista.length} ${lista.length === 1 ? 'festa encontrada' : 'festas encontradas'}`;
+    document.getElementById('contador').textContent = `${lista.length} ${lista.length === 1 ? 'flyer encontrado' : 'flyers encontrados'}`;
 
     if (!lista.length) {
-      elGrid.className = '';
-      elGrid.innerHTML = '<div class="empty">Nenhuma festa encontrada neste filtro.</div>';
+      elContainer.innerHTML = '<div class="empty">Nenhuma festa encontrada neste filtro.</div>';
       return;
     }
 
-    elGrid.className = 'grid';
-    elGrid.innerHTML = '';
+    // Agrupa todos os flyers por Casa
+    const porCasa = new Map();
+    for (const item of lista) {
+      if (!porCasa.has(item.casa_id)) {
+        porCasa.set(item.casa_id, {
+          casa_id: item.casa_id,
+          casa_nome: item.casa_nome,
+          cidade: item.cidade,
+          uf: item.uf,
+          site_casa: item.site_casa || item.fonte_url,
+          itens: []
+        });
+      }
+      porCasa.get(item.casa_id).itens.push(item);
+    }
 
-    lista.forEach((item) => {
-      const jf = item.json_festa;
-      const d0 = (jf.datas && jf.datas[0]) || { data: '', inicio: '22:00', fim: '' };
-      const textoSobre = jf.sobre || jf.descricao || '';
-      const urlConferir = item.fonte_url || item.site_casa || '';
+    elContainer.innerHTML = '';
 
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.innerHTML = `
-        <div class="flyer-box">
-          ${item.novo_nesta_rodada ? '<span class="tag-novo">NOVO</span>' : ''}
-          <img src="${item.flyer_url_original}" alt="Flyer ${jf.nome}" loading="lazy">
-          <span class="tag-size">${item.flyer_tamanho_kb} KB</span>
+    for (const grupo of porCasa.values()) {
+      const sec = document.createElement('section');
+      sec.className = 'casa-group';
+      sec.innerHTML = `
+        <div class="casa-group-head">
+          <div class="casa-group-title">
+            <span>${grupo.casa_nome}</span>
+            <span class="casa-count">${grupo.cidade}/${grupo.uf} · ${grupo.itens.length} ${grupo.itens.length === 1 ? 'banner' : 'banners'}</span>
+          </div>
+          ${grupo.site_casa ? `<a class="btn" href="${grupo.site_casa}" target="_blank" rel="noopener">Abrir Site da Casa ↗</a>` : ''}
         </div>
-        <div class="card-body">
-          <div class="casa-head">
-            <span class="casa-tag">${item.casa_nome} · ${item.cidade}/${item.uf}</span>
-            ${urlConferir ? `<a class="link-site" href="${urlConferir}" target="_blank" rel="noopener">Conferir no site ↗</a>` : ''}
-          </div>
-          <div class="field">
-            <label>Nome da Festa (edite se necessário)</label>
-            <input type="text" class="inp-nome" value="${jf.nome.replace(/"/g, '&quot;')}">
-          </div>
-          <div class="row-3">
-            <div class="field">
-              <label>Data</label>
-              <input type="date" class="inp-data" value="${d0.data}">
-            </div>
-            <div class="field">
-              <label>Início</label>
-              <input type="text" class="inp-hora" value="${d0.inicio}">
-            </div>
-            <div class="field">
-              <label>Término</label>
-              <input type="text" class="inp-fim" placeholder="04:00" value="${d0.fim || ''}">
-            </div>
-          </div>
-          <div class="field">
-            <label>Sobre a festa (vai direto para o campo 7 do festa.html)</label>
-            <textarea rows="3" class="inp-desc">${textoSobre}</textarea>
-          </div>
-          <div class="card-actions">
-            <button type="button" class="btn btn-red btn-json">Baixar .JSON</button>
-            <a class="btn btn-green" href="${item.flyer_url_original}" target="_blank" rel="noopener">Baixar Flyer ↗</a>
-            <button type="button" class="btn btn-copiar" style="grid-column:1/-1">Copiar JSON para colar no GitHub</button>
-          </div>
-        </div>
+        <div class="grid"></div>
       `;
 
-      const montarJsonAtualizado = () => {
-        const nomeAtual = card.querySelector('.inp-nome').value.trim();
-        const dataAtual = card.querySelector('.inp-data').value;
-        const inicioAtual = card.querySelector('.inp-hora').value.trim();
-        const fimAtual = card.querySelector('.inp-fim').value.trim();
-        const sobreAtual = card.querySelector('.inp-desc').value.trim();
+      const grid = sec.querySelector('.grid');
 
-        return {
-          id: slugify(`${item.casa_id}-${dataAtual}-${nomeAtual}`),
-          id_local: item.casa_id,
-          nome: nomeAtual,
-          tematica: '',
-          datas: [{ data: dataAtual, inicio: inicioAtual, fim: fimAtual }],
-          repetir: { a_cada: '', ate: '' },
-          valores: { casal: '', mulher: '', homem: '' },
-          whatsapp: '',
-          link_ingresso: jf.link_ingresso || '',
-          sobre: sobreAtual,
-          destaque: false,
-          publicar: true
+      grupo.itens.forEach((item) => {
+        const jf = item.json_festa;
+        const d0 = (jf.datas && jf.datas[0]) || { data: '', inicio: '22:00', fim: '' };
+        const textoSobre = jf.sobre || jf.descricao || '';
+
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="flyer-box">
+            ${item.novo_nesta_rodada ? '<span class="tag-novo">NOVO</span>' : ''}
+            <img src="${item.flyer_url_original}" crossorigin="anonymous" alt="Flyer ${jf.nome}" loading="lazy">
+            <span class="tag-size">${item.flyer_tamanho_kb} KB</span>
+          </div>
+          <div class="card-body">
+            <div class="field">
+              <label>Nome da Festa</label>
+              <input type="text" class="inp-nome" value="${jf.nome.replace(/"/g, '&quot;')}">
+            </div>
+            <div class="row-3">
+              <div class="field">
+                <label>Data</label>
+                <input type="date" class="inp-data" value="${d0.data}">
+              </div>
+              <div class="field">
+                <label>Início</label>
+                <input type="text" class="inp-hora" value="${d0.inicio}">
+              </div>
+              <div class="field">
+                <label>Término</label>
+                <input type="text" class="inp-fim" placeholder="04:00" value="${d0.fim || ''}">
+              </div>
+            </div>
+            <div class="field">
+              <label>Sobre a festa (seção 7 do festa.html)</label>
+              <textarea rows="3" class="inp-desc">${textoSobre}</textarea>
+            </div>
+            <div class="card-actions">
+              <button type="button" class="btn btn-red btn-json">Baixar .JSON</button>
+              <button type="button" class="btn btn-green btn-flyer">Baixar Flyer ↓</button>
+              <button type="button" class="btn btn-copiar" style="grid-column:1/-1">Copiar JSON para colar no GitHub</button>
+            </div>
+          </div>
+        `;
+
+        const imgEl = card.querySelector('img');
+        const montarJsonAtualizado = () => {
+          const nomeAtual = card.querySelector('.inp-nome').value.trim();
+          const dataAtual = card.querySelector('.inp-data').value;
+          const inicioAtual = card.querySelector('.inp-hora').value.trim();
+          const fimAtual = card.querySelector('.inp-fim').value.trim();
+          const sobreAtual = card.querySelector('.inp-desc').value.trim();
+
+          return {
+            id: slugify(`${item.casa_id}-${dataAtual}-${nomeAtual}`),
+            id_local: item.casa_id,
+            nome: nomeAtual,
+            tematica: '',
+            datas: [{ data: dataAtual, inicio: inicioAtual, fim: fimAtual }],
+            repetir: { a_cada: '', ate: '' },
+            valores: { casal: '', mulher: '', homem: '' },
+            whatsapp: '',
+            link_ingresso: jf.link_ingresso || '',
+            sobre: sobreAtual,
+            destaque: false,
+            publicar: true
+          };
         };
-      };
 
-      card.querySelector('.btn-json').addEventListener('click', () => {
-        const obj = montarJsonAtualizado();
-        baixarTexto(JSON.stringify(obj, null, 2), `${obj.id}.json`);
+        card.querySelector('.btn-json').addEventListener('click', () => {
+          const obj = montarJsonAtualizado();
+          baixarBlob(new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json;charset=utf-8' }), `${obj.id}.json`);
+        });
+
+        card.querySelector('.btn-flyer').addEventListener('click', function () {
+          baixarImagemDireta(imgEl, item.flyer_url_original, item.flyer_arquivo || 'flyer.jpg', this);
+        });
+
+        card.querySelector('.btn-copiar').addEventListener('click', function () {
+          const obj = montarJsonAtualizado();
+          navigator.clipboard.writeText(JSON.stringify(obj, null, 2));
+          const orig = this.textContent;
+          this.textContent = 'JSON copiado! Cole em dados/festas/' + obj.id + '.json';
+          setTimeout(() => { this.textContent = orig; }, 2800);
+        });
+
+        grid.appendChild(card);
       });
 
-      card.querySelector('.btn-copiar').addEventListener('click', function () {
-        const obj = montarJsonAtualizado();
-        navigator.clipboard.writeText(JSON.stringify(obj, null, 2));
-        const orig = this.textContent;
-        this.textContent = 'JSON copiado! Cole em dados/festas/' + obj.id + '.json';
-        setTimeout(() => { this.textContent = orig; }, 2800);
-      });
-
-      elGrid.appendChild(card);
-    });
+      elContainer.appendChild(sec);
+    }
   }
 
   const sCap = document.createElement('script');
