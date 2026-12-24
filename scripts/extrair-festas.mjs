@@ -71,7 +71,6 @@ async function fetchHtml(url) {
     clearTimeout(timer);
     if (!res.ok) return null;
     const raw = await res.text();
-    // Limpa scripts, styles e svgs na página inteira ANTES de qualquer fatiamento
     const limpo = raw
       .replace(new RegExp('<script[\\s\\S]*?<\\/script>', 'gi'), ' ')
       .replace(new RegExp('<style[\\s\\S]*?<\\/style>', 'gi'), ' ')
@@ -104,7 +103,6 @@ function limparHtmlParaTexto(htmlBruto) {
     .replace(new RegExp('&#(\\d+);', 'g'), (_, d) => String.fromCodePoint(+d))
     .split('\n')
     .map((l) => l.replace(new RegExp('\\s+', 'g'), ' ').trim())
-    // Remove linhas com restos de atributos HTML ou código JS
     .filter((l) => l.length > 1 && !new RegExp('(data-height=|data-width=|loading=|src=|href=|document\\.getElementById|function\\s*\\(|\\{\\s*$|\\}\\s*$)', 'i').test(l))
     .join('\n');
 }
@@ -186,18 +184,28 @@ function detectarHorarios(texto) {
   return { inicio: '22:00', fim: '' };
 }
 
-function escolherMelhorTitulo(alt, textoLimpo) {
-  const ehDataOuLixo = (t) =>
-    new RegExp('^([0-3]?\\d\\/[01]?\\d(\\/20\\d{2})?|\\d{1,2}\\s*(qua|qui|sex|sab|sáb|dom|seg|ter)|saiba mais|comprar|ver mais|clique|home|menu|normal|valores|mais informa[cç][oõ]es)$', 'i').test(t.trim());
+function ehLinhaInvalidaParaTitulo(t) {
+  const limpo = t.trim();
+  if (limpo.length < 4 || limpo.length > 85) return true;
+  if (new RegExp('(=|<|>)').test(limpo)) return true;
+  // Bloqueia horários isolados ("22:00", "22h", "22:00 - 04:00")
+  if (new RegExp('^\\d{1,2}[:h]\\d{0,2}(\\s*[-–aà]s?\\s*\\d{1,2}[:h]\\d{0,2})?$', 'i').test(limpo)) return true;
+  // Bloqueia datas isoladas ("25/12", "25/12/2026", "25 dez")
+  if (new RegExp('^[0-3]?\\d[\\/\\-][01]?\\d([\\/\\-]20\\d{2})?$', 'i').test(limpo)) return true;
+  if (new RegExp('^\\d{1,2}\\s*(qua|qui|sex|sab|sáb|dom|seg|ter|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\\.?$', 'i').test(limpo)) return true;
+  // Bloqueia rótulos genéricos de botões ou seções
+  if (new RegExp('^(saiba mais|comprar|ver mais|clique|home|menu|normal|valores|mais informa[cç][oõ]es|data|hor[aá]rio|local|descri[cç][aã]o|ingressos)$', 'i').test(limpo)) return true;
+  return false;
+}
 
-  if (alt && alt.length >= 5 && alt.length <= 85 && !ehDataOuLixo(alt) && !new RegExp('(=|<|>)').test(alt)) {
+function escolherMelhorTitulo(alt, textoLimpo) {
+  if (alt && !ehLinhaInvalidaParaTitulo(alt)) {
     return alt.trim();
   }
 
   for (const linha of textoLimpo.split('\n')) {
-    // Se a linha vier como "Swing Night -26/12 - Casa X", extrai só o nome da festa antes do traço
     const partePrincipal = linha.split(new RegExp('\\s+[-–|]\\s+'))[0].trim();
-    if (partePrincipal.length >= 5 && partePrincipal.length <= 80 && !ehDataOuLixo(partePrincipal)) {
+    if (!ehLinhaInvalidaParaTitulo(partePrincipal)) {
       return partePrincipal;
     }
   }
@@ -211,7 +219,6 @@ function extrairDetalhesPaginaFesta(htmlInterno, baseUrl) {
   const tituloH1 = h1Match ? limparHtmlParaTexto(h1Match[1]).replace(/\n+/g, ' ').trim() : '';
   const textoLimpo = limparHtmlParaTexto(miolo);
 
-  // Procura também um flyer maior dentro da página interna da festa (evita pegar banner cortado do carrossel)
   let flyerInterno = '';
   const reImg = new RegExp('<img\\b[^>]*>', 'gi');
   let m;
@@ -232,7 +239,6 @@ function extrairCandidatos(html, pageUrl) {
   const candidatos = [];
   const urlsVistas = new Set();
 
-  // Captura tags <img> completas mesmo se houver '>' dentro de atributos
   const reImg = new RegExp('<img\\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>', 'gi');
   let m;
   while ((m = reImg.exec(html)) !== null) {
@@ -247,7 +253,6 @@ function extrairCandidatos(html, pageUrl) {
 
     urlsVistas.add(imgUrl);
 
-    // Encontra o início e fim seguros fora de tags HTML
     let ini = Math.max(0, m.index - 400);
     const nextGtAntes = html.indexOf('>', ini);
     if (nextGtAntes !== -1 && nextGtAntes < m.index) ini = nextGtAntes + 1;
@@ -260,12 +265,10 @@ function extrairCandidatos(html, pageUrl) {
     const alt = s(altMatch ? altMatch[1] : '');
     const contexto = `${alt}\n${trechoLimpo}`.trim();
 
-    // Ignora comunicados de recesso, eventos encerrados e fotos institucionais da casa
     if (new RegExp('\\b(encerrado|encerrada|n[aã]o estaremos funcionando|dias que a casa estar[aá] fechada|fechado nesta|comunicado de natal|recesso|anfitri[oõ]es do|conhe[cç]a os ambientes|nossa hist[oó]ria)\\b', 'i').test(contexto)) {
       continue;
     }
 
-    // Exige menção explícita a data (DD/MM ou dia da semana) OU palavra-chave forte de programação
     const temDataOuDia = new RegExp('\\b([0-3]?\\d\\/[01]?\\d|segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo)\\b', 'i').test(contexto);
     const temPalavraFesta = new RegExp('\\b(festa|evento|open bar|tem[aá]tica|dj|show|lista vip|ingresso|balada)\\b', 'i').test(contexto);
     if (!temDataOuDia && !temPalavraFesta) continue;
@@ -376,7 +379,6 @@ async function main() {
       let descFinal = cand.descricao;
       let imgFinalUrl = cand.imgUrl;
 
-      // Se o flyer apontava para a página interna da festa, entra lá para pegar o flyer inteiro e os detalhes
       if (cand.linkDetalhes) {
         const pagDet = await fetchHtml(cand.linkDetalhes);
         if (pagDet) {
@@ -385,8 +387,11 @@ async function main() {
             continue;
           }
           if (det.flyerInterno) imgFinalUrl = det.flyerInterno;
-          if (det.tituloH1 && det.tituloH1.length >= 4 && det.tituloH1.length <= 90) {
+          if (det.tituloH1 && !ehLinhaInvalidaParaTitulo(det.tituloH1)) {
             tituloFinal = det.tituloH1;
+          } else if (det.textoLimpo) {
+            const titTexto = escolherMelhorTitulo('', det.textoLimpo);
+            if (titTexto) tituloFinal = titTexto;
           }
           if (det.textoLimpo.length > 40) {
             dataFinal = detectarDataIso(det.textoLimpo);
@@ -406,6 +411,10 @@ async function main() {
       const idSugerido = slugify(`${c.id}-${dataFinal}-${tituloFinal}`);
       if (idsJaCadastrados.has(idSugerido)) continue;
 
+      const urlFonte = cand.linkDetalhes || urlAgenda || url;
+      const ehPlataformaIngresso = new RegExp('(sympla|shotgun|eventbrite|ingresse|lets\\.events|ticket)', 'i').test(urlFonte);
+
+      // Formato exato esperado pelo ferramentas/festa.html
       const jsonPronto = {
         id: idSugerido,
         id_local: c.id,
@@ -419,10 +428,10 @@ async function main() {
           }
         ],
         repetir: { a_cada: '', ate: '' },
-        valores: '',
-        descricao: descFinal,
-        flyer: `assets/flyers/${flyer.arquivo}`,
-        link_ingresso: cand.linkDetalhes || urlAgenda || url,
+        valores: { casal: '', mulher: '', homem: '' },
+        whatsapp: '',
+        link_ingresso: ehPlataformaIngresso ? urlFonte : '',
+        sobre: descFinal,
         destaque: false,
         publicar: true
       };
@@ -436,7 +445,8 @@ async function main() {
         uf: s(c.uf).toUpperCase(),
         cidade: s(c.cidade),
         regiao: s(c.regiao),
-        fonte_url: cand.linkDetalhes || urlAgenda || url,
+        site_casa: url,
+        fonte_url: urlFonte,
         flyer_url_original: imgFinalUrl,
         flyer_arquivo: flyer.arquivo,
         flyer_caminho: flyer.caminhoRelativo,
