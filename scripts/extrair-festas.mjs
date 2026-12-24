@@ -124,7 +124,7 @@ function escolherMelhorTitulo(alt, textoBloco, nomeCasa) {
     if (new RegExp('^\\d{1,2}[:h]\\d{0,2}(\\s*[-–aà]s?\\s*\\d{1,2}[:h]\\d{0,2})?$', 'i').test(x)) return true;
     if (new RegExp('^[0-3]?\\d[\\/\\-][01]?\\d([\\/\\-]20\\d{2})?$', 'i').test(x)) return true;
     if (new RegExp('^\\d{1,2}\\s*(qua|qui|sex|sab|sáb|dom|seg|ter|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\\.?$', 'i').test(x)) return true;
-    if (new RegExp('^(saiba mais|comprar|ver mais|clique|home|menu|normal|valores|mais informa[cç][oõ]es|ingressos|reservas)$', 'i').test(x)) return true;
+    if (new RegExp('^(saiba mais|comprar|ver mais|clique|home|menu|normal|valores|mais informa[cç][oõ]es|ingressos|reservas|ver programa[cç][aã]o)$', 'i').test(x)) return true;
     return false;
   };
 
@@ -139,7 +139,7 @@ function escolherMelhorTitulo(alt, textoBloco, nomeCasa) {
 
 async function extrairDaPagina(page, url) {
   try {
-    await page.goto(url, { waitUntil: 'networkidle', timeout: 28000 });
+    await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
   } catch {
     try {
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 20000 });
@@ -148,54 +148,68 @@ async function extrairDaPagina(page, url) {
     }
   }
 
-  // Rola a página até o fim para carregar carrosséis e imagens lazy-load (ex: Riozin, Wix, React)
+  // Espera extra para apps em React/Next.js renderizarem (ex: Riozin) e rola a tela
+  await page.waitForTimeout(2500);
   await page.evaluate(async () => {
-    for (let y = 0; y < document.body.scrollHeight; y += 600) {
+    for (let y = 0; y < document.body.scrollHeight; y += 500) {
       window.scrollTo(0, y);
       await new Promise((r) => setTimeout(r, 150));
     }
     window.scrollTo(0, 0);
   });
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(1500);
 
   return await page.evaluate(() => {
     const ignorarUrl = /(logo|icon|favicon|avatar|pixel|spinner|whatsapp|instagram|facebook|1x1|\.svg)/i;
-    const ignorarTexto = /(encerrado|encerrada|não estaremos funcionando|dias que a casa estará fechada|recesso|anfitriões do|conheça os ambientes|nossa história)/i;
+    const ignorarTexto = /(encerrado|encerrada|não estaremos funcionando|dias que a casa estará fechada|recesso|anfitriões do|conheça os ambientes|nossa história|mascote do)/i;
 
     const itens = [];
     const vistos = new Set();
 
-    document.querySelectorAll('img').forEach((img) => {
-      const src = img.currentSrc || img.getAttribute('src') || img.getAttribute('data-src') || '';
+    const registrarCandidato = (src, el, altText) => {
       if (!src || !src.startsWith('http') || vistos.has(src) || ignorarUrl.test(src)) return;
-
-      // Filtra apenas banners reais (largura ou altura renderizada >= 220px)
-      const rect = img.getBoundingClientRect();
-      const w = img.naturalWidth || rect.width;
-      const h = img.naturalHeight || rect.height;
-      if (w > 0 && w < 220 && h > 0 && h < 220) return;
+      const rect = el.getBoundingClientRect();
+      const w = el.naturalWidth || rect.width;
+      const h = el.naturalHeight || rect.height;
+      if (w > 0 && w < 200 && h > 0 && h < 200) return;
 
       vistos.add(src);
 
-      // Sobe até o card/container pai mais próximo para ler o texto limpo daquela festa
-      let box = img.parentElement;
+      let box = el.parentElement;
       for (let i = 0; i < 4 && box && box.parentElement; i++) {
-        if (box.innerText && box.innerText.trim().length > 25 && box.innerText.trim().length < 900) break;
+        if (box.innerText && box.innerText.trim().length > 20 && box.innerText.trim().length < 950) break;
         box = box.parentElement;
       }
 
       const textoBox = (box && box.innerText ? box.innerText : '').trim();
-      if (ignorarTexto.test(textoBox)) return;
+      if (ignorarTexto.test(textoBox) || ignorarTexto.test(altText)) return;
 
-      const linkEl = img.closest('a') || (box ? box.querySelector('a[href]') : null);
+      const linkEl = el.closest('a') || (box ? box.querySelector('a[href]') : null);
       const href = linkEl && linkEl.href && linkEl.href.startsWith('http') ? linkEl.href : '';
 
       itens.push({
         imgUrl: src,
-        alt: (img.alt || '').trim(),
+        alt: altText,
         texto: textoBox.slice(0, 1200),
         linkDetalhes: href
       });
+    };
+
+    // 1. Captura tags <img> normais e lazy-load
+    document.querySelectorAll('img').forEach((img) => {
+      const src = img.currentSrc || img.getAttribute('src') || img.getAttribute('data-src') || img.getAttribute('data-lazy-src') || '';
+      registrarCandidato(src, img, (img.alt || '').trim());
+    });
+
+    // 2. Captura divs/banners que usam CSS background-image: url(...) (comum em React/Wix/Elementor)
+    document.querySelectorAll('div, section, article, a, figure').forEach((el) => {
+      const bg = window.getComputedStyle(el).backgroundImage;
+      if (bg && bg.startsWith('url(')) {
+        const match = bg.match(/url\(["']?(https?:\/\/[^"')]+)["']?\)/i);
+        if (match && match[1]) {
+          registrarCandidato(match[1], el, el.getAttribute('aria-label') || '');
+        }
+      }
     });
 
     // Descobre links internos de agenda/eventos/janeiro
@@ -211,18 +225,19 @@ async function extrairDaPagina(page, url) {
       }
     });
 
-    return { itens: itens.slice(0, 12), linksAgenda: linksAgenda.slice(0, 3) };
+    return { itens: itens.slice(0, 15), linksAgenda: linksAgenda.slice(0, 3) };
   });
 }
 
-async function baixarFlyer(imgUrl, prefixoNome) {
+async function baixarFlyer(imgUrl, refererUrl, prefixoNome) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 18000);
   try {
     const res = await fetch(imgUrl, {
       signal: ctrl.signal,
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'Referer': refererUrl
       }
     });
     clearTimeout(timer);
@@ -264,7 +279,10 @@ async function main() {
   }
   const hashesAnteriores = new Set((anterior.itens || []).map((i) => i.flyer_hash).filter(Boolean));
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({
+    headless: true,
+    args: ['--disable-blink-features=AutomationControlled', '--no-sandbox']
+  });
   const context = await browser.newContext({
     viewport: { width: 1366, height: 900 },
     userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
@@ -284,7 +302,6 @@ async function main() {
     const resHome = await extrairDaPagina(page, url);
     let todosItens = [...resHome.itens];
 
-    // Visita até 2 subpáginas de agenda/eventos da casa (ex: /agenda, /janeiro)
     for (const linkSub of resHome.linksAgenda.slice(0, 2)) {
       const resSub = await extrairDaPagina(page, linkSub);
       todosItens = todosItens.concat(resSub.itens);
@@ -296,7 +313,7 @@ async function main() {
       const hrs = detectarHorarios(contexto);
       const tituloFinal = escolherMelhorTitulo(cand.alt, cand.texto, c.nome);
 
-      const flyer = await baixarFlyer(cand.imgUrl, `${c.id}-${dataFinal}`);
+      const flyer = await baixarFlyer(cand.imgUrl, url, `${c.id}-${dataFinal}`);
       if (!flyer) continue;
       if (hashesNestaRodada.has(flyer.hash)) continue;
       hashesNestaRodada.add(flyer.hash);
