@@ -21,7 +21,10 @@ jobs:
           node-version: '20'
 
       - name: Instalar navegador real para varredura
-        run: npx playwright install chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+        
 
       - name: Varrer sites e baixar flyers de festas
         run: node scripts/extrair-festas.mjs
