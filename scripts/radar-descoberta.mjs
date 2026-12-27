@@ -2,10 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
 import { lerXlsx } from '../build/xlsx.mjs';
 import { lerCasas } from '../build/casas.mjs';
-
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ARQ_ALVOS = path.join(ROOT, 'dados/radar-alvos.json');
@@ -46,7 +45,10 @@ function carregarBaseExistente() {
     if (s(c.site)) {
       try {
         const u = new URL(c.site.startsWith('http') ? c.site : 'https://' + c.site);
-        dominiosConhecidos.add(u.hostname.replace(/^www\./, '').toLowerCase());
+        const host = u.hostname.replace(/^www\./, '').toLowerCase();
+        // Para subdomínios como wixsite.com, guarda o caminho junto
+        const chaveHost = host.includes('wixsite.com') ? `${host}${u.pathname.replace(/\/$/, '').toLowerCase()}` : host;
+        dominiosConhecidos.add(chaveHost);
       } catch {}
     }
   }
@@ -54,132 +56,98 @@ function carregarBaseExistente() {
   return { nomesConhecidos, dominiosConhecidos };
 }
 
-async function fetchTexto(url) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 18000);
+async function pesquisarNoBuscador(page, query) {
+  const hostBing = ['https://www', 'bing', 'com'].join('.');
+  const url = `${hostBing}/search?q=${encodeURIComponent(query)}&cc=BR&setlang=pt-BR`;
+
   try {
-    const res = await fetch(url, {
-      signal: ctrl.signal,
-      redirect: 'follow',
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'Accept-Language': 'pt-BR,pt;q=0.9,en-US;q=0.8'
-      }
-    });
-    clearTimeout(timer);
-    if (!res.ok) return '';
-    return await res.text();
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 15000 });
+    await page.waitForTimeout(1000);
   } catch {
-    clearTimeout(timer);
-    return '';
+    return [];
   }
-}
 
-// Busca no DuckDuckGo HTML (indexador aberto sem bloqueio de chave)
-async function buscarWeb(query) {
-  const hostDdg = ['https://html', 'duckduckgo', 'com'].join('.');
-  const url = `${hostDdg}/html/?q=${encodeURIComponent(query)}`;
-  const html = await fetchTexto(url);
-  if (!html) return [];
-
-  const resultados = [];
-  const blocos = html.split(new RegExp('class=["\']result__body["\']', 'i')).slice(1);
-
-  for (const bloco of blocos.slice(0, 12)) {
-    const linkM = bloco.match(new RegExp('<a[^>]*class=["\']result__a["\'][^>]*href=["\']([^"\']+)["\'][^>]*>([\\s\\S]*?)<\\/a>', 'i'));
-    const snipM = bloco.match(new RegExp('class=["\']result__snippet["\'][^>]*>([\\s\\S]*?)<\\/a>', 'i'));
-    if (!linkM) continue;
-
-    let href = s(linkM[1]);
-    // Decodifica redirecionamento uddg do DuckDuckGo se houver
-    const uddg = href.match(new RegExp('[?&]uddg=([^&]+)'));
-    if (uddg) {
-      try { href = decodeURIComponent(uddg[1]); } catch {}
-    }
-    if (!href.startsWith('http')) continue;
-
-    const titulo = linkM[2].replace(new RegExp('<[^>]+>', 'g'), ' ').replace(new RegExp('\\s+', 'g'), ' ').trim();
-    const resumo = snipM ? snipM[1].replace(new RegExp('<[^>]+>', 'g'), ' ').replace(new RegExp('\\s+', 'g'), ' ').trim() : '';
-
-    resultados.push({ titulo, url: href, resumo });
-  }
-  return resultados;
-}
-
-// Varre diretamente o catálogo público do Sympla para termos liberais
-async function buscarSymplaDireto(termo) {
-  const hostSympla = ['https://www', 'sympla', 'com', 'br'].join('.');
-  const url = `${hostSympla}/eventos?s=${encodeURIComponent(termo)}`;
-  const html = await fetchTexto(url);
-  if (!html) return [];
-
-  const achados = [];
-  const reCard = new RegExp('<a\\b[^>]*href=["\'](https:\\/\\/www\\.sympla\\.com\\.br\\/evento\\/[^"\']+)["\'][^>]*>([\\s\\S]*?)<\\/a>', 'gi');
-  const vistos = new Set();
-  let m;
-  while ((m = reCard.exec(html)) !== null) {
-    const link = m[1];
-    if (vistos.has(link)) continue;
-    vistos.add(link);
-
-    const texto = m[2].replace(new RegExp('<[^>]+>', 'g'), ' ').replace(new RegExp('\\s+', 'g'), ' ').trim();
-    if (texto.length < 8) continue;
-
-    achados.push({
-      titulo: texto.slice(0, 110),
-      url: link,
-      resumo: `Evento encontrado no Sympla na busca por "${termo}".`
+  return await page.evaluate(() => {
+    const itens = [];
+    document.querySelectorAll('li.b_algo').forEach((li) => {
+      const a = li.querySelector('h2 a');
+      const p = li.querySelector('.b_caption p, p');
+      if (!a || !a.href || !a.href.startsWith('http')) return;
+      itens.push({
+        titulo: (a.innerText || '').trim(),
+        url: a.href,
+        resumo: (p ? p.innerText : '').trim()
+      });
     });
-  }
-  return achados.slice(0, 15);
+    return itens.slice(0, 10);
+  });
 }
 
-function classificarAchado(item, alvosVip, base) {
+function classificarAchado(item, termoOrigem, alvosVip, base) {
   const textoCompleto = norm(`${item.titulo} ${item.resumo} ${item.url}`);
   let host = '';
+  let chaveHost = '';
   try {
-    host = new URL(item.url).hostname.replace(/^www\./, '').toLowerCase();
+    const u = new URL(item.url);
+    host = u.hostname.replace(/^www\./, '').toLowerCase();
+    chaveHost = host.includes('wixsite.com') ? `${host}${u.pathname.replace(/\/$/, '').toLowerCase()}` : host;
   } catch {}
 
-  // Ignora resultados do próprio Guia de Swing
-  if (host.includes('guiadeswing')) return null;
+  // Ignora o próprio Guia de Swing e buscadores/redes genéricas sem página específica
+  if (!host || host.includes('guiadeswing') || host.includes('bing.com') || host.includes('google.com')) return null;
 
-  // Verifica se bate com algum Alvo VIP (ex: japafenix, route 77)
-  const alvoBateu = alvosVip.find((a) => textoCompleto.includes(norm(a)));
+  // Ignora se o domínio já está cadastrado na sua base
+  if (base.dominiosConhecidos.has(chaveHost) || base.dominiosConhecidos.has(host)) return null;
 
-  const ehPlataformaIngresso = new RegExp('(sympla|shotgun|eventbrite|ingresse|lets\\.events|ticket)', 'i').test(host);
-
-  // Se o domínio já pertence a uma casa cadastrada e não é plataforma de ingresso nem alvo VIP, ignora
-  if (host && base.dominiosConhecidos.has(host) && !alvoBateu && !ehPlataformaIngresso) {
-    return null;
-  }
-
-  // Se não é alvo VIP nem plataforma de ingresso, verifica se o nome da casa já está cadastrado
-  if (!alvoBateu && !ehPlataformaIngresso) {
-    for (const nomeConhecido of base.nomesConhecidos) {
-      if (nomeConhecido.length >= 6 && textoCompleto.includes(nomeConhecido)) {
-        return null;
-      }
+  // Ignora se o nome de uma casa já cadastrada aparece no título
+  const tituloNorm = norm(item.titulo);
+  for (const nomeConhecido of base.nomesConhecidos) {
+    if (nomeConhecido.length >= 6 && tituloNorm.includes(nomeConhecido)) {
+      return null;
     }
   }
+
+  // Exige relevância real com o meio liberal/swing (evita resultados aleatórios)
+  const temRelevancia = new RegExp('\\b(swing|liberal|casais|menage|m[eé]nage|cuckold|fetiche|clube|boate|mans[aã]o)\\b', 'i').test(textoCompleto);
+  if (!temRelevancia) return null;
+
+  const alvoBateu = alvosVip.find((a) => a && textoCompleto.includes(norm(a)));
+  const ehArtigoOuDiretorio = new RegExp('(blog|lista|melhores|guia|top-|noticias|portal|tripadvisor|yelp|kekanto|guiamais)', 'i').test(`${host} ${tituloNorm}`);
+  const ehPlataformaIngresso = new RegExp('(sympla|shotgun|eventbrite|ingresse|lets\\.events)', 'i').test(host);
 
   let categoria = 'casa';
   if (alvoBateu) categoria = 'vip';
-  else if (ehPlataformaIngresso || new RegExp('\\b(festa|ingresso|sympla|shotgun|lista vip|edi[cç][aã]o)\\b', 'i').test(textoCompleto)) {
-    categoria = 'festa';
-  }
+  else if (ehPlataformaIngresso) categoria = 'festa';
+  else if (ehArtigoOuDiretorio) categoria = 'festa'; // Blogs/listas que citam casas da região
 
-  // Tenta identificar UF mencionada no texto
-  const mUf = `${item.titulo} ${item.resumo}`.match(new RegExp('\\b(SP|RJ|MG|PR|SC|RS|BA|GO|DF|ES|PE|CE|AM|PA|MT|MS)\\b'));
-  const uf = mUf ? mUf[1] : '';
+  // Extrai UF pelo termo de busca ou pelo texto
+  const mapaCidadesUf = {
+    recife: 'PE', fortaleza: 'CE', salvador: 'BA', 'sao luis': 'MA', maranhao: 'MA',
+    natal: 'RN', 'joao pessoa': 'PB', maceio: 'AL', aracaju: 'SE', teresina: 'PI',
+    manaus: 'AM', belem: 'PA', goiania: 'GO', brasilia: 'DF', 'campo grande': 'MS',
+    cuiaba: 'MT', florianopolis: 'SC', 'porto alegre': 'RS', vitoria: 'ES',
+    'sao paulo': 'SP', 'rio de janeiro': 'RJ', 'belo horizonte': 'MG', curitiba: 'PR'
+  };
+
+  let uf = '';
+  const buscaNorm = norm(`${termoOrigem} ${item.titulo} ${item.resumo}`);
+  for (const [cid, sigla] of Object.entries(mapaCidadesUf)) {
+    if (buscaNorm.includes(cid)) {
+      uf = sigla;
+      break;
+    }
+  }
+  if (!uf) {
+    const mUf = `${item.titulo} ${item.resumo}`.match(new RegExp('\\b(SP|RJ|MG|PR|SC|RS|BA|GO|DF|ES|PE|CE|AM|PA|MT|MS|MA|RN|PB|AL|SE|PI)\\b'));
+    if (mUf) uf = mUf[1];
+  }
 
   return {
     id: crypto.createHash('md5').update(item.url).digest('hex').slice(0, 12),
     titulo: item.titulo,
-    resumo: item.resumo,
+    resumo: `${item.resumo} (Busca: "${termoOrigem}")`.trim(),
     url: item.url,
-    fonte: host || 'Web',
+    fonte: host,
     categoria,
     alvo_vip: alvoBateu || '',
     uf,
@@ -189,7 +157,7 @@ function classificarAchado(item, alvosVip, base) {
 
 async function main() {
   const base = carregarBaseExistente();
-  let cfgAlvos = { alvos_vip: ['japafenix', 'route 77'], termos_busca: ['casa de swing inauguração', 'festa liberal sympla'] };
+  let cfgAlvos = { alvos_vip: [], termos_busca: ['casa de swing recife', 'casa de swing fortaleza'] };
   if (fs.existsSync(ARQ_ALVOS)) {
     try { cfgAlvos = JSON.parse(fs.readFileSync(ARQ_ALVOS, 'utf8')); } catch {}
   }
@@ -200,36 +168,46 @@ async function main() {
   }
   const idsAnteriores = new Set((anterior.itens || []).map((i) => i.id));
 
-  const brutos = [];
+  const browser = await chromium.launch({
+    headless: true,
+    args: ['--disable-blink-features=AutomationControlled', '--no-sandbox']
+  });
+  const context = await browser.newContext({
+    viewport: { width: 1366, height: 900 },
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    locale: 'pt-BR'
+  });
+  const page = await context.newPage();
 
-  // 1. Busca específica para cada Alvo VIP
+  const unicosMap = new Map();
+
   for (const alvo of cfgAlvos.alvos_vip || []) {
+    if (!s(alvo)) continue;
     console.log(`Buscando Alvo VIP: ${alvo}...`);
-    const rWeb = await buscarWeb(`"${alvo}" festa OR evento OR swing OR instagram`);
-    const rSympla = await buscarSymplaDireto(alvo);
-    brutos.push(...rWeb, ...rSympla);
-  }
-
-  // 2. Busca por novas casas e festas em plataformas de ingresso
-  console.log('Buscando eventos liberais no Sympla...');
-  for (const termoSympla of ['swing', 'festa liberal', 'meio liberal']) {
-    brutos.push(...(await buscarSymplaDireto(termoSympla)));
+    const achados = await pesquisarNoBuscador(page, `"${alvo}" swing OR festa OR clube`);
+    for (const a of achados) {
+      const c = classificarAchado(a, alvo, cfgAlvos.alvos_vip || [], base);
+      if (c && !unicosMap.has(c.id)) {
+        c.inedito = !idsAnteriores.has(c.id);
+        unicosMap.set(c.id, c);
+      }
+    }
   }
 
   for (const termo of cfgAlvos.termos_busca || []) {
-    console.log(`Buscando na web: ${termo}...`);
-    brutos.push(...(await buscarWeb(termo)));
-  }
-
-  const unicosMap = new Map();
-  for (const b of brutos) {
-    const classificado = classificarAchado(b, cfgAlvos.alvos_vip || [], base);
-    if (!classificado) continue;
-    if (!unicosMap.has(classificado.id)) {
-      classificado.inedito = !idsAnteriores.has(classificado.id);
-      unicosMap.set(classificado.id, classificado);
+    if (!s(termo)) continue;
+    console.log(`Pesquisando: ${termo}...`);
+    const achados = await pesquisarNoBuscador(page, termo);
+    for (const a of achados) {
+      const c = classificarAchado(a, termo, cfgAlvos.alvos_vip || [], base);
+      if (c && !unicosMap.has(c.id)) {
+        c.inedito = !idsAnteriores.has(c.id);
+        unicosMap.set(c.id, c);
+      }
     }
   }
+
+  await browser.close();
 
   const itens = [...unicosMap.values()];
   const resumo = {
@@ -245,7 +223,7 @@ async function main() {
     itens
   }, null, 2));
 
-  console.log(`\nConcluído! ${itens.length} achados inéditos salvos (Casas: ${resumo.casas} | Festas: ${resumo.festas} | VIPs: ${resumo.vips}).`);
+  console.log(`\nConcluído! ${itens.length} resultados regionais filtrados (Possíveis Casas: ${resumo.casas} | Blogs/Eventos: ${resumo.festas}).`);
 }
 
 main();
