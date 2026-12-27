@@ -106,7 +106,6 @@
   }
   .art-vp { overflow: hidden; position: relative; border-radius: 6px; }
 
-  /* Artboards Reais */
   .ig-board {
     width: 1080px; height: 1440px; transform-origin: top left; position: relative; overflow: hidden;
     display: flex; flex-direction: column; justify-content: space-between; padding: 68px 74px;
@@ -137,7 +136,7 @@
 
   <div class="field">
     <label for="api-key">Chave API Google Gemini (salva no navegador)</label>
-    <input type="password" id="api-key" placeholder="AIzaSy...">
+    <input type="password" id="api-key" placeholder="Cole sua chave do Google AI Studio">
   </div>
 
   <div class="field">
@@ -181,7 +180,6 @@
     <button type="button" class="tab-btn" data-tab="social-xr">X (Twitter) & Reddit</button>
   </nav>
 
-  <!-- ABA 1: INSTAGRAM GUIA DE SWING -->
   <section id="tab-ig-gds" class="tab-pane active">
     <div class="box">
       <div class="box-head">
@@ -202,7 +200,6 @@
     </div>
   </section>
 
-  <!-- ABA 2: INSTAGRAM SWINGR -->
   <section id="tab-ig-swr" class="tab-pane">
     <div class="box">
       <div class="box-head">
@@ -223,7 +220,6 @@
     </div>
   </section>
 
-  <!-- ABA 3: BLOG GUIA DE SWING -->
   <section id="tab-blog-gds" class="tab-pane">
     <div class="box">
       <div class="box-head">
@@ -246,7 +242,6 @@
     </div>
   </section>
 
-  <!-- ABA 4: BLOG SWINGR -->
   <section id="tab-blog-swr" class="tab-pane">
     <div class="box">
       <div class="box-head">
@@ -268,7 +263,6 @@
     </div>
   </section>
 
-  <!-- ABA 5: X E REDDIT -->
   <section id="tab-social-xr" class="tab-pane">
     <div class="box">
       <div class="box-head">
@@ -290,6 +284,7 @@
 
 <script>
 (function () {
+  const HOST_API = ['https://generativelanguage', 'googleapis', 'com'].join('.');
   const elKey = document.getElementById('api-key');
   elKey.value = localStorage.getItem('gds_gemini_key') || '';
   elKey.addEventListener('input', () => localStorage.setItem('gds_gemini_key', elKey.value.trim()));
@@ -306,7 +301,6 @@
     elStatus.textContent = msg;
   }
 
-  // Navegação por abas
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -316,7 +310,6 @@
     });
   });
 
-  // Botões genéricos de copiar
   document.querySelectorAll('[data-copy]').forEach(btn => {
     btn.addEventListener('click', () => {
       const target = document.getElementById(btn.dataset.copy);
@@ -336,9 +329,8 @@
     setTimeout(() => { this.textContent = orig; }, 1800);
   });
 
-  // Gera imagem de fundo temática via Imagen 3 (Google Gemini API)
   async function gerarImagemFundo(apiKey, promptVisual, aspectRatio) {
-    const endpoint = 'https://' + 'googleapis.com' + encodeURIComponent(apiKey);
+    const endpoint = `${HOST_API}/v1beta/models/imagen-3.0-generate-002:predict?key=${encodeURIComponent(apiKey)}`;
     const safePrompt = `${promptVisual}. Editorial photography aesthetic, moody atmospheric lighting, high end magazine background, NO text, NO letters, NO watermarks, NO explicit nudity, artistic silhouettes and textures only.`;
     try {
       const res = await fetch(endpoint, {
@@ -386,7 +378,6 @@
     const d = estadoAtual;
     const escala = 0.31;
 
-    // Renderiza slides Instagram (Guia de Swing e Swingr)
     [
       { key: 'ig_guiadeswing', elId: 'slides-gds', marca: 'gds', bg: bgUrlGds, handle: '@guiadeswing_', cor: '#e60000' },
       { key: 'ig_swingr', elId: 'slides-swr', marca: 'swr', bg: bgUrlSwr, handle: '@swingr.app', cor: '#a855f7' }
@@ -471,7 +462,6 @@
       });
     });
 
-    // Renderiza Capas dos 2 Blogs (1200x630)
     [
       { vpId: 'vp-capa-gds', marca: 'gds', bg: bgUrlGds, tit: d.blog_guiadeswing.titulo, cor: '#e60000' },
       { vpId: 'vp-capa-swr', marca: 'swr', bg: bgUrlSwr, tit: d.blog_swingr.titulo, cor: '#a855f7' }
@@ -546,7 +536,6 @@
   document.getElementById('btn-zip-gds').addEventListener('click', () => baixarZipMarca('gds'));
   document.getElementById('btn-zip-swr').addEventListener('click', () => baixarZipMarca('swr'));
 
-  // Baixa o JSON pronto no padrão exato do ferramentas/post.html (dados/blog/)
   document.getElementById('btn-dl-json-gds').addEventListener('click', () => {
     if (!estadoAtual) return;
     const b = estadoAtual.blog_guiadeswing;
@@ -653,8 +642,8 @@ Responda APENAS um JSON válido com esta estrutura exata:
 }`;
 
     try {
-      const urlGemini = 'https://' + 'googleapis.com' + encodeURIComponent(apiKey);
-const res = await fetch(urlGemini, {
+      const urlGemini = `${HOST_API}/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(urlGemini, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -665,14 +654,13 @@ const res = await fetch(urlGemini, {
 
       if (!res.ok) {
         const errTxt = await res.text();
-        throw new Error(`Erro na API Gemini (${res.status}): ${errTxt.slice(0, 160)}`);
+        throw new Error(`Erro na API Gemini (${res.status}): ${errTxt.slice(0, 180)}`);
       }
 
       const data = await res.json();
       const rawJson = data.candidates[0].content.parts[0].text;
       estadoAtual = JSON.parse(rawJson);
 
-      // Preenche os campos de texto
       document.getElementById('tit-gds').value = estadoAtual.blog_guiadeswing.titulo || '';
       document.getElementById('desc-gds').value = estadoAtual.blog_guiadeswing.descricao || '';
       document.getElementById('html-gds').value = estadoAtual.blog_guiadeswing.html || '';
