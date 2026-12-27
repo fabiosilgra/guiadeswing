@@ -1,10 +1,23 @@
 {
-  "atualizado_em": "2026-12-27T23:25:11.837Z",
+  "atualizado_em": "2026-12-27T23:49:23.174Z",
   "resumo": {
-    "total": 0,
+    "total": 1,
     "casas": 0,
-    "festas": 0,
+    "festas": 1,
     "vips": 0
   },
-  "itens": []
+  "itens": [
+    {
+      "id": "26be721e813d",
+      "titulo": "[Mature Content] r/Recife on Reddit: Casa de swing em Recife",
+      "resumo": "Alguma indicação na redondezas? [Busca: \"casa de swing\" recife]",
+      "url": "https://www.reddit.com/r/Recife/comments/13k9owl/casa_de_swing_em_recife/",
+      "fonte": "reddit.com",
+      "categoria": "festa",
+      "alvo_vip": "",
+      "uf": "PE",
+      "encontrado_em": "2026-12-27T23:48:14.574Z",
+      "inedito": true
+    }
+  ]
 }
