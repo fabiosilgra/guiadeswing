@@ -659,21 +659,62 @@ Responda APENAS um JSON válido com esta estrutura exata:
 
       const data = await res.json();
       const rawJson = data.candidates[0].content.parts[0].text;
-      estadoAtual = JSON.parse(rawJson);
+            const parsed = JSON.parse(rawJson.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim());
+      const obj = Array.isArray(parsed) ? parsed[0] : parsed;
 
-      document.getElementById('tit-gds').value = estadoAtual.blog_guiadeswing.titulo || '';
-      document.getElementById('desc-gds').value = estadoAtual.blog_guiadeswing.descricao || '';
-      document.getElementById('html-gds').value = estadoAtual.blog_guiadeswing.html || '';
+      // Normaliza os nomes das chaves caso a IA varie levemente
+      const bgds = obj.blog_guiadeswing || obj.blog_guia_de_swing || {};
+      const bswr = obj.blog_swingr || {};
+      const igds = obj.ig_guiadeswing || obj.instagram_guiadeswing || obj.instagram_guia_de_swing || {};
+      const iswr = obj.ig_swingr || obj.instagram_swingr || {};
+      const red = obj.reddit || {};
 
-      document.getElementById('tit-swr').value = estadoAtual.blog_swingr.titulo || '';
-      document.getElementById('html-swr').value = estadoAtual.blog_swingr.html || '';
+      estadoAtual = {
+        atmosfera_visual: obj.atmosfera_visual || 'ousado',
+        prompt_imagem_gds: obj.prompt_imagem_gds || 'luxury moody nightclub silhouette neon red lighting',
+        prompt_imagem_swr: obj.prompt_imagem_swr || 'modern romantic couple silhouette purple moody lighting',
+        blog_guiadeswing: {
+          titulo: bgds.titulo || '',
+          palavra_chave: bgds.palavra_chave || '',
+          descricao: bgds.descricao || '',
+          resumo: bgds.resumo || '',
+          alt_capa: bgds.alt_capa || bgds.titulo || '',
+          etiquetas: Array.isArray(bgds.etiquetas) ? bgds.etiquetas : [],
+          html: bgds.html || '',
+          faq: Array.isArray(bgds.faq) ? bgds.faq : []
+        },
+        blog_swingr: {
+          titulo: bswr.titulo || '',
+          html: bswr.html || ''
+        },
+        ig_guiadeswing: {
+          slides: Array.isArray(igds.slides) ? igds.slides : [{ tag: 'DICA', titulo: bgds.titulo || 'Guia Liberal', texto: igds.legenda || '' }],
+          legenda: igds.legenda || ''
+        },
+        ig_swingr: {
+          slides: Array.isArray(iswr.slides) ? iswr.slides : [{ tag: 'CONEXÃO', titulo: bswr.titulo || 'Swingr', texto: iswr.legenda || '' }],
+          legenda: iswr.legenda || ''
+        },
+        twitter_x: typeof obj.twitter_x === 'string' ? obj.twitter_x : (obj.x || obj.twitter || ''),
+        reddit: {
+          titulo: red.titulo || '',
+          texto: red.texto || red.corpo || ''
+        }
+      };
 
-      document.getElementById('legenda-gds').value = estadoAtual.ig_guiadeswing.legenda || '';
-      document.getElementById('legenda-swr').value = estadoAtual.ig_swingr.legenda || '';
+      document.getElementById('tit-gds').value = estadoAtual.blog_guiadeswing.titulo;
+      document.getElementById('desc-gds').value = estadoAtual.blog_guiadeswing.descricao;
+      document.getElementById('html-gds').value = estadoAtual.blog_guiadeswing.html;
 
-      document.getElementById('post-x').value = estadoAtual.twitter_x || '';
-      document.getElementById('tit-reddit').value = estadoAtual.reddit?.titulo || '';
-      document.getElementById('post-reddit').value = estadoAtual.reddit?.texto || '';
+      document.getElementById('tit-swr').value = estadoAtual.blog_swingr.titulo;
+      document.getElementById('html-swr').value = estadoAtual.blog_swingr.html;
+
+      document.getElementById('legenda-gds').value = estadoAtual.ig_guiadeswing.legenda;
+      document.getElementById('legenda-swr').value = estadoAtual.ig_swingr.legenda;
+
+      document.getElementById('post-x').value = estadoAtual.twitter_x;
+      document.getElementById('tit-reddit').value = estadoAtual.reddit.titulo;
+      document.getElementById('post-reddit').value = estadoAtual.reddit.texto;
 
       setStatus('2/2 · Gerando imagens de fundo temáticas sob medida para o assunto…');
       const [img1, img2] = await Promise.all([
