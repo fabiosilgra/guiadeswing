@@ -1,0 +1,34 @@
+name: Radar de Descoberta (Casas e Festas)
+
+on:
+  schedule:
+    # Roda automaticamente toda terça e sexta às 09:00 (horário de Brasília = 12:00 UTC)
+    - cron: '0 12 * * 2,5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Executar Radar de Descoberta
+        run: node scripts/radar-descoberta.mjs
+
+      - name: Salvar achados no repositório
+        run: |
+          git config user.name "Radar Guia de Swing"
+          git config user.email "bot@guiadeswing.com.br"
+          git add dados/radar-descobertas.json
+          git diff --staged --quiet || git commit -m "chore: atualiza achados do radar de descoberta"
+          git pull --rebase origin main
+          git push
