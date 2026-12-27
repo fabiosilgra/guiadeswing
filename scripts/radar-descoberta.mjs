@@ -46,7 +46,6 @@ function carregarBaseExistente() {
       try {
         const u = new URL(c.site.startsWith('http') ? c.site : 'https://' + c.site);
         const host = u.hostname.replace(/^www\./, '').toLowerCase();
-        // Para subdomínios como wixsite.com, guarda o caminho junto
         const chaveHost = host.includes('wixsite.com') ? `${host}${u.pathname.replace(/\/$/, '').toLowerCase()}` : host;
         dominiosConhecidos.add(chaveHost);
       } catch {}
@@ -56,34 +55,92 @@ function carregarBaseExistente() {
   return { nomesConhecidos, dominiosConhecidos };
 }
 
-async function pesquisarNoBuscador(page, query) {
-  const hostBing = ['https://www', 'bing', 'com'].join('.');
-  const url = `${hostBing}/search?q=${encodeURIComponent(query)}&cc=BR&setlang=pt-BR`;
+// Fonte 1: OpenStreetMap Overpass API (varre o mapa inteiro do Brasil por clubes/casas liberais)
+async function buscarNoMapaBrasil() {
+  const hostOverpass = ['https://overpass-api', 'de'].join('.');
+  const queryOverpass = `
+    [out:json][timeout:25];
+    area["ISO3166-1"="BR"][admin_level=2]->.br;
+    (
+      node["name"~"swing|liberal|casais|menage|fetiche",i](area.br);
+      way["name"~"swing|liberal|casais|menage|fetiche",i](area.br);
+    );
+    out center tags;
+  `;
 
   try {
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 15000 });
-    await page.waitForTimeout(1000);
+    const res = await fetch(`${hostOverpass}/api/interpreter`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: `data=${encodeURIComponent(queryOverpass)}`
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const achados = [];
+
+    for (const el of data.elements || []) {
+      const tags = el.tags || {};
+      const nome = s(tags.name);
+      if (!nome || nome.length < 4) continue;
+      // Filtra apenas lugares noturnos, clubes, bares, saunas ou sem categoria de loja comum
+      if (tags.shop || tags.office === 'lawyer' || tags.amenity === 'school') continue;
+
+      const cidade = s(tags['addr:city'] || tags['addr:town'] || '');
+      const uf = s(tags['addr:state'] || '').toUpperCase().slice(0, 2);
+      const site = s(tags.website || tags['contact:website'] || tags['contact:instagram'] || '');
+      const lat = el.lat || el.center?.lat;
+      const lon = el.lon || el.center?.lon;
+      const urlMapa = site && site.startsWith('http')
+        ? site
+        : `https://openstreetmap.org{el.type}/${el.id}`;
+
+      achados.push({
+        titulo: `${nome}${cidade ? ' — ' + cidade : ''}`,
+        url: urlMapa,
+        resumo: `Local mapeado no OpenStreetMap (${[tags['addr:street'], tags['addr:suburb'], cidade, uf].filter(Boolean).join(', ') || 'Brasil'})${lat ? ` · GPS: ${lat.toFixed(4)}, ${lon.toFixed(4)}` : ''}`,
+        termoOrigem: 'Mapa Brasil (OpenStreetMap)',
+        forcarCategoria: 'casa',
+        ufForcada: uf
+      });
+    }
+    return achados;
+  } catch {
+    return [];
+  }
+}
+
+// Fonte 2: Brave Search (não bloqueia IP de nuvem como Google/Bing)
+async function pesquisarBrave(page, query) {
+  const hostBrave = ['https://search', 'brave', 'com'].join('.');
+  const url = `${hostBrave}/search?q=${encodeURIComponent(query)}&source=web`;
+
+  try {
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 16000 });
+    await page.waitForTimeout(1200);
   } catch {
     return [];
   }
 
   return await page.evaluate(() => {
     const itens = [];
-    document.querySelectorAll('li.b_algo').forEach((li) => {
-      const a = li.querySelector('h2 a');
-      const p = li.querySelector('.b_caption p, p');
-      if (!a || !a.href || !a.href.startsWith('http')) return;
+    document.querySelectorAll('#results .snippet, .result-wrapper, [data-type="web"]').forEach((el) => {
+      const a = el.querySelector('a[href^="http"]');
+      const titEl = el.querySelector('.title, .snippet-title, h2, h3');
+      const descEl = el.querySelector('.snippet-description, .description, p');
+      if (!a || !a.href) return;
+      const titulo = (titEl ? titEl.innerText : a.innerText || '').trim();
+      if (titulo.length < 5) return;
       itens.push({
-        titulo: (a.innerText || '').trim(),
+        titulo,
         url: a.href,
-        resumo: (p ? p.innerText : '').trim()
+        resumo: (descEl ? descEl.innerText : '').trim()
       });
     });
     return itens.slice(0, 10);
   });
 }
 
-function classificarAchado(item, termoOrigem, alvosVip, base) {
+function classificarAchado(item, alvosVip, base) {
   const textoCompleto = norm(`${item.titulo} ${item.resumo} ${item.url}`);
   let host = '';
   let chaveHost = '';
@@ -93,13 +150,11 @@ function classificarAchado(item, termoOrigem, alvosVip, base) {
     chaveHost = host.includes('wixsite.com') ? `${host}${u.pathname.replace(/\/$/, '').toLowerCase()}` : host;
   } catch {}
 
-  // Ignora o próprio Guia de Swing e buscadores/redes genéricas sem página específica
-  if (!host || host.includes('guiadeswing') || host.includes('bing.com') || host.includes('google.com')) return null;
+  if (!host || host.includes('guiadeswing') || host.includes('brave.com') || host.includes('google.com') || host.includes('bing.com')) return null;
 
-  // Ignora se o domínio já está cadastrado na sua base
+  // Ignora casas já cadastradas na sua base
   if (base.dominiosConhecidos.has(chaveHost) || base.dominiosConhecidos.has(host)) return null;
 
-  // Ignora se o nome de uma casa já cadastrada aparece no título
   const tituloNorm = norm(item.titulo);
   for (const nomeConhecido of base.nomesConhecidos) {
     if (nomeConhecido.length >= 6 && tituloNorm.includes(nomeConhecido)) {
@@ -107,34 +162,35 @@ function classificarAchado(item, termoOrigem, alvosVip, base) {
     }
   }
 
-  // Exige relevância real com o meio liberal/swing (evita resultados aleatórios)
-  const temRelevancia = new RegExp('\\b(swing|liberal|casais|menage|m[eé]nage|cuckold|fetiche|clube|boate|mans[aã]o)\\b', 'i').test(textoCompleto);
+  const temRelevancia = new RegExp('\\b(swing|liberal|casais|menage|m[eé]nage|cuckold|fetiche|clube|boate|mans[aã]o|solteiros)\\b', 'i').test(textoCompleto);
   if (!temRelevancia) return null;
 
   const alvoBateu = alvosVip.find((a) => a && textoCompleto.includes(norm(a)));
-  const ehArtigoOuDiretorio = new RegExp('(blog|lista|melhores|guia|top-|noticias|portal|tripadvisor|yelp|kekanto|guiamais)', 'i').test(`${host} ${tituloNorm}`);
+  const ehArtigoOuDiretorio = new RegExp('(blog|lista|melhores|guia|top-|noticias|portal|tripadvisor|yelp|kekanto|guiamais|reddit|quora)', 'i').test(`${host} ${tituloNorm}`);
   const ehPlataformaIngresso = new RegExp('(sympla|shotgun|eventbrite|ingresse|lets\\.events)', 'i').test(host);
 
-  let categoria = 'casa';
+  let categoria = item.forcarCategoria || 'casa';
   if (alvoBateu) categoria = 'vip';
-  else if (ehPlataformaIngresso) categoria = 'festa';
-  else if (ehArtigoOuDiretorio) categoria = 'festa'; // Blogs/listas que citam casas da região
+  else if (ehPlataformaIngresso || ehArtigoOuDiretorio) categoria = 'festa';
 
-  // Extrai UF pelo termo de busca ou pelo texto
   const mapaCidadesUf = {
     recife: 'PE', fortaleza: 'CE', salvador: 'BA', 'sao luis': 'MA', maranhao: 'MA',
     natal: 'RN', 'joao pessoa': 'PB', maceio: 'AL', aracaju: 'SE', teresina: 'PI',
     manaus: 'AM', belem: 'PA', goiania: 'GO', brasilia: 'DF', 'campo grande': 'MS',
     cuiaba: 'MT', florianopolis: 'SC', 'porto alegre': 'RS', vitoria: 'ES',
-    'sao paulo': 'SP', 'rio de janeiro': 'RJ', 'belo horizonte': 'MG', curitiba: 'PR'
+    'sao paulo': 'SP', campinas: 'SP', 'ribeirao preto': 'SP', santos: 'SP',
+    'rio de janeiro': 'RJ', 'belo horizonte': 'MG', uberlandia: 'MG',
+    curitiba: 'PR', londrina: 'PR', maringa: 'PR', joinville: 'SC', 'balneario camboriu': 'SC'
   };
 
-  let uf = '';
-  const buscaNorm = norm(`${termoOrigem} ${item.titulo} ${item.resumo}`);
-  for (const [cid, sigla] of Object.entries(mapaCidadesUf)) {
-    if (buscaNorm.includes(cid)) {
-      uf = sigla;
-      break;
+  let uf = item.ufForcada || '';
+  if (!uf) {
+    const buscaNorm = norm(`${item.termoOrigem || ''} ${item.titulo} ${item.resumo}`);
+    for (const [cid, sigla] of Object.entries(mapaCidadesUf)) {
+      if (buscaNorm.includes(cid)) {
+        uf = sigla;
+        break;
+      }
     }
   }
   if (!uf) {
@@ -145,7 +201,7 @@ function classificarAchado(item, termoOrigem, alvosVip, base) {
   return {
     id: crypto.createHash('md5').update(item.url).digest('hex').slice(0, 12),
     titulo: item.titulo,
-    resumo: `${item.resumo} (Busca: "${termoOrigem}")`.trim(),
+    resumo: item.termoOrigem ? `${item.resumo} [Busca: ${item.termoOrigem}]`.trim() : item.resumo,
     url: item.url,
     fonte: host,
     categoria,
@@ -157,7 +213,7 @@ function classificarAchado(item, termoOrigem, alvosVip, base) {
 
 async function main() {
   const base = carregarBaseExistente();
-  let cfgAlvos = { alvos_vip: [], termos_busca: ['casa de swing recife', 'casa de swing fortaleza'] };
+  let cfgAlvos = { alvos_vip: [], radicais: ['casa de swing', 'casa liberal', 'clube liberal'], cidades: ['recife', 'fortaleza', 'salvador'] };
   if (fs.existsSync(ARQ_ALVOS)) {
     try { cfgAlvos = JSON.parse(fs.readFileSync(ARQ_ALVOS, 'utf8')); } catch {}
   }
@@ -167,6 +223,39 @@ async function main() {
     try { anterior = JSON.parse(fs.readFileSync(ARQ_SAIDA, 'utf8')); } catch {}
   }
   const idsAnteriores = new Set((anterior.itens || []).map((i) => i.id));
+
+  const unicosMap = new Map();
+  const registrar = (item, termoOrigem) => {
+    const c = classificarAchado({ ...item, termoOrigem }, cfgAlvos.alvos_vip || [], base);
+    if (c && !unicosMap.has(c.id)) {
+      c.inedito = !idsAnteriores.has(c.id);
+      unicosMap.set(c.id, c);
+    }
+  };
+
+  // 1. Consulta o Mapa Aberto do Brasil (OpenStreetMap)
+  console.log('Consultando mapa aberto do Brasil (OpenStreetMap)...');
+  const achadosMapa = await buscarNoMapaBrasil();
+  console.log(`  -> ${achadosMapa.length} locais brutos encontrados no mapa.`);
+  for (const a of achadosMapa) registrar(a, a.termoOrigem);
+
+  // 2. Monta combinações amplas (radicais x cidades + buscas por microsites wixsite/linktr.ee)
+  const radicais = cfgAlvos.radicais || ['casa de swing', 'casa liberal', 'clube liberal', 'festa liberal', 'casa de casais', 'festa de solteiros'];
+  const cidades = cfgAlvos.cidades || ['recife', 'fortaleza', 'salvador', 'são luís'];
+
+  const queries = [
+    'site:wixsite.com "casa de swing" OR "clube liberal" OR "mansão"',
+    'site:linktr.ee "casa de swing" OR "clube liberal" OR "festa liberal"',
+    '"festa de solteiros" OR "casa de casais" swing'
+  ];
+
+  // Cruza cada cidade com os radicais principais de forma alternada para cobrir todas as regiões rápido
+  cidades.forEach((cid, idx) => {
+    const rad1 = radicais[idx % radicais.length];
+    const rad2 = radicais[(idx + 1) % radicais.length];
+    queries.push(`"${rad1}" ${cid}`);
+    queries.push(`"${rad2}" ${cid}`);
+  });
 
   const browser = await chromium.launch({
     headless: true,
@@ -179,32 +268,10 @@ async function main() {
   });
   const page = await context.newPage();
 
-  const unicosMap = new Map();
-
-  for (const alvo of cfgAlvos.alvos_vip || []) {
-    if (!s(alvo)) continue;
-    console.log(`Buscando Alvo VIP: ${alvo}...`);
-    const achados = await pesquisarNoBuscador(page, `"${alvo}" swing OR festa OR clube`);
-    for (const a of achados) {
-      const c = classificarAchado(a, alvo, cfgAlvos.alvos_vip || [], base);
-      if (c && !unicosMap.has(c.id)) {
-        c.inedito = !idsAnteriores.has(c.id);
-        unicosMap.set(c.id, c);
-      }
-    }
-  }
-
-  for (const termo of cfgAlvos.termos_busca || []) {
-    if (!s(termo)) continue;
-    console.log(`Pesquisando: ${termo}...`);
-    const achados = await pesquisarNoBuscador(page, termo);
-    for (const a of achados) {
-      const c = classificarAchado(a, termo, cfgAlvos.alvos_vip || [], base);
-      if (c && !unicosMap.has(c.id)) {
-        c.inedito = !idsAnteriores.has(c.id);
-        unicosMap.set(c.id, c);
-      }
-    }
+  for (const q of queries) {
+    console.log(`Pesquisando: ${q}...`);
+    const resWeb = await pesquisarBrave(page, q);
+    for (const r of resWeb) registrar(r, q);
   }
 
   await browser.close();
@@ -223,7 +290,7 @@ async function main() {
     itens
   }, null, 2));
 
-  console.log(`\nConcluído! ${itens.length} resultados regionais filtrados (Possíveis Casas: ${resumo.casas} | Blogs/Eventos: ${resumo.festas}).`);
+  console.log(`\nConcluído! ${itens.length} achados filtrados (Possíveis Casas: ${resumo.casas} | Blogs/Eventos: ${resumo.festas}).`);
 }
 
 main();
