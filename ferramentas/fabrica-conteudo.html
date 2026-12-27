@@ -366,48 +366,39 @@
   });
 
   // Gera imagem temática via Gemini Multimodal Image (com fallback automático para Pollinations AI)
-  async function gerarImagemFundo(apiKey, promptVisual, w, h) {
-    const safePrompt = `${promptVisual}. Editorial photography aesthetic, moody atmospheric lighting, high-end magazine background, NO text, NO letters, NO watermarks, NO explicit nudity, tasteful silhouettes and luxury textures.`;
-
-    // 1. Tenta via modelos nativos de imagem do Gemini (compatível com chaves gratuitas)
-    const modelosImg = ['gemini-2.5-flash-image', 'gemini-2.0-flash-exp-image-generation'];
-    for (const modelo of modelosImg) {
-      try {
-        const res = await fetch(`${HOST_API}/v1beta/models/${modelo}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: `Generate an atmospheric background photo: ${safePrompt}` }] }],
-            generationConfig: { responseModalities: ['IMAGE'] }
-          })
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const parts = data?.candidates?.[0]?.content?.parts || [];
-          const imgPart = parts.find(p => p.inlineData && p.inlineData.data);
-          if (imgPart) {
-            return `data:${imgPart.inlineData.mimeType || 'image/jpeg'};base64,${imgPart.inlineData.data}`;
-          }
-        }
-      } catch {}
-    }
-
-    // 2. Fallback garantido via Pollinations (gera foto real sob medida e converte para DataURL para o ZIP não dar erro de CORS)
+    async function gerarImagemFundo(apiKey, promptVisual, w, h) {
+    let promptIngles = promptVisual;
     try {
-      const seed = Math.floor(Math.random() * 999999);
-      const urlPoll = `https://pollinations.ai{encodeURIComponent(safePrompt)}?width=${w}&height=${h}&seed=${seed}&nologo=true`;
-      const resImg = await fetch(urlPoll);
-      if (resImg.ok) {
-        const blob = await resImg.blob();
-        return await new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result);
-          reader.readAsDataURL(blob);
-        });
+      const resTrad = await fetch(`${HOST_API}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `Translate and refine this image description into a short, vivid English photography prompt (max 35 words, no text/letters in image): ${promptVisual}` }] }]
+        })
+      });
+      if (resTrad.ok) {
+        const dTrad = await resTrad.json();
+        const txt = dTrad?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (txt) promptIngles = txt.trim();
       }
     } catch {}
 
-    return '';
+    try {
+      const seed = Math.floor(Math.random() * 999999);
+      const hostImg = ['https://image', 'pollinations', 'ai'].join('.');
+      const urlPoll = `${hostImg}/prompt/${encodeURIComponent(promptIngles + ', editorial photography, cinematic lighting')}?width=${w}&height=${h}&seed=${seed}&nologo=true&model=flux`;
+
+      const resImg = await fetch(urlPoll);
+      if (!resImg.ok) throw new Error('Falha ao baixar imagem');
+      const blob = await resImg.blob();
+      return await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(blob);
+      });
+    } catch {
+      return '';
+    }
   }
 
   function gradienteFallback(atmosfera, marca) {
@@ -777,15 +768,15 @@ Responda APENAS um JSON válido com esta estrutura exata:
         atmosfera_visual: obj.atmosfera_visual || 'ousado',
         prompt_imagem_gds: obj.prompt_imagem_gds || 'luxury moody nightclub silhouette neon red lighting',
         prompt_imagem_swr: obj.prompt_imagem_swr || 'modern romantic couple silhouette purple moody lighting',
-        blog_guiadeswing: {
-          titulo: bgds.titulo || '',
-          palavra_chave: bgds.palavra_chave || '',
-          descricao: bgds.descricao || '',
-          resumo: bgds.resumo || '',
-          alt_capa: bgds.alt_capa || bgds.titulo || '',
+                blog_guiadeswing: {
+          titulo: bgds.titulo || bgds.title || '',
+          palavra_chave: bgds.palavra_chave || bgds.keyword || '',
+          descricao: bgds.descricao || bgds.meta_descricao || bgds.meta_description || '',
+          resumo: bgds.resumo || bgds.summary || (bgds.descricao || ''),
+          alt_capa: bgds.alt_capa || bgds.alt || bgds.titulo || '',
           etiquetas: Array.isArray(bgds.etiquetas) ? bgds.etiquetas : [],
-          html: bgds.html || '',
-          faq: Array.isArray(bgds.faq) ? bgds.faq : []
+          html: bgds.html || bgds.conteudo || bgds.texto || bgds.content || '',
+          faq: Array.isArray(bgds.faq) ? bgds.faq : (Array.isArray(bgds.perguntas_frequentes) ? bgds.perguntas_frequentes : [])
         },
         blog_swingr: {
           titulo: bswr.titulo || '',
