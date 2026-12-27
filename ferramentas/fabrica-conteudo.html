@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Fábrica de Conteúdo Omnichannel — Guia de Swing & Swingr</title>
+<script>
+  [
+    'cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js',
+    'cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'
+  ].forEach(u => {
+    const s = document.createElement('script');
+    s.src = 'https://' + u;
+    document.head.appendChild(s);
+  });
+</script>
+<style>
+  :root {
+    --bg: #0e0f13;
+    --panel: #171820;
+    --card: #1e202b;
+    --border: #2c2f3f;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --red: #e60000;
+    --purple: #9333ea;
+    --green: #10b981;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: grid;
+    grid-template-columns: 390px 1fr;
+    min-height: 100vh;
+  }
+  @media (max-width: 1024px) { body { grid-template-columns: 1fr; } }
+
+  .sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-height: 100vh;
+    overflow-y: auto;
+    position: sticky;
+    top: 0;
+  }
+  @media (max-width: 1024px) { .sidebar { position: static; max-height: none; } }
+
+  .top-brand { border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+  .top-brand h1 { margin: 0; font-size: 18px; }
+  .top-brand p { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12.5px; font-weight: 600; color: #d1d5db; }
+  input, select, textarea {
+    background: #101117; border: 1px solid var(--border); color: #fff;
+    padding: 10px 12px; border-radius: 8px; font-family: inherit; font-size: 13.5px; width: 100%;
+  }
+  textarea { resize: vertical; line-height: 1.45; }
+
+  .btn {
+    background: #252836; color: #fff; border: 1px solid var(--border); padding: 10px 14px;
+    border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; text-align: center;
+  }
+  .btn:hover { background: #303446; }
+  .btn-primary {
+    background: var(--red); border: none; padding: 13px 16px; font-size: 14px; font-weight: 700;
+  }
+  .btn-primary:hover { background: #c40000; }
+  .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-purple { background: var(--purple); border-color: var(--purple); }
+  .btn-green { background: rgba(16,185,129,0.18); border-color: rgba(16,185,129,0.45); color: #34d399; }
+
+  .workspace { padding: 26px; display: flex; flex-direction: column; gap: 22px; }
+  .tabs-nav {
+    display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 14px;
+  }
+  .tab-btn {
+    background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+    padding: 9px 14px; border-radius: 99px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .tab-btn.active { background: #fff; color: #111; border-color: #fff; }
+
+  .tab-pane { display: none; flex-direction: column; gap: 20px; }
+  .tab-pane.active { display: flex; }
+
+  .box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .box-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .box-head h2 { margin: 0; font-size: 17px; }
+  .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .slides-row { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
+  .art-wrap {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .art-vp { overflow: hidden; position: relative; border-radius: 6px; }
+
+  /* Artboards Reais */
+  .ig-board {
+    width: 1080px; height: 1440px; transform-origin: top left; position: relative; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between; padding: 68px 74px;
+    background-size: cover; background-position: center; color: #fff;
+  }
+  .ig-overlay { position: absolute; inset: 0; z-index: 1; }
+  .ig-content { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
+
+  .blog-cover {
+    width: 1200px; height: 630px; transform-origin: top left; position: relative; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between; padding: 48px 58px;
+    background-size: cover; background-position: center; color: #fff;
+  }
+
+  .status-msg {
+    background: rgba(59, 130, 246, 0.14); border: 1px solid rgba(59, 130, 246, 0.35);
+    color: #93c5fd; padding: 12px; border-radius: 8px; font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="top-brand">
+    <h1>Fábrica de Conteúdo</h1>
+    <p>1 ideia → 2 Blogs + 2 Instagrams + X + Reddit</p>
+  </div>
+
+  <div class="field">
+    <label for="api-key">Chave API Google Gemini (salva no navegador)</label>
+    <input type="password" id="api-key" placeholder="AIzaSy...">
+  </div>
+
+  <div class="field">
+    <label for="tema-base">Tema, rascunho ou texto base *</label>
+    <textarea id="tema-base" rows="6" placeholder="Ex: O que vestir em uma balada liberal: dicas práticas para mulheres se sentirem seguras e confortáveis sem perder a sensualidade..."></textarea>
+  </div>
+
+  <div class="field">
+    <label for="qtd-slides">Formato visual do Instagram</label>
+    <select id="qtd-slides">
+      <option value="auto">Automático (IA decide entre 1, 2 ou 3 cards)</option>
+      <option value="1">Post Único (1 imagem de impacto)</option>
+      <option value="2">Post + CTA (2 imagens)</option>
+      <option value="3">Mini Carrossel (3 imagens)</option>
+      <option value="4">Carrossel Completo (4 imagens)</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="categoria-gds">Categoria (Blog Guia de Swing)</label>
+    <select id="categoria-gds">
+      <option value="Primeira vez">Primeira vez</option>
+      <option value="Etiqueta e segurança">Etiqueta e segurança</option>
+      <option value="Relacionamento">Relacionamento</option>
+      <option value="Meio liberal">Meio liberal</option>
+      <option value="Casas e eventos">Casas e eventos</option>
+      <option value="Dúvidas">Dúvidas</option>
+    </select>
+  </div>
+
+  <button type="button" class="btn btn-primary" id="btn-gerar">Gerar Conteúdo Completo ✨</button>
+  <div id="status-box" class="status-msg" hidden></div>
+</aside>
+
+<main class="workspace">
+  <nav class="tabs-nav">
+    <button type="button" class="tab-btn active" data-tab="ig-gds">Instagram · Guia de Swing</button>
+    <button type="button" class="tab-btn" data-tab="ig-swr">Instagram · Swingr</button>
+    <button type="button" class="tab-btn" data-tab="blog-gds">Blog · Guia de Swing (.JSON)</button>
+    <button type="button" class="tab-btn" data-tab="blog-swr">Blog · Swingr</button>
+    <button type="button" class="tab-btn" data-tab="social-xr">X (Twitter) & Reddit</button>
+  </nav>
+
+  <!-- ABA 1: INSTAGRAM GUIA DE SWING -->
+  <section id="tab-ig-gds" class="tab-pane active">
+    <div class="box">
+      <div class="box-head">
+        <h2>Criativo Temático · @guiadeswing_ (1080×1440)</h2>
+        <div class="row-actions">
+          <button type="button" class="btn" id="btn-regen-img-gds">Nova Imagem de Fundo 🔄</button>
+          <button type="button" class="btn btn-primary" style="width:auto;padding:9px 14px" id="btn-zip-gds">Baixar Slides (ZIP)</button>
+        </div>
+      </div>
+      <div class="slides-row" id="slides-gds"></div>
+    </div>
+    <div class="box">
+      <div class="box-head">
+        <h2>Legenda Instagram · Guia de Swing</h2>
+        <button type="button" class="btn btn-green" data-copy="legenda-gds">Copiar Legenda</button>
+      </div>
+      <textarea id="legenda-gds" rows="7"></textarea>
+    </div>
+  </section>
+
+  <!-- ABA 2: INSTAGRAM SWINGR -->
+  <section id="tab-ig-swr" class="tab-pane">
+    <div class="box">
+      <div class="box-head">
+        <h2>Criativo Temático · Swingr (1080×1440)</h2>
+        <div class="row-actions">
+          <button type="button" class="btn" id="btn-regen-img-swr">Nova Imagem de Fundo 🔄</button>
+          <button type="button" class="btn btn-purple" id="btn-zip-swr">Baixar Slides (ZIP)</button>
+        </div>
+      </div>
+      <div class="slides-row" id="slides-swr"></div>
+    </div>
+    <div class="box">
+      <div class="box-head">
+        <h2>Legenda Instagram · Swingr</h2>
+        <button type="button" class="btn btn-green" data-copy="legenda-swr">Copiar Legenda</button>
+      </div>
+      <textarea id="legenda-swr" rows="7"></textarea>
+    </div>
+  </section>
+
+  <!-- ABA 3: BLOG GUIA DE SWING -->
+  <section id="tab-blog-gds" class="tab-pane">
+    <div class="box">
+      <div class="box-head">
+        <h2>Capa do Artigo (1200×630 px)</h2>
+        <button type="button" class="btn btn-primary" style="width:auto;padding:9px 14px" id="btn-dl-capa-gds">Baixar Capa PNG</button>
+      </div>
+      <div class="art-vp" id="vp-capa-gds" style="width:600px;height:315px"></div>
+    </div>
+    <div class="box">
+      <div class="box-head">
+        <h2>Artigo SEO Pronto (Padrão post.html / dados/blog/)</h2>
+        <div class="row-actions">
+          <button type="button" class="btn btn-primary" style="width:auto;padding:9px 14px" id="btn-dl-json-gds">Baixar .JSON do Artigo</button>
+          <button type="button" class="btn" data-copy="html-gds">Copiar Código HTML</button>
+        </div>
+      </div>
+      <div class="field"><label>Título SEO (H1)</label><input type="text" id="tit-gds"></div>
+      <div class="field"><label>Meta Descrição (Google)</label><input type="text" id="desc-gds"></div>
+      <div class="field"><label>Conteúdo HTML (H2, H3, listas e FAQ incluídos)</label><textarea id="html-gds" rows="12"></textarea></div>
+    </div>
+  </section>
+
+  <!-- ABA 4: BLOG SWINGR -->
+  <section id="tab-blog-swr" class="tab-pane">
+    <div class="box">
+      <div class="box-head">
+        <h2>Capa do Artigo Swingr (1200×630 px)</h2>
+        <button type="button" class="btn btn-purple" id="btn-dl-capa-swr">Baixar Capa PNG</button>
+      </div>
+      <div class="art-vp" id="vp-capa-swr" style="width:600px;height:315px"></div>
+    </div>
+    <div class="box">
+      <div class="box-head">
+        <h2>Artigo Reescrito (Ângulo Comportamental / App Swingr)</h2>
+        <div class="row-actions">
+          <button type="button" class="btn btn-green" data-copy="html-swr">Copiar HTML</button>
+          <button type="button" class="btn" id="btn-copy-txt-swr">Copiar Texto Limpo</button>
+        </div>
+      </div>
+      <div class="field"><label>Título do Artigo</label><input type="text" id="tit-swr"></div>
+      <div class="field"><label>Conteúdo Formatado</label><textarea id="html-swr" rows="14"></textarea></div>
+    </div>
+  </section>
+
+  <!-- ABA 5: X E REDDIT -->
+  <section id="tab-social-xr" class="tab-pane">
+    <div class="box">
+      <div class="box-head">
+        <h2>X (Twitter) · Post / Mini Thread</h2>
+        <button type="button" class="btn btn-green" data-copy="post-x">Copiar para o X</button>
+      </div>
+      <textarea id="post-x" rows="6"></textarea>
+    </div>
+    <div class="box">
+      <div class="box-head">
+        <h2>Reddit · Discussão Nativa de Comunidade (Sem cara de propaganda)</h2>
+        <button type="button" class="btn btn-green" data-copy="post-reddit">Copiar para o Reddit</button>
+      </div>
+      <div class="field"><label>Título do Tópico</label><input type="text" id="tit-reddit"></div>
+      <textarea id="post-reddit" rows="10"></textarea>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  const elKey = document.getElementById('api-key');
+  elKey.value = localStorage.getItem('gds_gemini_key') || '';
+  elKey.addEventListener('input', () => localStorage.setItem('gds_gemini_key', elKey.value.trim()));
+
+  const elStatus = document.getElementById('status-box');
+  let estadoAtual = null;
+  let bgUrlGds = '';
+  let bgUrlSwr = '';
+
+  const slugify = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+
+  function setStatus(msg, show = true) {
+    elStatus.hidden = !show;
+    elStatus.textContent = msg;
+  }
+
+  // Navegação por abas
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // Botões genéricos de copiar
+  document.querySelectorAll('[data-copy]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = document.getElementById(btn.dataset.copy);
+      navigator.clipboard.writeText(target.value);
+      const orig = btn.textContent;
+      btn.textContent = 'Copiado!';
+      setTimeout(() => { btn.textContent = orig; }, 1800);
+    });
+  });
+
+  document.getElementById('btn-copy-txt-swr').addEventListener('click', function () {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = document.getElementById('html-swr').value;
+    navigator.clipboard.writeText(tmp.innerText.trim());
+    const orig = this.textContent;
+    this.textContent = 'Texto limpo copiado!';
+    setTimeout(() => { this.textContent = orig; }, 1800);
+  });
+
+  // Gera imagem de fundo temática via Imagen 3 (Google Gemini API)
+  async function gerarImagemFundo(apiKey, promptVisual, aspectRatio) {
+    const endpoint = `https://googleapis.com{encodeURIComponent(apiKey)}`;
+    const safePrompt = `${promptVisual}. Editorial photography aesthetic, moody atmospheric lighting, high end magazine background, NO text, NO letters, NO watermarks, NO explicit nudity, artistic silhouettes and textures only.`;
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          instances: [{ prompt: safePrompt }],
+          parameters: { sampleCount: 1, aspectRatio }
+        })
+      });
+      if (!res.ok) return '';
+      const data = await res.json();
+      const b64 = data?.predictions?.[0]?.bytesBase64Encoded;
+      return b64 ? `data:image/jpeg;base64,${b64}` : '';
+    } catch {
+      return '';
+    }
+  }
+
+  function gradienteFallback(atmosfera, marca) {
+    if (marca === 'swr') {
+      if (atmosfera === 'intenso') return 'linear-gradient(145deg, #16091d 0%, #3b0d4c 55%, #0d0712 100%)';
+      if (atmosfera === 'clean') return 'linear-gradient(145deg, #1b1326 0%, #35214d 60%, #140e1c 100%)';
+      return 'linear-gradient(145deg, #12091c 0%, #4a1259 50%, #190b24 100%)';
+    }
+    if (atmosfera === 'intenso') return 'linear-gradient(145deg, #0d080a 0%, #3d0911 55%, #090607 100%)';
+    if (atmosfera === 'clean') return 'linear-gradient(145deg, #16181f 0%, #272a36 60%, #111217 100%)';
+    return 'linear-gradient(145deg, #12090b 0%, #4d0b14 55%, #0d0709 100%)';
+  }
+
+  function logoHtml(marca) {
+    if (marca === 'swr') {
+      return `<div style="font-weight:800;font-size:38px;letter-spacing:-1px;color:#fff">swingr<span style="color:#c084fc">.</span></div>`;
+    }
+    return `
+      <div style="display:flex;align-items:center;gap:14px">
+        <svg viewBox="0 0 64 64" width="56" height="56"><path d="M32 3C18.7 3 8 13.4 8 26.4C8 43 27 57.5 32 62C37 57.5 56 43 56 26.4C56 13.4 45.3 3 32 3Z" fill="#E60000"/><circle cx="32" cy="26" r="10.5" fill="#110A0C"/></svg>
+        <div style="line-height:0.92;font-weight:800"><div style="font-size:32px;color:#fff">guia <small style="font-size:22px">de</small></div><div style="font-size:38px;color:#e60000">swing</div></div>
+      </div>
+    `;
+  }
+
+  function renderizarCriativos() {
+    if (!estadoAtual) return;
+    const d = estadoAtual;
+    const escala = 0.31;
+
+    // Renderiza slides Instagram (Guia de Swing e Swingr)
+    [
+      { key: 'ig_guiadeswing', elId: 'slides-gds', marca: 'gds', bg: bgUrlGds, handle: '@guiadeswing_', cor: '#e60000' },
+      { key: 'ig_swingr', elId: 'slides-swr', marca: 'swr', bg: bgUrlSwr, handle: '@swingr.app', cor: '#a855f7' }
+    ].forEach(cfg => {
+      const container = document.getElementById(cfg.elId);
+      container.innerHTML = '';
+      const slides = d[cfg.key].slides || [];
+
+      slides.forEach((sl, idx) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'art-wrap';
+
+        const vp = document.createElement('div');
+        vp.className = 'art-vp';
+        vp.style.width = `${Math.round(1080 * escala)}px`;
+        vp.style.height = `${Math.round(1440 * escala)}px`;
+
+        const board = document.createElement('div');
+        board.className = `ig-board board-${cfg.marca}`;
+        board.style.transform = `scale(${escala})`;
+        board.style.backgroundImage = cfg.bg ? `url("${cfg.bg}")` : gradienteFallback(d.atmosfera_visual, cfg.marca);
+
+        const overlayBg = d.atmosfera_visual === 'clean'
+          ? 'linear-gradient(180deg, rgba(12,13,18,0.72) 0%, rgba(12,13,18,0.82) 100%)'
+          : 'linear-gradient(180deg, rgba(10,7,9,0.68) 0%, rgba(10,7,9,0.88) 100%)';
+
+        const isCapa = idx === 0;
+        const isCta = idx === slides.length - 1 && slides.length > 1;
+
+        let centroHtml = '';
+        if (isCapa) {
+          centroHtml = `
+            <div style="margin:auto 0;display:flex;flex-direction:column;gap:28px;align-items:flex-start">
+              <span style="background:${cfg.cor};color:#fff;font-weight:800;font-size:26px;padding:10px 26px;border-radius:99px;text-transform:uppercase">${sl.tag || 'GUIA & DICAS'}</span>
+              <h2 style="font-size:78px;line-height:1.06;margin:0;font-weight:800">${sl.titulo}</h2>
+              <p style="font-size:36px;line-height:1.35;color:rgba(255,255,255,0.9);margin:0">${sl.texto}</p>
+            </div>
+          `;
+        } else if (isCta) {
+          centroHtml = `
+            <div style="margin:auto 0;background:rgba(255,255,255,0.96);color:#111;border-radius:34px;padding:56px 50px;display:flex;flex-direction:column;gap:28px;text-align:center">
+              <h2 style="font-size:60px;line-height:1.08;margin:0;font-weight:800">${sl.titulo}</h2>
+              <p style="font-size:34px;line-height:1.4;color:#374151;margin:0">${sl.texto}</p>
+              <div style="background:${cfg.cor};color:#fff;font-weight:800;font-size:32px;padding:22px 36px;border-radius:99px">${sl.botao || 'SAIBA MAIS NO LINK DA BIO'}</div>
+            </div>
+          `;
+        } else {
+          centroHtml = `
+            <div style="margin:auto 0;background:rgba(20,21,28,0.86);backdrop-filter:blur(10px);border:2px solid rgba(255,255,255,0.14);border-radius:32px;padding:52px 46px;display:flex;flex-direction:column;gap:24px">
+              <span style="color:${cfg.cor};font-weight:800;font-size:28px;text-transform:uppercase">${sl.tag || `DICA ${idx}`}</span>
+              <h2 style="font-size:56px;line-height:1.12;margin:0;font-weight:800">${sl.titulo}</h2>
+              <p style="font-size:35px;line-height:1.45;color:#e5e7eb;margin:0">${sl.texto}</p>
+            </div>
+          `;
+        }
+
+        board.innerHTML = `
+          <div class="ig-overlay" style="background:${overlayBg}"></div>
+          <div class="ig-content">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="background:${cfg.cor};color:#fff;font-weight:800;font-size:30px;padding:8px 20px;border-radius:14px">+18</span>
+              <span style="font-size:28px;color:rgba(255,255,255,0.85)">${cfg.handle}</span>
+            </div>
+            ${centroHtml}
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              ${logoHtml(cfg.marca)}
+              ${slides.length > 1 && idx < slides.length - 1 ? `<span style="font-size:26px;color:rgba(255,255,255,0.75)">Deslize →</span>` : ''}
+            </div>
+          </div>
+        `;
+
+        vp.appendChild(board);
+        wrap.appendChild(vp);
+
+        const btnDl = document.createElement('button');
+        btnDl.className = 'btn';
+        btnDl.textContent = `Baixar Slide ${idx + 1} (PNG)`;
+        btnDl.addEventListener('click', () => baixarBoardPng(board, 1080, 1440, `${cfg.marca}-slide-${idx + 1}.png`));
+        wrap.appendChild(btnDl);
+
+        container.appendChild(wrap);
+      });
+    });
+
+    // Renderiza Capas dos 2 Blogs (1200x630)
+    [
+      { vpId: 'vp-capa-gds', marca: 'gds', bg: bgUrlGds, tit: d.blog_guiadeswing.titulo, cor: '#e60000' },
+      { vpId: 'vp-capa-swr', marca: 'swr', bg: bgUrlSwr, tit: d.blog_swingr.titulo, cor: '#a855f7' }
+    ].forEach(c => {
+      const vp = document.getElementById(c.vpId);
+      vp.innerHTML = '';
+      const cover = document.createElement('div');
+      cover.className = 'blog-cover';
+      cover.id = 'cover-' + c.marca;
+      cover.style.transform = 'scale(0.5)';
+      cover.style.backgroundImage = c.bg ? `url("${c.bg}")` : gradienteFallback(d.atmosfera_visual, c.marca);
+      cover.innerHTML = `
+        <div class="ig-overlay" style="background:linear-gradient(90deg, rgba(10,8,10,0.9) 0%, rgba(10,8,10,0.6) 100%)"></div>
+        <div class="ig-content">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            ${logoHtml(c.marca)}
+            <span style="background:${c.cor};color:#fff;font-weight:800;font-size:24px;padding:6px 16px;border-radius:10px">+18</span>
+          </div>
+          <h2 style="font-size:52px;line-height:1.14;margin:auto 0;max-width:920px;font-weight:800">${c.tit}</h2>
+          <div style="font-size:24px;color:rgba(255,255,255,0.75)">${c.marca === 'gds' ? 'guiadeswing.com.br/blog' : 'swingr.com.br/blog'}</div>
+        </div>
+      `;
+      vp.appendChild(cover);
+    });
+  }
+
+  async function capturarBoard(el, w, h) {
+    const palco = document.createElement('div');
+    palco.style.cssText = `position:fixed;left:-9999px;top:0;width:${w}px;height:${h}px;overflow:hidden;`;
+    const clone = el.cloneNode(true);
+    clone.style.transform = 'none';
+    palco.appendChild(clone);
+    document.body.appendChild(palco);
+    try {
+      return await htmlToImage.toPng(clone, { width: w, height: h, pixelRatio: 1, fontEmbedCSS: '' });
+    } finally {
+      document.body.removeChild(palco);
+    }
+  }
+
+  async function baixarBoardPng(el, w, h, nome) {
+    const url = await capturarBoard(el, w, h);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nome;
+    a.click();
+  }
+
+  document.getElementById('btn-dl-capa-gds').addEventListener('click', () => {
+    const el = document.getElementById('cover-gds');
+    if (el) baixarBoardPng(el, 1200, 630, 'capa-blog-guiadeswing.png');
+  });
+  document.getElementById('btn-dl-capa-swr').addEventListener('click', () => {
+    const el = document.getElementById('cover-swr');
+    if (el) baixarBoardPng(el, 1200, 630, 'capa-blog-swingr.png');
+  });
+
+  async function baixarZipMarca(marca) {
+    const boards = [...document.querySelectorAll(`.board-${marca}`)];
+    if (!boards.length) return;
+    const zip = new JSZip();
+    for (let i = 0; i < boards.length; i++) {
+      const dataUrl = await capturarBoard(boards[i], 1080, 1440);
+      zip.file(`0${i + 1}-${marca}.png`, dataUrl.split(',')[1], { base64: true });
+    }
+    const blob = await zip.generateAsync({ type: 'blob' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `post-${marca}-${Date.now()}.zip`;
+    a.click();
+  }
+  document.getElementById('btn-zip-gds').addEventListener('click', () => baixarZipMarca('gds'));
+  document.getElementById('btn-zip-swr').addEventListener('click', () => baixarZipMarca('swr'));
+
+  // Baixa o JSON pronto no padrão exato do ferramentas/post.html (dados/blog/)
+  document.getElementById('btn-dl-json-gds').addEventListener('click', () => {
+    if (!estadoAtual) return;
+    const b = estadoAtual.blog_guiadeswing;
+    const titulo = document.getElementById('tit-gds').value.trim();
+    const slug = slugify(titulo);
+    const hoje = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+
+    const artigoJson = {
+      slug,
+      titulo,
+      palavra_chave: b.palavra_chave || '',
+      descricao: document.getElementById('desc-gds').value.trim(),
+      resumo: b.resumo || '',
+      categoria: document.getElementById('categoria-gds').value,
+      autor: 'Equipe Guia de Swing',
+      data: hoje,
+      atualizado_em: hoje,
+      etiquetas: b.etiquetas || [],
+      publicar: true,
+      capa: `assets/blog/${slug}.png`,
+      alt: b.alt_capa || titulo,
+      html: document.getElementById('html-gds').value,
+      faq: b.faq || [],
+      casas: []
+    };
+
+    const blob = new Blob([JSON.stringify(artigoJson, null, 2)], { type: 'application/json;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${slug}.json`;
+    a.click();
+  });
+
+  document.getElementById('btn-regen-img-gds').addEventListener('click', async () => {
+    if (!estadoAtual) return;
+    setStatus('Gerando nova imagem de fundo para o Guia de Swing…');
+    bgUrlGds = await gerarImagemFundo(elKey.value.trim(), estadoAtual.prompt_imagem_gds, '3:4');
+    renderizarCriativos();
+    setStatus('', false);
+  });
+
+  document.getElementById('btn-regen-img-swr').addEventListener('click', async () => {
+    if (!estadoAtual) return;
+    setStatus('Gerando nova imagem de fundo para a Swingr…');
+    bgUrlSwr = await gerarImagemFundo(elKey.value.trim(), estadoAtual.prompt_imagem_swr, '3:4');
+    renderizarCriativos();
+    setStatus('', false);
+  });
+
+  document.getElementById('btn-gerar').addEventListener('click', async function () {
+    const apiKey = elKey.value.trim();
+    const tema = document.getElementById('tema-base').value.trim();
+    const qtdSlides = document.getElementById('qtd-slides').value;
+
+    if (!apiKey) return alert('Cole sua chave API gratuita do Google Gemini no topo do painel.');
+    if (!tema) return alert('Escreva ou cole um tema/rascunho para gerar os conteúdos.');
+
+    this.disabled = true;
+    setStatus('1/2 · Analisando o tema, definindo a atmosfera visual e escrevendo os 6 formatos originais…');
+
+    const instrucaoSlides = qtdSlides === 'auto'
+      ? 'Decida automaticamente se o melhor formato é 1, 2, 3 ou 4 slides conforme a profundidade do assunto.'
+      : `Gere exatamente ${qtdSlides} slide(s).`;
+
+    const promptSistema = `Você é estrategista de conteúdo especialista no meio liberal adulto (+18, consensual, educativo e sem conteúdo explícito).
+A partir do TEMA BASE enviado, crie peças COMPLETAMENTE DIFERENTES ENTRE SI (nunca copie frases entre um canal e outro) para 6 canais:
+1. Blog "Guia de Swing" (foco em SEO, busca de casas/baladas no Brasil, informativo, com tags HTML <h2>, <h3>, <p>, <ul><li> e 4 perguntas de FAQ).
+2. Blog "Swingr" (ângulo comportamental, conexão entre casais/singles e dicas de convivência, outro título e outra estrutura HTML).
+3. Instagram "@guiadeswing_" (${instrucaoSlides} Cada slide tem: tag, titulo curto, texto curto e botao se for CTA).
+4. Instagram "Swingr" (${instrucaoSlides} Ângulo emocional/comunidade, texto diferente do Guia de Swing).
+5. X (Twitter): post direto ou mini-thread de 2 tweets sem hashtags em excesso.
+6. Reddit: post em tom nativo de comunidade/relato/debate (sem parecer propaganda) com título e corpo.
+
+Regras rígidas: Nunca use travessões (—) como pausa (use vírgulas ou pontos). Nunca mencione a Swingr dentro dos textos do Guia de Swing.
+Responda APENAS um JSON válido com esta estrutura exata:
+{
+  "atmosfera_visual": "ousado" | "intenso" | "clean",
+  "prompt_imagem_gds": "prompt em ingles descrevendo foto atmosferica elegante combinando com o tema para fundo escuro",
+  "prompt_imagem_swr": "prompt em ingles diferente descrevendo foto atmosferica moderna para fundo roxo/escuro",
+  "blog_guiadeswing": {
+    "titulo": "ate 60 chars com palavra-chave no inicio",
+    "palavra_chave": "termo principal",
+    "descricao": "120 a 155 chars",
+    "resumo": "2 frases curtas",
+    "alt_capa": "descricao da capa",
+    "etiquetas": ["tag1", "tag2"],
+    "html": "<h2>...</h2><p>...</p>",
+    "faq": [{"pergunta": "...", "resposta": "..."}]
+  },
+  "blog_swingr": {
+    "titulo": "titulo diferente",
+    "html": "<h2>...</h2><p>...</p>"
+  },
+  "ig_guiadeswing": {
+    "slides": [{"tag": "...", "titulo": "...", "texto": "...", "botao": "..."}],
+    "legenda": "legenda completa com CTA e hashtags"
+  },
+  "ig_swingr": {
+    "slides": [{"tag": "...", "titulo": "...", "texto": "...", "botao": "..."}],
+    "legenda": "legenda diferente com palavra-chave de comentario"
+  },
+  "twitter_x": "texto pronto para o X",
+  "reddit": {"titulo": "...", "texto": "..."}
+}`;
+
+    try {
+      const res = await fetch(`https://googleapis.com{encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `${promptSistema}\n\nTEMA BASE:\n${tema}` }] }],
+          generationConfig: { responseMimeType: 'application/json' }
+        })
+      });
+
+      if (!res.ok) {
+        const errTxt = await res.text();
+        throw new Error(`Erro na API Gemini (${res.status}): ${errTxt.slice(0, 160)}`);
+      }
+
+      const data = await res.json();
+      const rawJson = data.candidates[0].content.parts[0].text;
+      estadoAtual = JSON.parse(rawJson);
+
+      // Preenche os campos de texto
+      document.getElementById('tit-gds').value = estadoAtual.blog_guiadeswing.titulo || '';
+      document.getElementById('desc-gds').value = estadoAtual.blog_guiadeswing.descricao || '';
+      document.getElementById('html-gds').value = estadoAtual.blog_guiadeswing.html || '';
+
+      document.getElementById('tit-swr').value = estadoAtual.blog_swingr.titulo || '';
+      document.getElementById('html-swr').value = estadoAtual.blog_swingr.html || '';
+
+      document.getElementById('legenda-gds').value = estadoAtual.ig_guiadeswing.legenda || '';
+      document.getElementById('legenda-swr').value = estadoAtual.ig_swingr.legenda || '';
+
+      document.getElementById('post-x').value = estadoAtual.twitter_x || '';
+      document.getElementById('tit-reddit').value = estadoAtual.reddit?.titulo || '';
+      document.getElementById('post-reddit').value = estadoAtual.reddit?.texto || '';
+
+      setStatus('2/2 · Gerando imagens de fundo temáticas sob medida para o assunto…');
+      const [img1, img2] = await Promise.all([
+        gerarImagemFundo(apiKey, estadoAtual.prompt_imagem_gds, '3:4'),
+        gerarImagemFundo(apiKey, estadoAtual.prompt_imagem_swr, '3:4')
+      ]);
+      bgUrlGds = img1;
+      bgUrlSwr = img2;
+
+      renderizarCriativos();
+      setStatus('Tudo pronto! Navegue pelas abas acima para baixar os slides, capas e artigos.');
+    } catch (err) {
+      alert(err.message);
+      setStatus('', false);
+    } finally {
+      this.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>
