@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Radar de Descoberta — Guia de Swing</title>
+<style>
+  :root {
+    --bg: #0f1014;
+    --card: #181920;
+    --border: #2a2c37;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --red: #e60000;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --blue: #3b82f6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 28px;
+  }
+  .wrap { max-width: 1260px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+    border-bottom: 1px solid var(--border); padding-bottom: 18px;
+  }
+  .topbar h1 { margin: 0; font-size: 24px; display: flex; align-items: center; gap: 12px; }
+  .badge { background: rgba(230,0,0,0.18); color: #ff5555; border: 1px solid rgba(230,0,0,0.4); font-size: 11px; padding: 3px 9px; border-radius: 99px; }
+  .topbar p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    background: #232530; color: #fff; border: 1px solid var(--border); padding: 9px 14px;
+    border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { background: #2e3140; }
+  .btn-red { background: var(--red); border-color: var(--red); }
+  .btn-red:hover { background: #c50000; }
+
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .m-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .m-card strong { font-size: 26px; }
+  .m-card span { font-size: 13px; color: var(--muted); }
+
+  .vip-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .vip-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; font-weight: 700; color: #d1d5db; }
+  .tags-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .vip-tag {
+    background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.4); color: #fcd34d;
+    padding: 4px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 600;
+  }
+
+  .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tab {
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    padding: 8px 14px; border-radius: 99px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .tab.active { background: var(--red); border-color: var(--red); color: #fff; }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; }
+  input, select {
+    background: var(--card); border: 1px solid var(--border); color: #fff;
+    padding: 9px 12px; border-radius: 8px; font-size: 13px;
+  }
+
+  .table-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow-x: auto;
+  }
+  table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13.5px; }
+  th { padding: 14px 16px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 12px; text-transform: uppercase; }
+  td { padding: 16px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  .item-tit { font-weight: 700; font-size: 15px; color: #fff; }
+  .item-res { font-size: 12.5px; color: var(--muted); margin-top: 5px; line-height: 1.4; max-width: 620px; }
+
+  .pill { display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  .pill-vip { background: rgba(245,158,11,0.18); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+  .pill-casa { background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
+  .pill-festa { background: rgba(59,130,246,0.18); color: #60a5fa; border: 1px solid rgba(59,130,246,0.4); }
+  .empty { padding: 42px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="topbar">
+    <div>
+      <h1>Radar de Descoberta <span class="badge">BUSCA ATIVA</span></h1>
+      <p id="sub-info">Varredura de novas casas, festas no Sympla/Shotgun e menções a organizadores VIP.</p>
+    </div>
+    <div class="actions">
+      <label class="btn">
+        Carregar dados/radar-descobertas.json
+        <input type="file" id="file-json" accept=".json" hidden>
+      </label>
+      <a class="btn" href="https://github.com" target="_blank" rel="noopener">Editar Alvos VIP ✎</a>
+      <a class="btn btn-red" href="https://github.com" target="_blank" rel="noopener">Rodar Radar no GitHub ↗</a>
+    </div>
+  </header>
+
+  <section class="metrics">
+    <div class="m-card">
+      <strong id="m-total">0</strong>
+      <span>Achados Ativos na Lista</span>
+    </div>
+    <div class="m-card">
+      <strong style="color:var(--green)" id="m-casas">0</strong>
+      <span>Possíveis Casas / Clubes Novos</span>
+    </div>
+    <div class="m-card">
+      <strong style="color:var(--blue)" id="m-festas">0</strong>
+      <span>Festas em Plataformas (Sympla/Web)</span>
+    </div>
+    <div class="m-card">
+      <strong style="color:var(--amber)" id="m-vips">0</strong>
+      <span>Menções a Alvos VIP</span>
+    </div>
+  </section>
+
+  <div class="vip-box">
+    <div class="vip-head">
+      <span>Alvos VIP Monitorados (editáveis em dados/radar-alvos.json):</span>
+      <button type="button" class="btn" style="padding:5px 10px;font-size:12px" id="btn-limpar-ocultos">Restaurar itens ignorados (<span id="qtd-ocultos">0</span>)</button>
+    </div>
+    <div class="tags-row">
+      <span class="vip-tag">japafenix</span>
+      <span class="vip-tag">route 77</span>
+      <span class="vip-tag">sympla · meio liberal</span>
+      <span class="vip-tag">casas novas · inauguração</span>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="tabs">
+      <button type="button" class="tab active" data-cat="todos">Todos (<span id="c-todos">0</span>)</button>
+      <button type="button" class="tab" data-cat="vip">Alvos VIP (<span id="c-vip">0</span>)</button>
+      <button type="button" class="tab" data-cat="casa">Possíveis Casas (<span id="c-casa">0</span>)</button>
+      <button type="button" class="tab" data-cat="festa">Festas / Ingressos (<span id="c-festa">0</span>)</button>
+    </div>
+    <div class="filters">
+      <input type="search" id="busca" placeholder="Filtrar achados...">
+      <select id="filtro-uf"><option value="">Todos os estados</option></select>
+    </div>
+  </div>
+
+  <div class="table-box">
+    <table>
+      <thead>
+        <tr>
+          <th>Achado / Descrição</th>
+          <th>Categoria</th>
+          <th>Fonte / UF</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="tbody">
+        <tr><td colspan="4" class="empty">Carregando resultados do Radar…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(function () {
+  let dados = null;
+  let catFiltro = 'todos';
+  let ocultos = new Set(JSON.parse(localStorage.getItem('gds_radar_ocultos') || '[]'));
+
+  const elTbody = document.getElementById('tbody');
+  const elBusca = document.getElementById('busca');
+  const elUf = document.getElementById('filtro-uf');
+
+  function salvarOcultos() {
+    localStorage.setItem('gds_radar_ocultos', JSON.stringify([...ocultos]));
+    document.getElementById('qtd-ocultos').textContent = ocultos.size;
+  }
+  salvarOcultos();
+
+  function carregarDados(json) {
+    dados = json;
+    const dt = json.atualizado_em ? new Date(json.atualizado_em).toLocaleString('pt-BR') : 'Agora';
+    document.getElementById('sub-info').textContent = `Última varredura: ${dt} · Casas já cadastradas na sua base foram filtradas automaticamente.`;
+
+    const ufs = [...new Set((json.itens || []).map(i => i.uf).filter(Boolean))].sort();
+    elUf.innerHTML = '<option value="">Todos os estados</option>' + ufs.map(u => `<option value="${u}">${u}</option>`).join('');
+    renderizar();
+  }
+
+  function renderizar() {
+    if (!dados || !Array.isArray(dados.itens)) {
+      elTbody.innerHTML = '<tr><td colspan="4" class="empty">Nenhum resultado encontrado ainda. Rode a Action <strong>Radar de Descoberta (Casas e Festas)</strong> no GitHub e aguarde 1 minuto.</td></tr>';
+      return;
+    }
+
+    const visiveis = dados.itens.filter(i => !ocultos.has(i.id));
+    const nVip = visiveis.filter(i => i.categoria === 'vip').length;
+    const nCasa = visiveis.filter(i => i.categoria === 'casa').length;
+    const nFesta = visiveis.filter(i => i.categoria === 'festa').length;
+
+    document.getElementById('m-total').textContent = visiveis.length;
+    document.getElementById('m-casas').textContent = nCasa;
+    document.getElementById('m-festas').textContent = nFesta;
+    document.getElementById('m-vips').textContent = nVip;
+
+    document.getElementById('c-todos').textContent = visiveis.length;
+    document.getElementById('c-vip').textContent = nVip;
+    document.getElementById('c-casa').textContent = nCasa;
+    document.getElementById('c-festa').textContent = nFesta;
+
+    const q = elBusca.value.trim().toLowerCase();
+    const uf = elUf.value;
+
+    const lista = visiveis.filter(i => {
+      if (catFiltro !== 'todos' && i.categoria !== catFiltro) return false;
+      if (uf && i.uf !== uf) return false;
+      if (q && !`${i.titulo} ${i.resumo} ${i.fonte} ${i.alvo_vip}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    if (!lista.length) {
+      elTbody.innerHTML = '<tr><td colspan="4" class="empty">Nenhum achado neste filtro.</td></tr>';
+      return;
+    }
+
+    elTbody.innerHTML = lista.map(i => {
+      const badge = i.categoria === 'vip'
+        ? `<span class="pill pill-vip">⭐ Alvo VIP${i.alvo_vip ? ': ' + i.alvo_vip : ''}</span>`
+        : i.categoria === 'festa'
+        ? '<span class="pill pill-festa">🎟️ Festa / Evento</span>'
+        : '<span class="pill pill-casa">🏠 Possível Casa Nova</span>';
+
+      return `
+        <tr>
+          <td>
+            <div class="item-tit">${i.titulo.replace(/</g, '&lt;')}</div>
+            <div class="item-res">${(i.resumo || '').replace(/</g, '&lt;')}</div>
+          </td>
+          <td>${badge}</td>
+          <td>
+            <div style="font-weight:600">${i.fonte}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:3px">${i.uf || 'Nacional'}</div>
+          </td>
+          <td>
+            <div style="display:flex;gap:8px">
+              <a class="btn btn-red" href="${i.url}" target="_blank" rel="noopener">Abrir Fonte ↗</a>
+              <button type="button" class="btn btn-ignorar" data-id="${i.id}" title="Ignorar este resultado">✕</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    elTbody.querySelectorAll('.btn-ignorar').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ocultos.add(btn.dataset.id);
+        salvarOcultos();
+        renderizar();
+      });
+    });
+  }
+
+  document.getElementById('btn-limpar-ocultos').addEventListener('click', () => {
+    ocultos.clear();
+    salvarOcultos();
+    renderizar();
+  });
+
+  const sRadar = document.createElement('script');
+  sRadar.src = 'https://' + 'guiadeswing.com.br/data/radar-descobertas.js?t=' + Date.now();
+  sRadar.onload = () => {
+    if (window.GDS_RADAR) carregarDados(window.GDS_RADAR);
+  };
+  sRadar.onerror = () => { renderizar(); };
+  document.body.appendChild(sRadar);
+
+  document.getElementById('file-json').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    carregarDados(JSON.parse(await f.text()));
+  });
+
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      catFiltro = btn.dataset.cat;
+      renderizar();
+    });
+  });
+
+  elBusca.addEventListener('input', renderizar);
+  elUf.addEventListener('change', renderizar);
+})();
+</script>
+</body>
+</html>
