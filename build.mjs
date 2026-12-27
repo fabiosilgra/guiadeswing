@@ -1571,6 +1571,11 @@ if (fs.existsSync(path.join(ROOT, 'dados/festas-capturadas.json'))) {
   gravar('data/festas-capturadas.js', `window.GDS_CAPTURADAS=${capTxt};\n`);
 }
 
+if (fs.existsSync(path.join(ROOT, 'dados/radar-descobertas.json'))) {
+  const radarTxt = fs.readFileSync(path.join(ROOT, 'dados/radar-descobertas.json'), 'utf8');
+  gravar('data/radar-descobertas.js', `window.GDS_RADAR=${radarTxt};\n`);
+}
+
 // robots.txt e sitemap.xml
 const indexaveis = paginas.filter((p) => p.indexar && p.url);
 gravar('robots.txt', cfg.lancado
