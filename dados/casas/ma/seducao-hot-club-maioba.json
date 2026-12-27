@@ -12,7 +12,7 @@
   "email": "",
   "site": "https://seducaohotclub.com.br/",
   "instagram": "",
-  "confirmado_em": "2026-12-22",
+  "confirmado_em": "2026-12-27",
   "descricao_seo": "Conheça a Sedução Hot Club no bairro Maioba, em São Luís/MA. Casa de swing com 12 ambientes, piscina, shows eróticos, festas temáticas e total sigilo.",
   "palavras_chave": "Sedução Hot Club, casa de swing São Luís, balada liberal Maranhão, swing Maioba São Luís, Casal Sedução, clube liberal São Luís MA, festas temáticas swing Maranhão",
   "autorizado": true,
@@ -64,18 +64,18 @@
     {
       "dia": "Sexta-feira",
       "condicao": "Shows Locais",
-      "casal": "$70 a $80",
-      "mulher_solteira": "$20",
-      "homem_solteiro": "$140 a $160",
+      "casal": "$80 a $100",
+      "mulher_solteira": "$20 a $30",
+      "homem_solteiro": "$160 a $200",
       "outros": [],
       "obs": ""
     },
     {
       "dia": "Sexta-feira",
       "condicao": "Shows Nacionais",
-      "casal": "$100 a $120",
-      "mulher_solteira": "$30 a $40",
-      "homem_solteiro": "$180 a $200",
+      "casal": "$100 a $140",
+      "mulher_solteira": "$30 a $50",
+      "homem_solteiro": "$200 a $250",
       "outros": [],
       "obs": ""
     }
