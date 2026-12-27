@@ -338,7 +338,7 @@
 
   // Gera imagem de fundo temática via Imagen 3 (Google Gemini API)
   async function gerarImagemFundo(apiKey, promptVisual, aspectRatio) {
-    const endpoint = `https://googleapis.com{encodeURIComponent(apiKey)}`;
+    const endpoint = 'https://' + 'googleapis.com' + encodeURIComponent(apiKey);
     const safePrompt = `${promptVisual}. Editorial photography aesthetic, moody atmospheric lighting, high end magazine background, NO text, NO letters, NO watermarks, NO explicit nudity, artistic silhouettes and textures only.`;
     try {
       const res = await fetch(endpoint, {
@@ -653,7 +653,8 @@ Responda APENAS um JSON válido com esta estrutura exata:
 }`;
 
     try {
-      const res = await fetch(`https://googleapis.com{encodeURIComponent(apiKey)}`, {
+      const urlGemini = 'https://' + 'googleapis.com' + encodeURIComponent(apiKey);
+const res = await fetch(urlGemini, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
