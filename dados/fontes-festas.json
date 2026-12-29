@@ -1,0 +1,6 @@
+[
+  { "casa_id": "TROCAR-id-da-sclub", "casa_nome": "SClub Swing", "cidade": "São Paulo", "uf": "SP", "urls": ["https://www.sclubswing.com.br/programacao"] },
+  { "casa_id": "TROCAR-id-da-matahari", "casa_nome": "Matahari Cabines", "cidade": "São Paulo", "uf": "SP", "urls": ["https://mataharicabines.com/"] },
+  { "casa_id": "TROCAR-id-da-riozin", "casa_nome": "RioZin", "cidade": "Rio de Janeiro", "uf": "RJ", "urls": ["https://riozin.com.br/festas/"] },
+  { "casa_id": "TROCAR-id-da-blackwhite", "casa_nome": "Black&White Club", "cidade": "Aparecida de Goiânia", "uf": "GO", "urls": ["https://blackwhiteclub.com.br/"] }
+]

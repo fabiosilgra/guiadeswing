@@ -1,0 +1,28 @@
+INSTALAÇÃO (faça uma cópia dos arquivos antigos antes)
+
+1. Copie para o repositório, nas mesmas pastas:
+   scripts/extrair-festas.mjs      (substitui o antigo, se existir)
+   .github/workflows/extrair-festas.yml
+   dados/fontes-festas.json
+   ferramentas/extrator-festas.html (coloque onde o seu painel está hoje)
+
+2. Em dados/fontes-festas.json, troque cada "TROCAR-id-da-..." pelo código da casa
+   (o mesmo "id_local" usado nas festas, ex.: tropical-clube-liberal-remanso-azul).
+   Confira também cidade e UF. Para incluir outra casa, copie uma linha.
+
+3. Chave GRATUITA da IA: entre em aistudio.google.com com sua conta Google,
+   clique em "Get API key" e crie a chave. NÃO ative faturamento (billing).
+   No GitHub: Settings > Secrets and variables > Actions > New repository secret
+   Nome: GEMINI_API_KEY
+   Se a cota do dia acabar, o robô continua de onde parou na rodada seguinte.
+
+4. GitHub > Actions > Extrator Automático de Festas e Flyers > Run workflow.
+   Depois ele roda sozinho todo dia às 8h.
+
+5. Para o botão "Publicar no site": GitHub > Settings > Developer settings >
+   Fine-grained tokens. Acesso SOMENTE ao repositório do site, permissão
+   "Contents: Read and write". Cole no topo do painel.
+   O token fica salvo no navegador: use só no seu computador e nunca o envie a ninguém.
+
+Se as capturas não aparecerem no painel, o site não foi gerado de novo depois do
+commit do robô. Rode a publicação do site manualmente e me avise.

@@ -1,0 +1,40 @@
+name: Extrator Automático de Festas e Flyers
+
+on:
+  schedule:
+    - cron: '0 11 * * *'   # todo dia às 8h de Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extrair:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Instalar navegador real para varredura
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Varrer sites e ler os flyers
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/extrair-festas.mjs
+
+      - name: Salvar resultado no repositório
+        run: |
+          git config user.name "Extrator Guia de Swing"
+          git config user.email "bot@guiadeswing.com.br"
+          git add dados/festas-capturadas.json dados/festas-vistas.json
+          git diff --staged --quiet || git commit -m "chore: atualiza festas capturadas"
+          git pull --rebase origin main
+          git push
