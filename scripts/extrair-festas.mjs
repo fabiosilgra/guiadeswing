@@ -37,7 +37,7 @@ async function inspecionarPagina(page, url) {
     return null;
   }
 
-    await page.waitForTimeout(1000);
+  await page.waitForTimeout(1000);
   try {
     await page.evaluate(async () => {
       if (!document.body) return;
@@ -53,49 +53,47 @@ async function inspecionarPagina(page, url) {
   }
   await page.waitForTimeout(300);
 
-  return await page.evaluate(() => {
-    if (!document.body) return null;
+  try {
+    return await page.evaluate(() => {
+      if (!document.body) return null;
+      const ignorarUrl = /(logo|icon|favicon|avatar|pixel|spinner|whatsapp|instagram|facebook|1x1|\.svg)/i;
+      const banners = [];
+      const urlsVistas = new Set();
 
-  await page.waitForTimeout(400);
+      document.querySelectorAll('img').forEach((img) => {
+        const src = img.currentSrc || img.getAttribute('src') || img.getAttribute('data-src') || '';
+        if (!src || !src.startsWith('http') || urlsVistas.has(src) || ignorarUrl.test(src)) return;
+        const rect = img.getBoundingClientRect();
+        const w = img.naturalWidth || rect.width;
+        const h = img.naturalHeight || rect.height;
+        if (w > 0 && w < 200 && h > 0 && h < 200) return;
+        urlsVistas.add(src);
+        banners.push(src);
+      });
 
-  return await page.evaluate(() => {
-    const ignorarUrl = /(logo|icon|favicon|avatar|pixel|spinner|whatsapp|instagram|facebook|1x1|\.svg)/i;
-    const banners = [];
-    const urlsVistas = new Set();
+      const linhas = (document.body.innerText || '')
+        .split('\n')
+        .map((l) => l.replace(/\s+/g, ' ').trim())
+        .filter((l) => l.length >= 10 && l.length <= 160);
 
-    document.querySelectorAll('img').forEach((img) => {
-      const src = img.currentSrc || img.getAttribute('src') || img.getAttribute('data-src') || '';
-      if (!src || !src.startsWith('http') || urlsVistas.has(src) || ignorarUrl.test(src)) return;
-      const rect = img.getBoundingClientRect();
-      const w = img.naturalWidth || rect.width;
-      const h = img.naturalHeight || rect.height;
-      if (w > 0 && w < 200 && h > 0 && h < 200) return;
-      urlsVistas.add(src);
-      banners.push(src);
-    });
-
-    // Extrai linhas limpas de texto visível (ignorando menus/rodapés curtos)
-    const linhas = (document.body.innerText || '')
-      .split('\n')
-      .map((l) => l.replace(/\s+/g, ' ').trim())
-      .filter((l) => l.length >= 10 && l.length <= 160);
-
-    // Descobre link interno de agenda/programação caso exista
-    let linkAgenda = '';
-    for (const a of document.querySelectorAll('a[href]')) {
-      const alvo = ((a.getAttribute('href') || '') + ' ' + (a.innerText || '')).toLowerCase();
-      if (/\b(agenda|festas|eventos|programacao|programação)\b/.test(alvo) && a.href.startsWith('http') && a.href !== window.location.href) {
-        linkAgenda = a.href;
-        break;
+      let linkAgenda = '';
+      for (const a of document.querySelectorAll('a[href]')) {
+        const alvo = ((a.getAttribute('href') || '') + ' ' + (a.innerText || '')).toLowerCase();
+        if (/\b(agenda|festas|eventos|programacao|programação)\b/.test(alvo) && a.href.startsWith('http') && a.href !== window.location.href) {
+          linkAgenda = a.href;
+          break;
+        }
       }
-    }
 
-    return {
-      banners: banners.slice(0, 25),
-      linhas: [...new Set(linhas)].slice(0, 150),
-      linkAgenda
-    };
-  });
+      return {
+        banners: banners.slice(0, 25),
+        linhas: [...new Set(linhas)].slice(0, 150),
+        linkAgenda
+      };
+    });
+  } catch {
+    return null;
+  }
 }
 
 async function main() {
@@ -188,7 +186,6 @@ async function main() {
       }
     }
 
-    // Remove parâmetros dinâmicos de query string das URLs das imagens para comparação limpa
     const normImg = (u) => u.split('?')[0].toLowerCase();
     const bannersAntSet = new Set((prev?.banners_base || []).map(normImg));
     const linhasAntSet = new Set((prev?.linhas_base || []).map((x) => x.toLowerCase()));
