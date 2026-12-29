@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Extrator de Festas e Flyers — Guia de Swing</title>
+<title>Radar de Atualizações das Casas — Guia de Swing</title>
 <style>
   :root {
     --bg: #0f1014;
@@ -14,6 +14,7 @@
     --muted: #9ca3af;
     --red: #e60000;
     --green: #10b981;
+    --amber: #f59e0b;
   }
   * { box-sizing: border-box; }
   body {
@@ -23,74 +24,70 @@
     color: var(--text);
     padding: 28px;
   }
-  .wrap { max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 26px; }
+  .wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
   .topbar {
     display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
-    border-bottom: 1px solid var(--border); padding-bottom: 20px;
+    border-bottom: 1px solid var(--border); padding-bottom: 18px;
   }
   .topbar h1 { margin: 0; font-size: 24px; display: flex; align-items: center; gap: 12px; }
   .badge { background: rgba(230,0,0,0.18); color: #ff5555; border: 1px solid rgba(230,0,0,0.4); font-size: 11px; padding: 3px 9px; border-radius: 99px; }
   .topbar p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
   .actions { display: flex; gap: 10px; flex-wrap: wrap; }
   .btn {
-    background: #232530; color: #fff; border: 1px solid var(--border); padding: 10px 14px;
-    border-radius: 8px; font-weight: 600; font-size: 12.5px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    background: #232530; color: #fff; border: 1px solid var(--border); padding: 9px 14px;
+    border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
   }
   .btn:hover { background: #2e3140; }
   .btn-red { background: var(--red); border-color: var(--red); }
   .btn-red:hover { background: #c50000; }
-  .btn-green { background: rgba(16,185,129,0.18); border-color: rgba(16,185,129,0.45); color: #34d399; }
-  .btn-green:hover { background: rgba(16,185,129,0.28); }
+  .btn-green { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.4); color: #34d399; }
 
-  .toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .m-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .m-card strong { font-size: 26px; }
+  .m-card span { font-size: 13px; color: var(--muted); }
+
+  .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tab {
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    padding: 8px 14px; border-radius: 99px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .tab.active { background: var(--red); border-color: var(--red); color: #fff; }
   .filters { display: flex; gap: 10px; flex-wrap: wrap; }
-  input, select, textarea {
-    background: #101116; border: 1px solid var(--border); color: #fff;
-    padding: 9px 12px; border-radius: 8px; font-size: 13px; font-family: inherit;
+  input, select {
+    background: var(--card); border: 1px solid var(--border); color: #fff;
+    padding: 9px 12px; border-radius: 8px; font-size: 13px;
   }
 
-  /* Bloco Agrupado por Casa */
-  .casa-group {
-    background: #13141a; border: 1px solid var(--border); border-radius: 16px; padding: 22px;
-    display: flex; flex-direction: column; gap: 18px;
+  .table-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow-x: auto;
   }
-  .casa-group-head {
-    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
-    border-bottom: 1px solid var(--border); padding-bottom: 14px;
-  }
-  .casa-group-title { font-size: 19px; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 10px; }
-  .casa-count { background: #232530; color: #d1d5db; font-size: 12px; padding: 3px 10px; border-radius: 99px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13.5px; }
+  th { padding: 14px 16px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 12px; text-transform: uppercase; }
+  td { padding: 16px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  .casa-nome { font-weight: 700; font-size: 15px; color: #fff; }
+  .casa-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
 
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 18px; }
-  .card {
-    background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
-    display: flex; flex-direction: column;
+  .pill { display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .pill-up { background: rgba(245,158,11,0.18); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+  .pill-ok { background: rgba(16,185,129,0.14); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+  .pill-sem { background: rgba(156,163,175,0.14); color: #d1d5db; border: 1px solid rgba(156,163,175,0.3); }
+
+  .thumbs-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .thumbs-row img {
+    width: 68px; height: 86px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); background: #090a0d;
   }
-  .flyer-box {
-    background: #090a0d; height: 260px; display: flex; align-items: center; justify-content: center;
-    position: relative; border-bottom: 1px solid var(--border); overflow: hidden;
+  .textos-list {
+    margin: 8px 0 0; padding: 8px 12px; background: rgba(245,158,11,0.08);
+    border-left: 3px solid var(--amber); border-radius: 6px; list-style: none;
+    font-size: 12px; color: #fde68a; display: flex; flex-direction: column; gap: 4px;
   }
-  .flyer-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
-  .tag-novo {
-    position: absolute; top: 12px; left: 12px; background: var(--green); color: #052e16;
-    font-weight: 800; font-size: 11px; padding: 4px 10px; border-radius: 99px;
-  }
-  .tag-size {
-    position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.75); color: #d1d5db;
-    font-size: 11px; padding: 3px 8px; border-radius: 6px;
-  }
-  .card-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
-  .row-3 { display: grid; grid-template-columns: 1fr 84px 84px; gap: 8px; }
-  .field { display: flex; flex-direction: column; gap: 4px; }
-  .field label { font-size: 11px; color: var(--muted); font-weight: 600; }
-  .card-actions {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; padding-top: 10px;
-    border-top: 1px solid var(--border);
-  }
-  .empty {
-    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-    padding: 48px 24px; text-align: center; color: var(--muted);
-  }
+  .empty { padding: 42px; text-align: center; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -98,294 +95,191 @@
 <div class="wrap">
   <header class="topbar">
     <div>
-      <h1>Extrator de Festas e Flyers <span class="badge">AUTOMAÇÃO</span></h1>
-      <p id="sub-info">Banners e eventos capturados diretamente dos sites das casas, agrupados por local.</p>
+      <h1>Radar de Atualizações das Casas <span class="badge">TRIAGEM RÁPIDA</span></h1>
+      <p id="sub-info">Detecta quais sites tiveram novos banners ou textos alterados para você conferir apenas o que mudou.</p>
     </div>
     <div class="actions">
       <label class="btn">
         Carregar dados/festas-capturadas.json
         <input type="file" id="file-json" accept=".json" hidden>
       </label>
-      <a class="btn btn-red" href="https://github.com" target="_blank" rel="noopener">Rodar Extrator no GitHub ↗</a>
+      <a class="btn btn-red" href="https://github.com" target="_blank" rel="noopener">Rodar Checagem no GitHub ↗</a>
     </div>
   </header>
 
-  <div class="filters">
-    <input type="text" id="gh-repo" placeholder="Repositório: usuario/nome" size="34" autocomplete="off">
-    <input type="password" id="gh-token" placeholder="Token do GitHub (só este repositório)" size="44" autocomplete="off">
-  </div>
+  <section class="metrics">
+    <div class="m-card">
+      <strong style="color:var(--amber)" id="m-up">0</strong>
+      <span>Casas com Atualização Pendente</span>
+    </div>
+    <div class="m-card">
+      <strong style="color:var(--green)" id="m-ok">0</strong>
+      <span>Casas Sem Alteração / Já Conferidas</span>
+    </div>
+    <div class="m-card">
+      <strong id="m-total">0</strong>
+      <span>Total de Casas Monitoradas</span>
+    </div>
+  </section>
 
   <div class="toolbar">
-    <div class="filters">
-      <input type="search" id="busca" placeholder="Filtrar por casa ou festa...">
-      <select id="filtro-uf"><option value="">Todos os estados</option></select>
-      <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer">
-        <input type="checkbox" id="so-novos"> Mostrar apenas inéditos da última varredura
-      </label>
+    <div class="tabs">
+      <button type="button" class="tab active" data-st="todos">Todas (<span id="c-todos">0</span>)</button>
+      <button type="button" class="tab" data-st="atualizado">Atualizadas (<span id="c-up">0</span>)</button>
+      <button type="button" class="tab" data-st="igual">Sem Alteração (<span id="c-ok">0</span>)</button>
+      <button type="button" class="tab" data-st="sem_site">Instagram / Bloqueado (<span id="c-sem">0</span>)</button>
     </div>
-    <div id="contador" style="font-size:13px;color:var(--muted);font-weight:600">0 flyers</div>
+    <div class="filters">
+      <input type="search" id="busca" placeholder="Buscar casa ou cidade...">
+      <select id="filtro-uf"><option value="">Todos os estados</option></select>
+    </div>
   </div>
 
-  <div id="container-casas" style="display:flex;flex-direction:column;gap:24px"></div>
+  <div class="table-box">
+    <table>
+      <thead>
+        <tr>
+          <th>Casa / Localidade</th>
+          <th>Status</th>
+          <th>Indícios de Atualização</th>
+          <th>Links Diretos & Triagem</th>
+        </tr>
+      </thead>
+      <tbody id="tbody">
+        <tr><td colspan="4" class="empty">Carregando lista de casas…</td></tr>
+      </tbody>
+    </table>
+  </div>
 </div>
 
 <script>
 (function () {
   let dados = null;
-  const elContainer = document.getElementById('container-casas');
+  let statusFiltro = 'todos';
+  // Guarda quais casas você já conferiu naquela data de alteração
+  let conferidas = JSON.parse(localStorage.getItem('gds_casas_conferidas') || '{}');
+
+  const elTbody = document.getElementById('tbody');
   const elBusca = document.getElementById('busca');
   const elUf = document.getElementById('filtro-uf');
-  const elNovos = document.getElementById('so-novos');
 
-  const slugify = (txt) =>
-    String(txt || '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 52);
+  function salvarConferidas() {
+    localStorage.setItem('gds_casas_conferidas', JSON.stringify(conferidas));
+  }
 
-  // Tudo que vem dos sites das casas é escapado antes de ir para a tela
-  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const link = (u) => (/^https?:\/\//i.test(u || '') ? esc(u) : '#');
-
-  const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
-  const lembrar = (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
-
-  async function publicar(obj, btn) {
-    const repo = document.getElementById('gh-repo').value.trim();
-    const token = document.getElementById('gh-token').value.trim();
-    if (!repo || !token) return alert('Preencha o repositório (usuario/nome) e o token no topo da página.');
-    const d = obj.datas[0];
-    if (!obj.nome || !d.data || !/^([01]?\d|2[0-3]):[0-5]\d$/.test(d.inicio)) return alert('Preencha nome, data e horário de início (HH:MM).');
-    guardar('gds-repo', repo); guardar('gds-token', token);
-    const url = `https://api.github.com/repos/${repo}/contents/dados/festas/${obj.id}.json`;
-    const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' };
-    btn.disabled = true; btn.textContent = 'Publicando…';
-    try {
-      const atual = await fetch(url, { headers, cache: 'no-store' });
-      if (atual.ok && !confirm('Essa festa já existe no site. Substituir?')) { btn.disabled = false; btn.textContent = 'Publicar no site'; return; }
-      const bytes = new TextEncoder().encode(JSON.stringify(obj, null, 2));
-      let bin = ''; bytes.forEach((b) => { bin += String.fromCharCode(b); });
-      const corpo = { message: `festa: ${obj.nome} (${d.data})`, content: btoa(bin) };
-      if (atual.ok) corpo.sha = (await atual.json()).sha;
-      const r = await fetch(url, { method: 'PUT', headers, body: JSON.stringify(corpo) });
-      if (!r.ok) throw new Error(`GitHub respondeu ${r.status}`);
-      btn.textContent = 'Publicada ✓';
-    } catch (e) {
-      btn.disabled = false; btn.textContent = 'Publicar no site';
-      alert('Não publicou: ' + e.message);
-    }
+  function ehPendente(c) {
+    if (c.status !== 'atualizado') return false;
+    return conferidas[c.id] !== c.ultima_alteracao;
   }
 
   function carregarDados(json) {
     dados = json;
     const dt = json.atualizado_em ? new Date(json.atualizado_em).toLocaleString('pt-BR') : 'Agora';
-    document.getElementById('sub-info').textContent = `Última varredura: ${dt} · ${json.total || 0} banners/festas encontrados.${(json.erros || []).length ? ` · ${json.erros.length} erro(s): ${json.erros.join(' | ')}` : ''}`;
+    document.getElementById('sub-info').textContent = `Última checagem automática: ${dt} · Clique em "Abrir Site" e marque como conferida após cadastrar.`;
 
-    const ufs = [...new Set((json.itens || []).map(i => i.uf).filter(Boolean))].sort();
-    elUf.innerHTML = '<option value="">Todos os estados</option>' + ufs.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
+    const lista = Object.values(json.casas || {});
+    const ufs = [...new Set(lista.map(c => c.uf).filter(Boolean))].sort();
+    elUf.innerHTML = '<option value="">Todos os estados</option>' + ufs.map(u => `<option value="${u}">${u}</option>`).join('');
     renderizar();
   }
 
-  function baixarBlob(blob, nomeArquivo) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = nomeArquivo;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-  }
-
-  // Baixa a imagem real para o PC (usando o canvas ou fetch) sem abrir outra aba
-  async function baixarImagemDireta(imgEl, urlOriginal, nomeArquivo, btnEl) {
-    const origTxt = btnEl.textContent;
-    btnEl.textContent = 'Baixando…';
-    try {
-      const res = await fetch(urlOriginal);
-      if (!res.ok) throw new Error();
-      const blob = await res.blob();
-      baixarBlob(blob, nomeArquivo);
-    } catch {
-      try {
-        // Fallback via Canvas caso o servidor externo bloqueie fetch direto
-        const canvas = document.createElement('canvas');
-        canvas.width = imgEl.naturalWidth || 1080;
-        canvas.height = imgEl.naturalHeight || 1080;
-        canvas.getContext('2d').drawImage(imgEl, 0, 0);
-        canvas.toBlob((blob) => {
-          if (blob) baixarBlob(blob, nomeArquivo);
-          else window.open(urlOriginal, '_blank');
-        }, 'image/jpeg', 0.92);
-      } catch {
-        window.open(urlOriginal, '_blank');
-      }
-    } finally {
-      setTimeout(() => { btnEl.textContent = origTxt; }, 1000);
-    }
-  }
-
   function renderizar() {
-    if (!dados || !Array.isArray(dados.itens)) {
-      elContainer.innerHTML = '<div class="empty">Nenhuma captura carregada ainda. Rode a Action <strong>Extrator Automático de Festas e Flyers</strong> no GitHub e aguarde 1 minuto.</div>';
+    if (!dados || !dados.casas) {
+      elTbody.innerHTML = '<tr><td colspan="4" class="empty">Nenhum dado encontrado ainda. Rode a Action <strong>Extrator Automático de Festas e Flyers</strong> no GitHub e aguarde 1 minuto.</td></tr>';
       return;
     }
+
+    const todas = Object.values(dados.casas);
+    const up = todas.filter(ehPendente);
+    const sem = todas.filter(c => c.status === 'sem_site' || c.status === 'bloqueado');
+    const ok = todas.filter(c => !ehPendente(c) && c.status !== 'sem_site' && c.status !== 'bloqueado');
+
+    document.getElementById('m-up').textContent = up.length;
+    document.getElementById('m-ok').textContent = ok.length;
+    document.getElementById('m-total').textContent = todas.length;
+
+    document.getElementById('c-todos').textContent = todas.length;
+    document.getElementById('c-up').textContent = up.length;
+    document.getElementById('c-ok').textContent = ok.length;
+    document.getElementById('c-sem').textContent = sem.length;
 
     const q = elBusca.value.trim().toLowerCase();
     const uf = elUf.value;
-    const apenasNovos = elNovos.checked;
 
-    const lista = dados.itens.filter(item => {
-      if (uf && item.uf !== uf) return false;
-      if (apenasNovos && !item.novo_nesta_rodada) return false;
-      if (q && !`${item.casa_nome} ${item.json_festa.nome} ${item.cidade}`.toLowerCase().includes(q)) return false;
-      return true;
-    });
+    const filtradas = todas
+      .filter(c => {
+        const pendente = ehPendente(c);
+        if (statusFiltro === 'atualizado' && !pendente) return false;
+        if (statusFiltro === 'igual' && (pendente || c.status === 'sem_site' || c.status === 'bloqueado')) return false;
+        if (statusFiltro === 'sem_site' && c.status !== 'sem_site' && c.status !== 'bloqueado') return false;
+        if (uf && c.uf !== uf) return false;
+        if (q && !`${c.nome} ${c.cidade} ${c.bairro}`.toLowerCase().includes(q)) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        const pa = ehPendente(a) ? 0 : 1;
+        const pb = ehPendente(b) ? 0 : 1;
+        if (pa !== pb) return pa - pb;
+        return a.nome.localeCompare(b.nome, 'pt-BR');
+      });
 
-    document.getElementById('contador').textContent = `${lista.length} ${lista.length === 1 ? 'flyer encontrado' : 'flyers encontrados'}`;
-
-    if (!lista.length) {
-      elContainer.innerHTML = '<div class="empty">Nenhuma festa encontrada neste filtro.</div>';
+    if (!filtradas.length) {
+      elTbody.innerHTML = '<tr><td colspan="4" class="empty">Nenhuma casa encontrada neste filtro.</td></tr>';
       return;
     }
 
-    // Agrupa todos os flyers por Casa
-    const porCasa = new Map();
-    for (const item of lista) {
-      if (!porCasa.has(item.casa_id)) {
-        porCasa.set(item.casa_id, {
-          casa_id: item.casa_id,
-          casa_nome: item.casa_nome,
-          cidade: item.cidade,
-          uf: item.uf,
-          site_casa: item.site_casa || item.fonte_url,
-          itens: []
-        });
-      }
-      porCasa.get(item.casa_id).itens.push(item);
-    }
+    elTbody.innerHTML = filtradas.map(c => {
+      const pendente = ehPendente(c);
+      const badge = pendente
+        ? '<span class="pill pill-up">🔔 Site Atualizado</span>'
+        : (c.status === 'sem_site' || c.status === 'bloqueado')
+        ? '<span class="pill pill-sem">Conferir Manual</span>'
+        : '<span class="pill pill-ok">✓ Sem Alteração</span>';
 
-    elContainer.innerHTML = '';
+      const thumbsHtml = (pendente && c.banners_novos && c.banners_novos.length)
+        ? `<div class="thumbs-row">${c.banners_novos.map(u => `<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="Banner novo" loading="lazy"></a>`).join('')}</div>`
+        : '';
 
-    for (const grupo of porCasa.values()) {
-      const sec = document.createElement('section');
-      sec.className = 'casa-group';
-      sec.innerHTML = `
-        <div class="casa-group-head">
-          <div class="casa-group-title">
-            <span>${esc(grupo.casa_nome)}</span>
-            <span class="casa-count">${esc(grupo.cidade)}/${esc(grupo.uf)} · ${grupo.itens.length} ${grupo.itens.length === 1 ? 'banner' : 'banners'}</span>
-          </div>
-          ${grupo.site_casa ? `<a class="btn" href="${link(grupo.site_casa)}" target="_blank" rel="noopener">Abrir Site da Casa ↗</a>` : ''}
-        </div>
-        <div class="grid"></div>
+      const textosHtml = (pendente && c.textos_novos && c.textos_novos.length)
+        ? `<ul class="textos-list">${c.textos_novos.slice(0, 3).map(t => `<li>• ${t.replace(/</g, '&lt;')}</li>`).join('')}</ul>`
+        : '';
+
+      const botoes = [];
+      if (c.site) botoes.push(`<a class="btn btn-red" href="${c.site}" target="_blank" rel="noopener">Abrir Site ↗</a>`);
+      if (c.url_agenda && c.url_agenda !== c.site) botoes.push(`<a class="btn" href="${c.url_agenda}" target="_blank" rel="noopener">Agenda ↗</a>`);
+      if (!c.site && c.instagram) botoes.push(`<a class="btn" href="${c.instagram}" target="_blank" rel="noopener">Instagram ↗</a>`);
+      if (pendente) botoes.push(`<button type="button" class="btn btn-green btn-conferir" data-id="${c.id}" data-alt="${c.ultima_alteracao}">✓ Já conferi</button>`);
+
+      return `
+        <tr>
+          <td>
+            <div class="casa-nome">${c.nome}</div>
+            <div class="casa-sub">${[c.bairro, c.cidade, c.uf].filter(Boolean).join(' · ')}</div>
+          </td>
+          <td>${badge}</td>
+          <td>
+            <div>${pendente ? c.motivo : (c.status === 'atualizado' ? 'Alteração já conferida por você.' : c.motivo)}</div>
+            ${thumbsHtml}
+            ${textosHtml}
+          </td>
+          <td>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">${botoes.join('')}</div>
+          </td>
+        </tr>
       `;
+    }).join('');
 
-      const grid = sec.querySelector('.grid');
-
-      grupo.itens.forEach((item) => {
-        const jf = item.json_festa;
-        const d0 = (jf.datas && jf.datas[0]) || { data: '', inicio: '22:00', fim: '' };
-        const textoSobre = jf.sobre || jf.descricao || '';
-
-        const card = document.createElement('div');
-        card.className = 'card';
-        card.innerHTML = `
-          <div class="flyer-box">
-            ${item.novo_nesta_rodada ? '<span class="tag-novo">NOVO</span>' : ''}
-            <img src="${esc(jf.banner_dados || item.flyer_url_original)}" alt="Flyer ${esc(jf.nome)}" loading="lazy">
-            <span class="tag-size">${item.flyer_tamanho_kb} KB</span>
-          </div>
-          <div class="card-body">
-            <div class="field">
-              <label>Nome da Festa</label>
-              <input type="text" class="inp-nome" value="${esc(jf.nome)}">
-            </div>
-            <div class="row-3">
-              <div class="field">
-                <label>Data</label>
-                <input type="date" class="inp-data" value="${esc(d0.data)}">
-              </div>
-              <div class="field">
-                <label>Início</label>
-                <input type="text" class="inp-hora" value="${esc(d0.inicio)}">
-              </div>
-              <div class="field">
-                <label>Término</label>
-                <input type="text" class="inp-fim" placeholder="04:00" value="${esc(d0.fim)}">
-              </div>
-            </div>
-            ${['casal', 'mulher', 'homem'].map((k) => `<div class="field"><label>Valor ${k}</label><input type="text" class="inp-${k}" value="${esc(jf.valores?.[k])}"></div>`).join('')}
-            ${(item.avisos || []).length ? `<div style="color:#fbbf24;font-size:12px">⚠ ${item.avisos.map(esc).join(' · ')}</div>` : ''}
-            <div class="field">
-              <label>Sobre a festa (seção 7 do festa.html)</label>
-              <textarea rows="3" class="inp-desc">${esc(textoSobre)}</textarea>
-            </div>
-            <div class="card-actions">
-              <button type="button" class="btn btn-green btn-publicar" style="grid-column:1/-1">Publicar no site</button>
-              <button type="button" class="btn btn-red btn-json">Baixar .JSON</button>
-              <button type="button" class="btn btn-green btn-flyer">Baixar Flyer ↓</button>
-              <button type="button" class="btn btn-copiar" style="grid-column:1/-1">Copiar JSON para colar no GitHub</button>
-            </div>
-          </div>
-        `;
-
-        const imgEl = card.querySelector('img');
-        const montarJsonAtualizado = () => {
-          const nomeAtual = card.querySelector('.inp-nome').value.trim();
-          const dataAtual = card.querySelector('.inp-data').value;
-          const inicioAtual = card.querySelector('.inp-hora').value.trim();
-          const fimAtual = card.querySelector('.inp-fim').value.trim();
-          const sobreAtual = card.querySelector('.inp-desc').value.trim();
-
-          return {
-            id: slugify(`${item.casa_id}-${dataAtual}-${nomeAtual}`),
-            id_local: item.casa_id,
-            nome: nomeAtual,
-            tematica: '',
-            datas: [{ data: dataAtual, inicio: inicioAtual, fim: fimAtual }],
-            repetir: { a_cada: '', ate: '' },
-            valores: Object.fromEntries(['casal', 'mulher', 'homem'].map((k) => [k, card.querySelector('.inp-' + k).value.trim()])),
-            banner_dados: jf.banner_dados || '',
-            whatsapp: '',
-            link_ingresso: jf.link_ingresso || '',
-            sobre: sobreAtual,
-            destaque: false,
-            publicar: true
-          };
-        };
-
-        card.querySelector('.btn-publicar').addEventListener('click', function () { publicar(montarJsonAtualizado(), this); });
-
-        card.querySelector('.btn-json').addEventListener('click', () => {
-          const obj = montarJsonAtualizado();
-          baixarBlob(new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json;charset=utf-8' }), `${obj.id}.json`);
-        });
-
-        card.querySelector('.btn-flyer').addEventListener('click', function () {
-          baixarImagemDireta(imgEl, jf.banner_dados || item.flyer_url_original, item.flyer_arquivo || 'flyer.jpg', this);
-        });
-
-        card.querySelector('.btn-copiar').addEventListener('click', function () {
-          const obj = montarJsonAtualizado();
-          navigator.clipboard.writeText(JSON.stringify(obj, null, 2));
-          const orig = this.textContent;
-          this.textContent = 'JSON copiado! Cole em dados/festas/' + obj.id + '.json';
-          setTimeout(() => { this.textContent = orig; }, 2800);
-        });
-
-        grid.appendChild(card);
+    elTbody.querySelectorAll('.btn-conferir').forEach(btn => {
+      btn.addEventListener('click', () => {
+        conferidas[btn.dataset.id] = btn.dataset.alt;
+        salvarConferidas();
+        renderizar();
       });
-
-      elContainer.appendChild(sec);
-    }
+    });
   }
 
   const sCap = document.createElement('script');
-  sCap.src = 'https://' + 'www.guiadeswing.com.br/data/festas-capturadas.js?t=' + Date.now();
+  sCap.src = 'https://' + 'guiadeswing.com.br/data/festas-capturadas.js?t=' + Date.now();
   sCap.onload = () => {
     if (window.GDS_CAPTURADAS) carregarDados(window.GDS_CAPTURADAS);
   };
@@ -398,11 +292,17 @@
     carregarDados(JSON.parse(await f.text()));
   });
 
-  document.getElementById('gh-repo').value = lembrar('gds-repo');
-  document.getElementById('gh-token').value = lembrar('gds-token');
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      statusFiltro = btn.dataset.st;
+      renderizar();
+    });
+  });
+
   elBusca.addEventListener('input', renderizar);
   elUf.addEventListener('change', renderizar);
-  elNovos.addEventListener('change', renderizar);
 })();
 </script>
 </body>
