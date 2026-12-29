@@ -1209,7 +1209,11 @@ ${bannersRodape()}
   const iso = (ms) => new Date(ms - 3 * 3600000).toISOString().slice(0, 19) + '-03:00';
   const jsonld = { '@context': 'https://schema.org', '@type': 'Event', name: f.nome, url: urlAbs, startDate: iso(d0.ini), endDate: iso(d0.fimMs),
     eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', location: local,
-    image: f.banner && !f.sensivel ? [cfg.siteUrl + '/' + f.banner] : undefined, description: f.tematica || `Festa em ${f.local.nome}`, typicalAgeRange: '18-' };
+    image: f.banner && !f.sensivel ? [cfg.siteUrl + '/' + f.banner] : undefined, description: f.tematica || `Festa em ${f.local.nome}`,     typicalAgeRange: '18-',
+    organizer: { '@type': 'Organization', name: f.local.nome, url: f.local.slug ? `${cfg.siteUrl}/local/${f.local.slug}/` : cfg.siteUrl },
+    performer: { '@type': 'PerformingGroup', name: f.tematica || f.local.nome },
+    offers: { '@type': 'Offer', url: f.ingresso || urlAbs, priceCurrency: 'BRL', validFrom: iso(Date.now()) }
+  };
   emitir(`${urlFesta(f)}index.html`, layout({
     title: `${f.nome} — ${f.local.nome}, ${d0.data.slice(8)}/${d0.data.slice(5, 7)}`,
     desc: `${f.nome} em ${f.local.nome} (${ondeFesta(f) || e.nome}): ${dataLonga(d0.data)}, ${faixaFesta(d0)}. Valores, temática e como reservar.`,
