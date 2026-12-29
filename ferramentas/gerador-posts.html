@@ -995,7 +995,7 @@
         </div>
         <div class="capa-center">
           <span class="pill-agenda">AGENDA LIBERAL • ${infoData.dowCurto}, ${infoData.diaPad} DE ${infoData.mesCurto}</span>
-          <h2 class="capa-title">ONDE CURTIR HOJE<span>NO MEIO LIBERAL?</span></h2>
+          <h2 class="capa-title" style="font-size:76px">ONDE CURTIR HOJE, ${infoData.diaPad}/${infoData.mesPad}/${infoData.ano}<span>NO MEIO LIBERAL?</span></h2>
           <div class="capa-card">
             <div class="capa-count">
               <svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="#E60000" stroke-width="2.4"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
@@ -1129,11 +1129,8 @@
             <span class="handle-ig">@guiadeswing_</span>
           </div>
           <div class="agenda-body" style="gap:24px">
-            <div class="regiao-header">
-              <div class="regiao-titles">
-                <h2>AGENDA NACIONAL</h2>
-                <div class="regiao-sub">${siglasPacote} • ${infoData.dowCurto}, ${infoData.diaPad} DE ${infoData.mesLongo}</div>
-              </div>
+                                     <div class="regiao-header" style="align-items:center">
+              <div class="regiao-sub" style="margin-top:0">${infoData.dowCurto}, ${infoData.diaPad} DE ${infoData.mesLongo}</div>
               <span class="pill-festas-count">${totalFestasPacote} FESTAS</span>
             </div>
             ${blocosHtml}
