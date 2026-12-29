@@ -829,7 +829,7 @@ ${blogHome()}
 <section class="bloco"><h2>A sua casa ainda não está aqui?</h2><p>O cadastro é gratuito. Envie horários, valores e regras de entrada e a sua casa passa a aparecer para quem procura na região.</p><a class="btn-cta" style="display:inline-block" href="${CTX.u('cadastre-sua-casa/')}">Cadastre sua casa</a></section>
 <div style="margin-top:22px">${bannersRodape()}</div>
 </div>`;
-  emitir('index.html', layout({
+    emitir('index.html', layout({
     title: '', desc: `${cfg.slogan}. Casas de swing, baladas liberais e clubes por estado e região, com horários, valores e regras de entrada.`,
     canonical: '/', body, semBusca: true, cls: true
   }), '/', true);
@@ -874,8 +874,8 @@ ${ordenada.map(cardHtml).join('')}
 </section>
 ${bannersRodape()}
 </div>`;
-  const exemplo = lista.every((c) => c.exemplo);
-  emitir(rel, layout({ title, desc, canonical: canonicalPath, body, uf, noindex: exemplo, festas: !tipoSel }), canonicalPath, !exemplo);
+    const bloquear = lista.every((c) => c.exemplo) || Boolean(tipoSel);
+  emitir(rel, layout({ title, desc, canonical: canonicalPath, body, uf, noindex: bloquear, festas: !tipoSel }), canonicalPath, !bloquear);
 }
 
 const migalhaBase = () => `<a href="${CTX.u('')}">Início</a><span aria-hidden="true">›</span>`;
@@ -889,8 +889,8 @@ function paginasListagem() {
     listagem({
       depth: 1, rel: `${base}/index.html`, uf, kicker: 'Casas de swing e baladas liberais', h1: e.nome,
       crumbs: (CTX = mkctx(1), `${migalhaBase()}<span>${esc(e.nome)}</span>`), lista: doEstado,
-      title: `Casas de swing e baladas liberais ${emEstado(uf)}`,
-      desc: `Casas de swing, baladas liberais e clubes ${emEstado(uf)}: horários, valores, regras de entrada e endereços.`,
+      title: `Casas de Swing ${emEstado(uf)}: Lista Completa, Endereços e Festas`,
+      desc: `Guia completo das casas de swing e baladas liberais ${emEstado(uf)}. Veja endereços, dias de funcionamento, valores, regras de entrada e agenda de festas.`,
       canonicalPath: `/${base}/`
     });
     // Regiões
@@ -899,8 +899,8 @@ function paginasListagem() {
       listagem({
         depth: 2, rel: `${base}/${r.slug}/index.html`, uf, regSel: r.slug, kicker: 'Casas de swing e baladas liberais', h1: `${r.nome}, ${e.nome}`,
         crumbs: (CTX = mkctx(2), `${migalhaBase()}<a href="${CTX.u(base + '/')}">${esc(e.nome)}</a><span aria-hidden="true">›</span><span>${esc(r.nome)}</span>`),
-        lista, title: `Casas de swing e baladas liberais ${emRegiao(r.nome)}, ${e.nome}`,
-        desc: `${plural(lista.length, 'casa liberal', 'casas liberais')} ${emRegiao(r.nome)}, ${e.nome}: horários de funcionamento, valores, regras de entrada e como chegar.`,
+        lista, title: `Casas de Swing ${emRegiao(r.nome)}, ${e.nome}: Melhores Clubes e Festas`,
+        desc: `Procurando casa de swing ${emRegiao(r.nome)}, ${e.nome}? Conheça ${plural(lista.length, 'o clube liberal da região', 'os clubes liberais da região')} com endereços, horários, valores e programação.`,
         canonicalPath: `/${base}/${r.slug}/`
       });
     }
@@ -1047,7 +1047,7 @@ ${banner('lateral2')}
 ${bannersRodape()}
 </div>`;
 
-  const descPadrao = `${c.tipoNome} em ${c.bairro}, ${c.cidade}/${c.uf}: horários de funcionamento, valores, regras de entrada, endereço e como chegar à ${c.nome}.`;
+    const descPadrao = `Conheça ${c.nome} (${c.tipoNome}) em ${c.bairro}, ${c.cidade}/${c.uf}: endereço completo, horários de funcionamento, valores, dias de festa e regras de entrada.`;
   const jsonld = c.exemplo ? null : {
     '@context': 'https://schema.org', '@type': 'LocalBusiness', name: c.nome, url: urlAbs,
     description: c.descricao_seo || paragrafos[0] || descPadrao,
