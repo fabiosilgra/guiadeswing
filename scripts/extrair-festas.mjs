@@ -37,14 +37,25 @@ async function inspecionarPagina(page, url) {
     return null;
   }
 
-  await page.waitForTimeout(1200);
-  await page.evaluate(async () => {
-    window.scrollTo(0, document.body.scrollHeight / 2);
-    await new Promise((r) => setTimeout(r, 200));
-    window.scrollTo(0, document.body.scrollHeight);
-    await new Promise((r) => setTimeout(r, 200));
-    window.scrollTo(0, 0);
-  });
+    await page.waitForTimeout(1000);
+  try {
+    await page.evaluate(async () => {
+      if (!document.body) return;
+      const h = document.body.scrollHeight || 0;
+      window.scrollTo(0, h / 2);
+      await new Promise((r) => setTimeout(r, 200));
+      window.scrollTo(0, h);
+      await new Promise((r) => setTimeout(r, 200));
+      window.scrollTo(0, 0);
+    });
+  } catch {
+    return null;
+  }
+  await page.waitForTimeout(300);
+
+  return await page.evaluate(() => {
+    if (!document.body) return null;
+
   await page.waitForTimeout(400);
 
   return await page.evaluate(() => {
