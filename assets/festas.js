@@ -39,13 +39,16 @@
 
   /* Cartões da agenda: cada um traz as próximas datas da festa em data-datas.
      Datas que já terminaram saem; o cartão passa a mostrar a seguinte. */
-  function poeData(card, d) { // d = [dia, ini, fim, "23h às 5h"]
+  /* todos os dias de uma data (festa de vários dias ocupa mais de um no calendário) */
+  function diasDe(d) { var out = [d[0]]; while (d[4] && out[out.length - 1] < d[4] && out.length < 31) out.push(soma(out[out.length - 1], 1)); return out; }
+  function poeData(card, d) { // d = [dia, ini, fim, "23h às 5h", último dia (só em festa de vários dias)]
     card.setAttribute('data-dia', d[0]); card.setAttribute('data-ini', d[1]); card.setAttribute('data-fim', d[2]);
     var sd = card.querySelector('.festa-data');
-    if (sd) sd.innerHTML = '<small>' + SEM[ds(d[0])] + '</small><b>' + +d[0].slice(8) + '</b><span>' + MES_C[+d[0].slice(5, 7) - 1] + '</span>';
+    var ate = d[4], mes = MES_C[+d[0].slice(5, 7) - 1], mesAte = ate ? MES_C[+ate.slice(5, 7) - 1] : mes;
+    if (sd) sd.innerHTML = '<small>' + SEM[ds(d[0])] + (ate ? '–' + SEM[ds(ate)] : '') + '</small><b>' + +d[0].slice(8) + (ate ? '–' + +ate.slice(8) : '') + '</b><span>' + mes + (mesAte !== mes ? '/' + mesAte : '') + '</span>';
     var h = card.querySelector('.js-hora'); if (h) h.textContent = d[3];
     var selo = card.querySelector('.festa-selo'); if (selo) selo.parentNode.removeChild(selo);
-    if (d[0] === HOJE_NOITE) {
+    if (diasDe(d).indexOf(HOJE_NOITE) >= 0) {
       var s = document.createElement('span'); s.className = 'festa-selo';
       s.textContent = +d[1] <= agora ? 'Acontecendo' : 'Hoje';
       card.querySelector('.festa-img').appendChild(s);
@@ -54,7 +57,7 @@
   function prepara(card) {
     var lista;
     try { lista = JSON.parse(card.getAttribute('data-datas')); } catch (e) { lista = null; }
-    if (!lista) lista = [[card.getAttribute('data-dia'), +card.getAttribute('data-ini'), +card.getAttribute('data-fim'), (card.querySelector('.js-hora') || {}).textContent || '']];
+    if (!lista) lista = [[card.getAttribute('data-dia'), +card.getAttribute('data-ini'), +card.getAttribute('data-fim'), (card.querySelector('.js-hora') || {}).textContent || '', card.getAttribute('data-dia-fim') || '']];
     card._datas = lista.filter(function (d) { return +d[2] > agora; });
     if (!card._datas.length) { card.parentNode.removeChild(card); return null; }
     poeData(card, card._datas[0]);
@@ -63,7 +66,7 @@
   function preparaTodos(el) { return $all(el, '.festa[data-festa]').map(prepara).filter(Boolean); }
   function ocorrencias(cards, filtro) {
     var out = [];
-    cards.forEach(function (c) { c._datas.forEach(function (d) { if (filtro(d[0])) out.push({ c: c, d: d }); }); });
+    cards.forEach(function (c) { c._datas.forEach(function (d) { if (diasDe(d).some(filtro)) out.push({ c: c, d: d }); }); });
     return out.sort(function (a, b) { return a.d[0] < b.d[0] ? -1 : a.d[0] > b.d[0] ? 1 : (b.c.hasAttribute('data-dest') - a.c.hasAttribute('data-dest')) || a.d[1] - b.d[1]; });
   }
   /* Primeira data de cada festa usa o próprio cartão; as seguintes, uma cópia com a data trocada */
@@ -75,7 +78,7 @@
       poeData(el, o.d); return el;
     });
   }
-  function contarDias(cards) { var o = {}; cards.forEach(function (c) { c._datas.forEach(function (d) { o[d[0]] = (o[d[0]] || 0) + 1; }); }); return o; }
+  function contarDias(cards) { var o = {}; cards.forEach(function (c) { c._datas.forEach(function (d) { diasDe(d).forEach(function (x) { o[x] = (o[x] || 0) + 1; }); }); }); return o; }
   function mostrar(box, cards, visiveis, fim) {
     $all(box, '[data-copia]').forEach(function (e) { e.parentNode.removeChild(e); });
     cards.forEach(function (c) { c.hidden = true; });

@@ -1095,17 +1095,18 @@ const SENS_AVISO = '<span class="sens-aviso" role="button" tabindex="0" aria-lab
 const imgFesta = (f, cls = '') => f.banner
   ? `<img${cls}${f.sensivel ? ' class="sens"' : ''} src="${esc(fotoSrc(f.banner))}" alt="${esc(f.bannerAlt)}" loading="lazy">${f.sensivel ? SENS_AVISO : ''}`
   : `<span class="festa-sem"${cls}>${f.local.logo ? `<img src="${esc(fotoSrc(f.local.logo))}" alt="" loading="lazy">` : `<b>${esc(f.nome)}</b>`}</span>`;
-const seloData = (iso) => { const [, m, d] = iso.split('-').map(Number); return `<span class="festa-data"><small>${SEM_F[dsF(iso)]}</small><b>${d}</b><span>${MES_F[m - 1]}</span></span>`; };
+const seloData = (iso, ate = '') => { const [, m, d] = iso.split('-').map(Number), [, m2, d2] = (ate || iso).split('-').map(Number);
+  return `<span class="festa-data"><small>${SEM_F[dsF(iso)]}${ate ? `–${SEM_F[dsF(ate)]}` : ''}</small><b>${d}${ate ? `–${d2}` : ''}</b><span>${MES_F[m - 1]}${m2 !== m ? `/${MES_F[m2 - 1]}` : ''}</span></span>`; };
 
 /* Um cartão por data da festa (o navegador escolhe quais mostrar) */
 function cardFesta(f, d, todas = false) {
   const v = f.valores[0];
   // todas = true: leva as próximas datas da festa (o navegador usa no calendário e troca a data quando uma passa)
-  const datas = todas ? ` data-datas="${esc(JSON.stringify(f.datas.map((x) => [x.data, x.ini, x.fimMs, faixaFesta(x)])))}"` : '';
+  const datas = todas ? ` data-datas="${esc(JSON.stringify(f.datas.map((x) => [x.data, x.ini, x.fimMs, faixaFesta(x), x.dataFim || ''])))}"` : '';
   const forte = v ? valorFesta(v.txt).forte : '';
   const preco = v ? `<span${forte.length > 9 ? ' class="longo"' : ''}>${esc(v.rot)} <strong>${esc(forte)}</strong></span>` : '<span>Consulte valores</span>';
-  return `<a class="festa" href="${CTX.u(urlFesta(f))}" data-festa="${esc(f.id)}" data-dia="${d.data}" data-ini="${d.ini}" data-fim="${d.fimMs}" data-reg="${esc(f.regiaoSlug)}"${f.destaque ? ' data-dest="1"' : ''}${datas}>
-<span class="festa-img">${imgFesta(f)}${seloData(d.data)}</span>
+  return `<a class="festa" href="${CTX.u(urlFesta(f))}" data-festa="${esc(f.id)}" data-dia="${d.data}" data-ini="${d.ini}" data-fim="${d.fimMs}"${d.dataFim ? ` data-dia-fim="${d.dataFim}"` : ''} data-reg="${esc(f.regiaoSlug)}"${f.destaque ? ' data-dest="1"' : ''}${datas}>
+<span class="festa-img">${imgFesta(f)}${seloData(d.data, d.dataFim)}</span>
 <span class="festa-corpo"><span class="festa-nome">${esc(f.nome)}</span>
 <span class="festa-casa">${f.local.logo ? `<img src="${esc(fotoSrc(f.local.logo))}" alt="" loading="lazy">` : ''}${esc(f.local.nome)}</span>
 <span class="festa-info"><span>${ICON_REL}<span class="js-hora">${esc(faixaFesta(d))}</span></span>${ondeFesta(f) ? `<span>${ICON_PIN}${esc(ondeFesta(f))}</span>` : ''}</span>
@@ -1136,7 +1137,7 @@ function festasDaCasa(c) {
   const lista = FESTAS.festas.filter((f) => f.local.id === c.id);
   if (!lista.length) return '';
   return `<div class="perto fx-mini"><h2>Próximas festas</h2>${lista.map((f) => { const d = f.proxima, [, m, dd] = d.data.split('-').map(Number);
-    return `<a href="${CTX.u(urlFesta(f))}" data-fim="${f.datas.at(-1).fimMs}"><span class="fx-mini-img">${imgFesta(f)}</span><span class="fx-mini-txt"><b>${esc(f.nome)}</b><span>${SEM_L[dsF(d.data)]}, ${dd}/${pad2(m)} · ${esc(faixaFesta(d))}</span></span></a>`; }).join('')}
+    return `<a href="${CTX.u(urlFesta(f))}" data-fim="${f.datas.at(-1).fimMs}"><span class="fx-mini-img">${imgFesta(f)}</span><span class="fx-mini-txt"><b>${esc(f.nome)}</b><span>${d.dataFim ? '' : `${SEM_L[dsF(d.data)]}, ${dd}/${pad2(m)} · `}${esc(faixaFesta(d))}</span></span></a>`; }).join('')}
 <a class="fx-mini-todas" href="${CTX.u(`${c.uf.toLowerCase()}/festas/`)}">Ver todas as festas ›</a></div>`;
 }
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -1175,13 +1176,14 @@ function paginaFesta(f, doEstado) {
   const e = estados[f.uf], base = f.uf.toLowerCase();
   const urlRel = `/${urlFesta(f)}`, urlAbs = cfg.siteUrl + urlRel;
   const d0 = f.proxima;
-  const msg = (d) => `Olá! Vim pelo site Guia de Swing e gostaria de saber mais sobre a festa ${f.nome} de ${SEM_L[dsF(d.data)]}, ${d.data.slice(8)}/${d.data.slice(5, 7)}.`;
+  const msg = (d) => `Olá! Vim pelo site Guia de Swing e gostaria de saber mais sobre a festa ${f.nome} de ${d.dataFim ? `${d.data.slice(8)}/${d.data.slice(5, 7)} a ${d.dataFim.slice(8)}/${d.dataFim.slice(5, 7)}` : `${SEM_L[dsF(d.data)]}, ${d.data.slice(8)}/${d.data.slice(5, 7)}`}.`;
+  const quando = (d) => dataLonga(d.data) + (d.dataFim ? ` a ${dataLonga(d.dataFim)}` : '');
   const ficha = [
     ...f.valores.map((v) => { const x = valorFesta(v.txt); return `<div><span class="k">${esc(v.rot)}</span><span class="v"><strong>${esc(x.forte)}</strong>${x.extra ? ` · ${esc(x.extra)}` : ''}</span></div>`; }),
     f.tematica ? `<div><span class="k">Temática</span><span class="v">${esc(f.tematica)}</span></div>` : '',
     `<div><span class="k">Onde</span><span class="v">${esc([f.local.nome, f.local.endereco || [f.local.bairro, f.local.cidade].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</span></div>`
   ].join('');
-  const datas = f.datas.map((d) => `<li data-dia="${d.data}" data-ini="${d.ini}" data-fim="${d.fimMs}" data-quando="${esc(dataLonga(d.data))}" data-hora="${esc(faixaFesta(d))}" data-msg="${esc(msg(d))}">${seloData(d.data)}</li>`).join('');
+  const datas = f.datas.map((d) => `<li data-dia="${d.data}" data-ini="${d.ini}" data-fim="${d.fimMs}" data-quando="${esc(quando(d))}" data-hora="${esc(faixaFesta(d))}" data-msg="${esc(msg(d))}">${seloData(d.data, d.dataFim)}</li>`).join('');
   const zapUrl = f.whatsapp ? `https://wa.me/${f.whatsapp}?text=${encodeURIComponent(msg(d0))}` : '';
   const consulta = f.local.endereco ? `${f.local.endereco}, ${f.local.cidade} - ${f.uf}` : `${f.local.nome}, ${f.local.bairro}, ${f.local.cidade} - ${f.uf}`;
   const casaBox = f.local.slug
@@ -1194,7 +1196,7 @@ function paginaFesta(f, doEstado) {
 <div class="pf${f.bannerMed && f.bannerMed.w > f.bannerMed.h * 1.15 ? ' larga' : ''}"><div class="pf-flyer">${f.banner ? `<img${f.sensivel ? ' class="sens"' : ''} src="${esc(fotoSrc(f.banner))}" alt="${esc(f.bannerAlt)}"${f.bannerMed ? ` width="${f.bannerMed.w}" height="${f.bannerMed.h}"` : ''}>${f.sensivel ? SENS_AVISO : ''}` : imgFesta(f)}</div>
 <div class="pf-info"><div><p class="kicker">Festa · ${esc(f.local.nome)}</p><h1 class="titulo">${esc(f.nome)}</h1></div>
 <p class="pf-acabou" hidden><strong>Esta festa já aconteceu.</strong> <a href="${CTX.u(base + '/festas/')}">Veja as próximas festas ›</a></p>
-<div class="pf-quando">${seloData(d0.data)}<p><strong class="js-quando">${esc(cap1(dataLonga(d0.data)))}</strong><span class="js-hora">${esc(cap1(faixaFesta(d0)))}</span></p></div>
+<div class="pf-quando">${seloData(d0.data, d0.dataFim)}<p><strong class="js-quando">${esc(cap1(quando(d0)))}</strong><span class="js-hora">${esc(cap1(faixaFesta(d0)))}</span></p></div>
 ${f.datas.length > 1 ? `<div class="pf-datas"><b>Próximas datas</b><ul>${datas}</ul></div>` : `<ul hidden>${datas}</ul>`}
 <div class="pf-ficha">${ficha}</div>
 <div class="pf-btns">${zapUrl ? `<a class="btn-wa js-zap" href="${esc(zapUrl)}" data-zap="${esc(f.whatsapp)}" target="_blank" rel="noopener" data-umami-event="festa-whatsapp">${ICON.zap}Reservar pelo WhatsApp</a>` : ''}${f.ingresso ? `<a class="btn-wa ingresso" href="${esc(f.ingresso)}" target="_blank" rel="noopener" data-umami-event="festa-ingresso">Comprar ingresso</a>` : ''}<button type="button" class="btn-out js-ics">${ICON_CAL(18, 'currentColor')}Salvar na agenda</button><a class="btn-out" href="https://wa.me/?text=${encodeURIComponent(`${f.nome} — ${urlAbs}`)}" target="_blank" rel="noopener">Compartilhar</a></div>
@@ -1216,7 +1218,7 @@ ${bannersRodape()}
   };
   emitir(`${urlFesta(f)}index.html`, layout({
     title: `${f.nome} — ${f.local.nome}, ${d0.data.slice(8)}/${d0.data.slice(5, 7)}`,
-    desc: `${f.nome} em ${f.local.nome} (${ondeFesta(f) || e.nome}): ${dataLonga(d0.data)}, ${faixaFesta(d0)}. Valores, temática e como reservar.`,
+    desc: `${f.nome} em ${f.local.nome} (${ondeFesta(f) || e.nome}): ${quando(d0)}, ${faixaFesta(d0)}. Valores, temática e como reservar.`,
     canonical: urlRel, body, uf: f.uf, festas: true, jsonld, ogImage: (!f.sensivel && f.banner) || undefined
   }), urlRel, true);
 }
@@ -1561,7 +1563,7 @@ const festasJs = FESTAS.festas.map((f) => ({
   local: { nome: f.local.nome, bairro: f.local.bairro, cidade: f.local.cidade },
   tematica: f.tematica || '',
   destaque: f.destaque,
-  datas: f.datas.map((d) => ({ data: d.data, inicio: d.inicio, fim: d.fim }))
+  datas: f.datas.map((d) => ({ data: d.data, inicio: d.inicio, fim: d.fim, dataFim: d.dataFim }))
 }));
 gravar('data/festas.js', `window.GDS_FESTAS=${JSON.stringify(festasJs)};\n`);
 

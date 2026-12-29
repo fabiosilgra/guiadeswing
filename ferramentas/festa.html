@@ -31,6 +31,9 @@ small.c{color:var(--s)}
 .seg button{border:0;border-radius:0;padding:8px 14px}
 .seg button.on{background:var(--p);color:#fff}
 .linha{display:grid;gap:10px;align-items:end;padding:12px;border:1px solid var(--b);border-radius:10px;margin-bottom:10px;background:#FAF8F8;grid-template-columns:1.3fr 1fr 1fr auto}
+.multi{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:14px}
+.multi .ate{display:flex;gap:8px;align-items:center}.multi .ate[hidden]{display:none}.multi .ate label{margin:0}.multi .ate input{width:auto;padding:6px 8px}
+.repete.off{opacity:.55}
 .repete{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#F3F0F0;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:4px}
 .repete select,.repete input[type=date]{width:auto;padding:6px 8px}
 .repete .lista{flex-basis:100%;color:var(--s)}
@@ -119,7 +122,7 @@ small.c{color:var(--s)}
 
 <section>
  <h2>3. Quando</h2>
- <p class="dica">Pode terminar de madrugada (ex.: 23:00 às 05:00: o site entende que é no dia seguinte). <b>A festa sai do site sozinha</b> quando a última data terminar.</p>
+ <p class="dica">Pode terminar de madrugada (ex.: 23:00 às 05:00: o site entende que é no dia seguinte). Fim de semana ou Carnaval: marque "Festa de mais de um dia". <b>A festa sai do site sozinha</b> quando a última data terminar.</p>
  <div id="datas"></div>
  <button type="button" id="add-data">+ Adicionar outra data</button>
  <div class="repete"><label class="chk"><input type="checkbox" id="rep"> <b>Repetir a primeira data</b></label>
@@ -213,17 +216,29 @@ $('id_local').addEventListener('input', mostraCasa);
 /* ---------- datas ---------- */
 function addData(d={}){
   const el=document.createElement('div'); el.className='linha';
-  el.innerHTML=`<div><label>Data <span class="ob">*</span></label><input type="date" class="dt" value="${esc(d.data||'')}"></div><div><label>Começa <span class="ob">*</span></label><input type="time" class="hi" value="${esc(d.inicio||'23:00')}"></div><div><label>Termina</label><input type="time" class="hf" value="${esc(d.fim||'05:00')}"></div><button type="button" title="Remover data">✕</button>`;
+  el.innerHTML=`<div><label>Data <span class="ob">*</span></label><input type="date" class="dt" value="${esc(d.data||'')}"></div><div><label>Começa <span class="ob">*</span></label><input type="time" class="hi" value="${esc(d.inicio||'23:00')}"></div><div><label>Termina</label><input type="time" class="hf" value="${esc(d.fim||'05:00')}"></div><button type="button" title="Remover data">✕</button>
+  <div class="multi"><label class="chk"><input type="checkbox" class="md"> Festa de mais de um dia (fim de semana, feriado, Carnaval)</label>
+  <span class="ate" hidden><label>Termina no dia <span class="ob">*</span></label><input type="date" class="df" value="${esc(d.data_fim||'')}"></span></div>`;
+  const md=el.querySelector('.md'), ate=el.querySelector('.ate');
+  md.checked=!!d.data_fim; ate.hidden=!md.checked;
+  md.addEventListener('change',()=>{ ate.hidden=!md.checked; pinta(); });
   el.querySelector('button').onclick=()=>{ el.remove(); pinta(); };
   el.addEventListener('input',pinta); $('datas').appendChild(el);
 }
 $('add-data').onclick=()=>{ addData(); pinta(); };
-const lerDatas = ()=>[...document.querySelectorAll('#datas .linha')].map(l=>({data:l.querySelector('.dt').value,inicio:l.querySelector('.hi').value,fim:l.querySelector('.hf').value})).filter(d=>d.data&&d.inicio);
+const lerDatas = ()=>[...document.querySelectorAll('#datas .linha')].map(l=>{ const d={data:l.querySelector('.dt').value,inicio:l.querySelector('.hi').value,fim:l.querySelector('.hf').value};
+  const df=l.querySelector('.df').value; if(l.querySelector('.md').checked && df>d.data) d.data_fim=df; return d; }).filter(d=>d.data&&d.inicio);
+/* a repetição não vale quando a primeira data é uma festa de vários dias */
+const primeiraLonga = ()=>!!document.querySelector('#datas .linha .md')?.checked;
+const repete = ()=>$('rep').checked && !primeiraLonga();
+/* dia e hora em que uma data termina */
+const fimDe = (d)=>({ dia: d.data_fim || (d.fim && d.fim<=d.inicio ? soma(d.data,1) : d.data), hora: d.fim });
+const diasEntre = (a,b)=>Math.round((Date.parse(b)-Date.parse(a))/86400000);
 function mesmoDiaNoMes(iso,k){ const [a,m,d]=iso.split('-').map(Number), ord=Math.ceil(d/7), dow=ds(iso);
   const al=new Date(Date.UTC(a,m-1+k,1,12)), dia=1+((dow-al.getUTCDay()+7)%7)+(ord-1)*7, fim=new Date(Date.UTC(al.getUTCFullYear(),al.getUTCMonth()+1,0,12)).getUTCDate();
   return dia>fim?'':`${al.getUTCFullYear()}-${String(al.getUTCMonth()+1).padStart(2,'0')}-${String(dia).padStart(2,'0')}`; }
 function todasDatas(){ const ds0=lerDatas(); const out=ds0.map(d=>d.data);
-  if($('rep').checked && ds0[0] && $('rep_ate').value){ const t=$('rep_tipo').value, p=ds0[0].data;
+  if(repete() && ds0[0] && $('rep_ate').value){ const t=$('rep_tipo').value, p=ds0[0].data;
     for(let i=1;i<=60;i++){ const x = t==='semana'?soma(p,7*i):t==='15dias'?soma(p,14*i):mesmoDiaNoMes(p,i); if(t==='mes'&&!x) continue; if(!x||x>$('rep_ate').value) break; out.push(x); } }
   return [...new Set(out)].sort(); }
 ['rep','rep_tipo','rep_ate'].forEach(i=>$(i).addEventListener('input',pinta));
@@ -317,26 +332,51 @@ const nomeLocal = ()=> modoLocal==='casa' ? (casaSel()?.nome || $('id_local').va
 const idAuto = ()=>slug($('nome').value+' '+nomeLocal());
 $('id').addEventListener('input',()=>{ idManual = $('id').value.trim()!=='' && $('id').value!==idAuto(); });
 document.addEventListener('input',(e)=>{ if(e.target.id!=='id' && !idManual) $('id').value=idAuto(); pinta(); });
+
+/* descrição do banner (alt) automática: nome da festa + casa + bairro, cidade, estado */
+let altManual=false;
+function altAuto(){
+  const nome=$('nome').value.trim(); if(!nome) return '';
+  let casa='', bairro='', cidade='', uf='';
+  if(modoLocal==='casa'){
+    const c=casaSel();
+    if(c){ casa=c.nome||''; bairro=c.bairro||''; cidade=c.cidade||''; uf=c.uf||''; }
+    else casa=$('id_local').value.trim();
+  } else {
+    casa=$('l_nome').value.trim(); bairro=$('l_bairro').value.trim(); cidade=$('l_cidade').value.trim(); uf=$('l_uf').value;
+  }
+  const estado = uf && GEO.estados[uf] ? GEO.estados[uf].nome+' - '+uf : uf;
+  const lugar = [bairro, cidade, estado].filter(Boolean).join(', ');
+  return `Banner da festa ${nome} da casa de swing e balada liberal${casa?' '+casa:''}${lugar?' em '+lugar:''}`;
+}
+$('banner_alt').addEventListener('input',()=>{ altManual = $('banner_alt').value.trim()!=='' && $('banner_alt').value!==altAuto(); });
 const hC=(h)=>{ if(!h) return ''; const [a,b]=h.split(':').map(Number); return a+'h'+(b?String(b).padStart(2,'0'):''); };
+/* a última coisa a terminar entre todas as datas (é quando a festa sai do site) */
+function fimGeral(todas){ const base=lerDatas(); if(!base.length) return null;
+  return todas.map(x=>fimDe(base.find(d=>d.data===x)||{...base[0],data:x})).sort((a,b)=>(a.dia+a.hora).localeCompare(b.dia+b.hora)).at(-1); }
+function selo(d){ const a=d.data, b=d.data_fim, m=(x)=>MES[+x.slice(5,7)-1];
+  return `<div class="festa-data"><small>${SEM[ds(a)]}${b?'–'+SEM[ds(b)]:''}</small><b>${+a.slice(8)}${b?'–'+(+b.slice(8)):''}</b><span>${m(a)}${b&&m(b)!==m(a)?'/'+m(b):''}</span></div>`; }
 function pinta(){
+  const off=primeiraLonga(); document.querySelector('.repete').classList.toggle('off',off); ['rep','rep_tipo','rep_ate'].forEach(i=>$(i).disabled=off);
   const d0=lerDatas()[0], todas=todasDatas(), nome=$('nome').value.trim()||'Nome da festa';
+  if(!altManual) $('banner_alt').value=altAuto();
   $('pv-nome').textContent=nome; $('pv-casa').textContent=nomeLocal()||'Local';
   const c=casaSel(); const onde = modoLocal==='casa' ? (c?`${c.bairro} · ${c.regiao}`:'') : [$('l_bairro').value.trim(), $('l_regiao').value||$('l_cidade').value.trim()].filter(Boolean).join(' · ');
-  $('pv-info').textContent=[d0?(d0.fim?`${hC(d0.inicio)} às ${hC(d0.fim)}`:`a partir das ${hC(d0.inicio)}`):'', onde].filter(Boolean).join(' · ');
+  const longa=d0&&d0.data_fim;
+  $('pv-info').textContent=[longa?`${br(d0.data)} ${hC(d0.inicio)} a ${br(d0.data_fim)}${d0.fim?' '+hC(d0.fim):''}`:d0?(d0.fim?`${hC(d0.inicio)} às ${hC(d0.fim)}`:`a partir das ${hC(d0.inicio)}`):'', onde].filter(Boolean).join(' · ');
   const casal=lerValores().casal; let preco='Consulte valores';
   if(casal){ const x=lerValorTxt(casal); preco = 'Casal '+(x.tipo==='vip'?'VIP':x.tipo==='valor'?'R$ '+x.preco:casal); }
   $('pv-preco').textContent=preco;
-  $('pv-img').innerHTML=(bannerDados?`<img src="${bannerDados}" alt=""${$('sensivel').checked?' style="filter:blur(24px) brightness(.75);transform:scale(1.12)"':''}>${$('sensivel').checked?'<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff">+18 · Toque para ver</span>':''}`:`<span style="padding:20px">${esc(nome)}</span>`)+(d0?`<div class="festa-data"><small>${SEM[ds(d0.data)]}</small><b>${+d0.data.slice(8)}</b><span>${MES[+d0.data.slice(5,7)-1]}</span></div>`:'');
-  $('rep_lista').textContent = $('rep').checked && todas.length>1 ? `→ ${todas.length} datas: ${todas.slice(0,14).map(br).join(', ')}${todas.length>14?'...':''}` : '';
-  const fim=lerDatas().length?todas.at(-1):'';
-  const ultima = lerDatas().find(x=>x.data===todas.at(-1)) || lerDatas()[0];
-  const fimTxt = !ultima ? '' : (ultima.fim && ultima.fim<=ultima.inicio) ? `${br(soma(fim,1))} às ${hC(ultima.fim)}` : `${br(fim)}${ultima.fim?' às '+hC(ultima.fim):''}`;
+  $('pv-img').innerHTML=(bannerDados?`<img src="${bannerDados}" alt=""${$('sensivel').checked?' style="filter:blur(24px) brightness(.75);transform:scale(1.12)"':''}>${$('sensivel').checked?'<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff">+18 · Toque para ver</span>':''}`:`<span style="padding:20px">${esc(nome)}</span>`)+(d0?selo(d0):'');
+  $('rep_lista').textContent = off ? 'Repetição desligada: não vale para festa de mais de um dia.' : repete() && todas.length>1 ? `→ ${todas.length} datas: ${todas.slice(0,14).map(br).join(', ')}${todas.length>14?'...':''}` : '';
+  const termina=fimGeral(todas);
+  const fimTxt = !termina ? '' : `${br(termina.dia)}${termina.hora?' às '+hC(termina.hora):''}`;
   $('vida').innerHTML = !todas.length ? '<div>Preencha a data da festa.</div>' :
     `<div class="v1"><b>Entra no site assim que você subir o arquivo</b>Na agenda de festas, na página do estado e na página da casa.</div>`+
     (todas.length>1?`<div><b>${todas.length} datas</b>Depois de cada data, a agenda passa a mostrar a seguinte.</div>`:'')+
     `<div class="v3"><b>Some sozinha em ${fimTxt}</b>Quando a última data termina. Não precisa apagar nada.</div>`+
-    (todas.at(-1)<hoje?'<div class="v3"><b>Atenção: essa data já passou.</b></div>':'');
-  $('msg-zap').textContent = `"Olá! Vim pelo site Guia de Swing e gostaria de saber mais sobre a festa ${nome}${d0?` de ${SEML[ds(d0.data)]}, ${br(d0.data)}`:''}."`;
+    (termina.dia<hoje?'<div class="v3"><b>Atenção: essa data já passou.</b></div>':'');
+  $('msg-zap').textContent = `"Olá! Vim pelo site Guia de Swing e gostaria de saber mais sobre a festa ${nome}${d0?(d0.data_fim?` de ${br(d0.data)} a ${br(d0.data_fim)}`:` de ${SEML[ds(d0.data)]}, ${br(d0.data)}`):''}."`;
 }
 
 /* ---------- gerar / abrir ---------- */
@@ -345,7 +385,7 @@ function dados(){
   if(modoLocal==='casa') j.id_local=$('id_local').value.trim();
   else j.local={ nome:$('l_nome').value.trim(), uf:$('l_uf').value, regiao:$('l_regiao').value, cidade:$('l_cidade').value.trim(), bairro:$('l_bairro').value.trim(), endereco:$('l_endereco').value.trim() };
   j.datas=lerDatas();
-  if($('rep').checked && $('rep_ate').value) j.repetir={ a_cada:$('rep_tipo').value, ate:$('rep_ate').value };
+  if(repete() && $('rep_ate').value) j.repetir={ a_cada:$('rep_tipo').value, ate:$('rep_ate').value };
   j.valores=lerValores(); j.whatsapp=$('whatsapp').value.replace(/\D/g,''); j.link_ingresso=$('link_ingresso').value.trim();
   j.sobre=limpaHtml(ed.innerHTML); j.banner_alt=$('banner_alt').value.trim(); if($('sensivel').checked) j.banner_sensivel=true; if(bannerDados) j.banner_dados=bannerDados;
   return j;
@@ -358,9 +398,16 @@ $('gerar').onclick=()=>{
   if(!j.datas.length) falta.push('Data e hora de início');
   if(!/^[a-z0-9][a-z0-9-]*$/.test(j.id)) falta.push('Código (use só letras minúsculas, números e hífen)');
   if(j.link_ingresso && !/^https?:\/\//i.test(j.link_ingresso)) falta.push('Link de ingresso (comece com https://)');
-  if($('rep').checked && !$('rep_ate').value) falta.push('Até quando a festa se repete');
+  document.querySelectorAll('#datas .linha').forEach(l=>{ if(!l.querySelector('.md').checked) return;
+    const a=l.querySelector('.dt').value, b=l.querySelector('.df').value;
+    if(!b) falta.push('Dia em que a festa termina');
+    else if(a && b<=a) falta.push('Dia de término (precisa ser depois da data de início)');
+    if(!l.querySelector('.hf').value) falta.push('Hora em que a festa termina'); });
+  if(repete() && !$('rep_ate').value) falta.push('Até quando a festa se repete');
   if(falta.length) return err('Falta preencher: <b>'+falta.join(', ')+'</b>.');
-  if(todasDatas().at(-1)<hoje && !confirm('Todas as datas já passaram, então a festa não vai aparecer no site. Gerar assim mesmo?')) return;
+  const comprida=j.datas.find(d=>d.data_fim && diasEntre(d.data,d.data_fim)>10);
+  if(comprida && !confirm(`A festa de ${br(comprida.data)} está com ${diasEntre(comprida.data,comprida.data_fim)+1} dias. Está certo?`)) return;
+  if(fimGeral(todasDatas()).dia<hoje && !confirm('Todas as datas já passaram, então a festa não vai aparecer no site. Gerar assim mesmo?')) return;
   if(!bannerDados && !confirm('A festa está sem banner (o site mostra o logo da casa no lugar). Gerar assim mesmo?')) return;
   err('');
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(j,null,2)],{type:'application/json'})); a.download=j.id+'.json'; a.click();
@@ -371,7 +418,7 @@ $('arq').onchange=async(e)=>{ const f=e.target.files[0]; if(!f) return; try{ pre
 function preencher(j){
   limpar(true);
   ['id','nome','tematica','whatsapp','link_ingresso','banner_alt'].forEach(k=>{ if(j[k]!=null) $(k).value=j[k]; });
-  idManual=true; $('publicar').checked=j.publicar!==false; $('destaque').checked=!!j.destaque; $('sensivel').checked=j.banner_sensivel===true;
+  idManual=true; altManual=!!j.banner_alt; $('publicar').checked=j.publicar!==false; $('destaque').checked=!!j.destaque; $('sensivel').checked=j.banner_sensivel===true;
   if(j.local && !j.id_local){ setModo('outro'); $('l_nome').value=j.local.nome||''; $('l_uf').value=j.local.uf||'SP'; regioes(j.local.regiao); ['cidade','bairro','endereco'].forEach(k=>$('l_'+k).value=j.local[k]||''); }
   else { setModo('casa'); $('id_local').value=j.id_local||''; mostraCasa(); }
   $('datas').innerHTML=''; (j.datas||[]).forEach(addData); if(!(j.datas||[]).length) addData();
@@ -382,7 +429,7 @@ function preencher(j){
 }
 function limpar(quieto){ if(!quieto && !confirm('Apagar tudo o que está preenchido?')) return;
   document.querySelectorAll('main input:not([type=checkbox]):not([type=file]):not(#site)').forEach(i=>i.value=''); $('rep').checked=false; $('destaque').checked=false; $('sensivel').checked=false; $('publicar').checked=true;
-  ed.innerHTML=''; bannerDados=''; idManual=false; $('datas').innerHTML=''; addData(); montaPubs(); setModo('casa'); pintaBanner(); }
+  ed.innerHTML=''; bannerDados=''; idManual=false; altManual=false; $('datas').innerHTML=''; addData(); montaPubs(); setModo('casa'); pintaBanner(); }
 $('limpa').onclick=()=>limpar();
 addData(); pinta();
 </script>

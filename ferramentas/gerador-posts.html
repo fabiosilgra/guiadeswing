@@ -807,7 +807,7 @@
     const base = Array.isArray(j.datas) ? j.datas.filter(d => d.data) : [];
     const todas = [...base];
     const r = j.repetir || {};
-    if (base.length && r.a_cada && r.ate) {
+    if (base.length && !base[0].data_fim && r.a_cada && r.ate) {
       const p = base[0];
       const passo = r.a_cada === 'semana' ? 7 : r.a_cada === '15dias' ? 14 : 0;
       if (passo > 0) {
@@ -916,7 +916,7 @@
 
     const ocorrencias = [];
     for (const f of todasFestas) {
-      const match = (f.datas || []).find(d => d.data === dataSel);
+      const match = (f.datas || []).find(d => { const ate = d.dataFim || d.data_fim || d.data; return dataSel >= d.data && dataSel <= (ate > d.data ? ate : d.data); });
       if (match) {
         ocorrencias.push({
           ...f,

@@ -36,6 +36,14 @@ t('5ª sexta pula os meses que não têm', () => {
   assert.deepEqual(ds.map((d) => d.data), ['2027-01-29', '2027-04-30']);
 });
 
+t('festa de vários dias termina no último dia e não repete', () => {
+  const j = { datas: [{ data: '2027-01-02', inicio: '13:00', fim: '15:00', data_fim: '2027-01-04' }], repetir: { a_cada: 'semana', ate: '2027-02-01' } };
+  const ds = expandirDatas(j, agora);
+  assert.equal(ds.length, 1);
+  assert.equal(ds[0].fimMs, instante('2027-01-04', '15:00'));
+  assert.equal(faixaFesta(ds[0]), '02/01 13h a 04/01 15h');
+});
+
 // lerFestas: some sozinha depois que acaba
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'festas-'));
 const casa = { id: 'casa-x', slug: 'casa-x', nome: 'Casa X', uf: 'SP', regiaoNome: 'Zona Sul', regiaoSlug: 'zona-sul', bairro: 'Moema', cidade: 'São Paulo', whatsapp: '5511999999999', logo: '', endereco: '', tipoNome: 'Casa de swing' };

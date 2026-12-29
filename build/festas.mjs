@@ -57,12 +57,13 @@ function mesmoDiaNoMes(data, meses) {
 
 /* Lista de datas de uma festa (AAAA-MM-DD + início + fim), já com as repetições. */
 export function expandirDatas(j, agora = Date.now()) {
-  const base = (Array.isArray(j.datas) ? j.datas : []).map((d) => ({ data: s(d.data), inicio: s(d.inicio), fim: s(d.fim) }))
+  const base = (Array.isArray(j.datas) ? j.datas : []).map((d) => ({ data: s(d.data), inicio: s(d.inicio), fim: s(d.fim), dataFim: s(d.data_fim) }))
+    .map((d) => ({ ...d, dataFim: dataOk(d.dataFim) && dataOk(d.data) && d.dataFim > d.data ? d.dataFim : '' }))
     .filter((d) => dataOk(d.data) && horaOk(d.inicio));
   const todas = [...base];
   const r = j.repetir || {};
   const ate = s(r.ate);
-  if (base.length && r.a_cada && dataOk(ate)) {
+  if (base.length && !base[0].dataFim && r.a_cada && dataOk(ate)) { // festa de vários dias não repete
     const limite = [ate, isoDia(agora + HORIZONTE_DIAS * DIA_MS)].sort()[0];
     const p = base[0];
     for (let i = 1; i <= MAX_REPETICOES; i++) {
@@ -71,20 +72,22 @@ export function expandirDatas(j, agora = Date.now()) {
         : r.a_cada === 'mes' ? mesmoDiaNoMes(p.data, i) : '';
       if (r.a_cada === 'mes' && !data) continue;
       if (!data || data > limite) break;
-      todas.push({ ...p, data });
+      todas.push({ ...p, data, dataFim: '' });
     }
   }
   const vistos = new Set();
   return todas.map((d) => {
     const ini = instante(d.data, d.inicio);
     let fim;
-    if (horaOk(d.fim)) {
+    if (d.dataFim) {
+      fim = instante(d.dataFim, horaOk(d.fim) ? d.fim : '23:59'); // vários dias: termina no dia informado
+    } else if (horaOk(d.fim)) {
       fim = instante(d.data, d.fim);
       if (fim <= ini) fim += DIA_MS; // termina de madrugada, no dia seguinte
     } else {
       fim = ini + 6 * 3600000; // sem hora de término: considera 6 horas de festa
     }
-    return { data: d.data, inicio: d.inicio, fim: horaOk(d.fim) ? d.fim : '', ini, fimMs: fim };
+    return { data: d.data, inicio: d.inicio, fim: horaOk(d.fim) ? d.fim : '', ini, fimMs: fim, ...(d.dataFim && { dataFim: d.dataFim }) };
   }).filter((d) => !vistos.has(d.data + d.inicio) && vistos.add(d.data + d.inicio))
     .sort((a, b) => a.ini - b.ini);
 }
@@ -160,4 +163,6 @@ export function lerFestas(dir, warn, { casas, estados, agora = Date.now() }) {
 
 /* Texto curto de horário: "23h às 5h", "22h30" */
 const hCurta = (h) => { const [a, b] = h.split(':').map(Number); return `${a}h${b ? pad(b) : ''}`; };
-export const faixaFesta = (d) => (d.fim ? `${hCurta(d.inicio)} às ${hCurta(d.fim)}` : `a partir das ${hCurta(d.inicio)}`);
+const diaMes = (iso) => `${iso.slice(8)}/${iso.slice(5, 7)}`;
+export const faixaFesta = (d) => (d.dataFim ? `${diaMes(d.data)} ${hCurta(d.inicio)} a ${diaMes(d.dataFim)}${d.fim ? ` ${hCurta(d.fim)}` : ''}`
+  : d.fim ? `${hCurta(d.inicio)} às ${hCurta(d.fim)}` : `a partir das ${hCurta(d.inicio)}`);
